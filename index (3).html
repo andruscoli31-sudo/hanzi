@@ -1,0 +1,573 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Hanzi SRS</title>
+<meta name="theme-color" content="#faf9f7"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hanzi SRS">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf9f7;--fg:#1c1b1a;--mu:#7a7772;--card:#fff;--bd:#e6e3de;--ac:#b4332b;--ok:#2f7d4f;--no:#b4332b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#eeece8;--mu:#9a968f;--card:#1f1e1d;--bd:#33312f;--ac:#e0685f;--ok:#4a9f6c;--no:#d4574e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141413;--fg:#eeece8;--mu:#9a968f;--card:#1f1e1d;--bd:#33312f;--ac:#e0685f;--ok:#4a9f6c;--no:#d4574e;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"PingFang SC","Noto Sans SC",sans-serif}
+#app{display:flex;flex-direction:column;height:100%}main{flex:1;overflow:auto;padding:16px;max-width:640px;width:100%;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);margin:4px 0 10px}
+input[type=checkbox]{width:auto;margin-right:8px}
+button{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:10px 14px;cursor:pointer}
+button.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}button.ok{border-color:var(--ok);color:var(--ok)}button.no{border-color:var(--no);color:var(--no)}button.g{background:none}
+label{display:block;font-size:13px;color:var(--mu)}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h2{margin:6px 0 12px;font-size:20px;font-weight:600}.mu,small{color:var(--mu)}
+.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.s3 div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--mu)}.s3 b{display:block;font-size:22px;color:var(--fg)}
+.card{background:var(--card);border:2px solid var(--bd);border-radius:20px;min-height:300px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;touch-action:none;user-select:none;margin:12px 0}
+.zh{font-size:64px;line-height:1.1;font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
+img{max-width:160px;max-height:140px;border-radius:12px;object-fit:cover}
+.btns{display:flex;gap:8px;margin:8px 0}.btns button{flex:1}
+nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--mu);font-weight:500}nav button.on{color:var(--ac)}
+.opts{display:grid;gap:8px}.opt{text-align:left;padding:14px}.opt.zh{font-size:28px}.opt.ok{background:var(--ok);color:#fff}.opt.no{background:var(--no);color:#fff}
+.qp{font-size:32px;text-align:center;margin:16px 0}.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.item .zh{font-size:26px;min-width:70px}
+.badge{margin-left:auto;font-size:11px;color:var(--mu)}.bar{height:8px;border-radius:4px;background:var(--ac)}.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:20px}
+#isl{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:20;border:0;border-radius:24px;padding:10px 16px;background:var(--fg);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);font-weight:500}
+.ghost{position:fixed;z-index:90;pointer-events:none;width:56px;height:56px;border-radius:14px;background:var(--card);border:2px solid var(--ac);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:'PingFang SC','Noto Sans SC',sans-serif}
+</style></head><body><div id="app"><main></main>
+<nav><button data-v="ex" onclick="go('ex')">Allenamento</button><button data-v="home" onclick="go('home')">Home</button><button data-v="stats" onclick="go('stats')">Statistiche</button></nav></div>
+<div id=dp style="position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div><div id=ap style="position:fixed;inset:0;z-index:50;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div>
+<button id=isl onclick="apOpen(true)">✎ Nota</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const K="hanzisrs.v1",DAY=864e5,F=19/81,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const W=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
+const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese",order:"Ordina la frase"};
+const LB={new:"Nuova",learn:"In apprendimento",cons:"Consolidata",rec:"Da recuperare"};
+let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:""};
+function init(o){D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.set=Object.assign({newPerDay:10,revPerDay:100,ret:.9,theme:"auto",types:Object.keys(EX),excl:[],front:"zh",rate:1,sel:[]},D.set);syncDictCards()}
+function load(){let o;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}init(o)}
+function save(){try{syncDictCards();D.updatedAt=Date.now();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(()=>syncPush(),1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
+function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const inCat=(c,x)=>(c.cats||[]).some(k=>k===x||k.startsWith(x+"/")),cats=()=>[...new Set(D.cards.flatMap(c=>c.cats))].sort();
+const okc=c=>!D.set.excl.some(x=>inCat(c,x))&&selOk(c);
+const selOk=c=>{const S=D.set.sel||[];if(!S.length)return true;const src=c.src||"esterno";return S.some(k=>k.startsWith("src:")?src==k.slice(4):inCat(c,k.slice(4)))};
+const stOf=c=>!c.reps?"new":c.lg==1?"rec":c.S>=21?"cons":"learn";
+/* FSRS-4.5 (parametri predefiniti), risposte: 1 = Again, 3 = Good */
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),Rt=(t,s)=>Math.pow(1+F*t/s,-.5),ivl=(s,r)=>Math.max(1,Math.round(s/F*(Math.pow(r,-2)-1)));
+function review(c,g,now){
+ if(!c.reps){c.S=W[g-1];c.D=cl(W[4]-(g-3)*W[5],1,10);c.first=now}
+ else{const r=Rt(Math.max(0,(now-c.last)/DAY),c.S);c.D=cl(W[7]*W[4]+(1-W[7])*(c.D-W[6]*(g-3)),1,10);
+  if(g>1)c.S=c.S*(1+Math.exp(W[8])*(11-c.D)*Math.pow(c.S,-W[9])*(Math.exp((1-r)*W[10])-1));
+  else{c.S=Math.min(c.S,W[11]*Math.pow(c.D,-W[12])*(Math.pow(c.S+1,W[13])-1)*Math.exp((1-r)*W[14]));c.lapses=(c.lapses||0)+1}}
+ c.S=Math.max(.1,c.S);c.reps=(c.reps||0)+1;c.last=now;c.lg=g;c.due=g>1?now+ivl(c.S,D.set.ret)*DAY:now+6e5;if(c.S>=21&&!c.cons)c.cons=now}
+function queue(){const now=Date.now(),t=t0(),s=D.set,P=D.cards.filter(okc);
+ const rd=D.log.filter(l=>l.k=="s"&&l.t>=t&&!l.n).length,nd=D.cards.filter(c=>c.first>=t).length;
+ const due=P.filter(c=>c.reps&&c.due<=now).sort((a,b)=>a.due-b.due),lr=[],rv=due.slice(0,Math.max(0,s.revPerDay-rd));
+ const nw=P.filter(c=>!c.reps).sort((a,b)=>a.added-b.added).slice(0,Math.max(0,s.newPerDay-nd));
+ return[...rv,...lr,...nw].sort((a,b)=>(a.reps?a.due:1e15)-(b.reps?b.due:1e15))}
+function go(v,id){V=v;eid=id||null;render()}
+function render(){const r=document.documentElement;D.set.theme=="auto"?r.removeAttribute("data-theme"):r.dataset.theme=D.set.theme;
+ $("main").innerHTML=VIEW[V]();$("main").style.overflow=V=="home"?"hidden":"auto";(AFTER[V]||(()=>{}))();roAttach();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==(V=="ex"||V=="stats"?V:"home")))}
+const catOpts=(s)=>`<option value="">Tutte le categorie</option>`+cats().map(c=>`<option ${c==s?"selected":""}>${esc(c)}</option>`).join("");
+/* HOME */
+function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,c=cur=q[0];
+ let h=`<div class=row><h2>Oggi</h2><span><button class=pri onclick="go('dict')">+</button> <button class=g onclick="go('lib')">Vocabolario</button><button class=g onclick="go('set')">⚙</button></span></div>
+ <div class=s3><div><b>${done+q.length}</b>previste</div><div><b>${done}</b>ripassate</div><div><b>${q.length}</b>rimaste</div></div>
+ <button class=g onclick="selOpen()">Contenuti: ${selLabel()}</button>`;
+ if(!D.cards.length)return h+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
+ if(!c)return h+`<div class=box>${nextTxt()}</div>`;
+ const f=D.set.front=="zh",cs=c.cats.map(esc).join(" · ");
+ const fr=f?`<small>${cs}</small><div class=zh>${esc(c.zh)}</div>${SND(c.zh)}`:`<small>${cs}</small><div class=it style="font-size:30px">${esc(c.it)}</div>`;
+ const bk=`<div class="zh s">${esc(c.zh)}</div>${SND(c.zh)}<div class=py>${esc(c.py)}</div><div class=it>${esc(c.it)}</div>${c.img?`<img src="${c.img}">`:""}`;
+ return h+`<div id=card class=card>${flip?bk:fr}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca la carta per girarla, trascina a destra o a sinistra. Tastiera: ← → spazio Z.</small></p>`}
+function ans(g){const c=cur;if(!c||V!="home")return;const n=Date.now();D.undo={c:JSON.parse(JSON.stringify(c)),n:D.log.length};const nw=!c.reps;review(c,g,n);
+ D.log.push({t:n,id:c.id,g,ms:Math.min(6e4,n-shown),k:"s",ok:g>1?1:0,n:nw?1:0});save();flip=0;shown=Date.now();render()}
+function undo(){const u=D.undo;if(!u)return toast("Niente da annullare");D.cards[D.cards.findIndex(x=>x.id==u.c.id)]=u.c;D.log.length=u.n;D.undo=null;save();flip=0;render()}
+function afterHome(){const e=$("#card");if(!e)return;let x0=null,y0=null,dx=0,dy=0;
+ const tint=(c,a)=>`rgba(${c},${a})`;
+ const reset=()=>{e.style.transform="";e.style.background="";e.style.borderColor=""};
+ e.onpointerdown=v=>{x0=v.clientX;y0=v.clientY;dx=0;dy=0;e.setPointerCapture(v.pointerId)};
+ e.onpointermove=v=>{if(x0==null)return;dx=v.clientX-x0;dy=v.clientY-y0;
+  const vert=Math.abs(dy)>Math.abs(dx),a=Math.min(.5,Math.max(Math.abs(dx),Math.abs(dy))/220);
+  if(vert&&dy<0){e.style.transform=`translateY(${Math.max(dy,-80)}px)`;e.style.background=tint("217,165,32",a);e.style.borderColor="var(--ac)";return}
+  if(vert&&dy>0){e.style.transform=`translateY(${Math.min(dy,80)}px)`;e.style.background=tint("59,110,168",a);e.style.borderColor="";return}
+  e.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;
+  e.style.background=dx>0?tint("47,125,79",a):dx<0?tint("180,51,43",a):"";
+  e.style.borderColor=dx>40?"var(--ok)":dx<-40?"var(--no)":""};
+ e.onpointercancel=()=>{x0=null;reset()};
+ e.onpointerup=()=>{if(x0==null)return;x0=null;
+  if(dy<-90&&Math.abs(dy)>Math.abs(dx)){togFav(cur.id);return}
+  if(dy>90&&Math.abs(dy)>Math.abs(dx)){reset();dpOpen(cur.zh);return}
+  if(dx>90)ans(3);else if(dx<-90)ans(1);else if(Math.abs(dx)<8&&Math.abs(dy)<8){flip=1-flip;render()}else reset()}}
+document.addEventListener("keydown",e=>{if(V!="home"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=="ArrowRight")ans(3);else if(e.key=="ArrowLeft")ans(1);else if(e.key==" "){e.preventDefault();flip=1-flip;render()}else if(e.key=="z")undo()});
+/* ESERCIZI */
+const TM={a:"āáǎà",e:"ēéěè",i:"īíǐì",o:"ōóǒò",u:"ūúǔù","ü":"ǖǘǚǜ"},RV={};for(const[b,s]of Object.entries(TM))[...s].forEach((c,i)=>RV[c]=[b,i+1]);
+function syl(s){let t=5,b="";for(const c of s){if(RV[c]){b+=RV[c][0];t=RV[c][1]}else b+=c}return[b,t]}
+function put(b,t){if(t==5)return b;let i=b.search(/[ae]/);if(i<0&&b.includes("ou"))i=b.indexOf("o");if(i<0)for(let j=b.length-1;j>=0;j--)if(TM[b[j]]){i=j;break}return i<0?b:b.slice(0,i)+TM[b[i]][t-1]+b.slice(i+1)}
+function toneVars(py,k){const s=py.trim().split(/\s+/),S=new Set();for(let i=0;i<60&&S.size<k;i++){const r=[...s],j=Math.floor(Math.random()*s.length),[b,t]=syl(s[j]);if(!/[aeiouü]/.test(b))continue;let n;do{n=1+Math.floor(Math.random()*5)}while(n==t);r[j]=put(b,n);const v=r.join(" ");if(v!=py.trim())S.add(v)}return[...S]}
+const wpick=a=>{const w=a.map(c=>1+2*((c.lapses||0)+(c.eerr||0)));let r=Math.random()*w.reduce((x,y)=>x+y,0);for(let i=0;i<a.length;i++){r-=w[i];if(r<=0)return a[i]}return a[0]};
+let MG=null,MODE="match";
+const hsk=c=>{const m=c.cats.join(" ").match(/HSK\s*(\d)/i);return m?+m[1]:9};
+function level(){const P=D.cards.filter(okc),st=P.filter(c=>c.reps>0&&stOf(c)!="rec"),b=st.length>=6?st:P;if(!b.length)return[];const mn=Math.min(...b.map(hsk));return b.filter(c=>hsk(c)<=mn+1)}
+function nextTxt(){const n=Date.now(),P=D.cards.filter(okc).filter(c=>c.reps&&c.due>n).sort((a,b)=>a.due-b.due)[0];
+ if(!P)return "Nessuna carta da ripassare ora. Torna più tardi, oppure aumenta il limite di nuove parole nelle impostazioni.";
+ const m=Math.max(1,Math.ceil((P.due-n)/6e4));return "Hai finito per ora. La parola più recente da rivedere tornerà tra circa "+(m>=60?Math.round(m/60)+" ore":m+" minuti")+": aspettare aiuta la memoria a consolidarsi."}
+/* Accoppiamento a coppie */
+function newMatch(){const L=shuf(level());if(L.length<3)return null;const pairs=L.slice(0,Math.min(10,L.length)),board=pairs.slice(0,Math.min(5,pairs.length));
+ MG={all:pairs.length,done:0,err:0,todo:pairs.slice(board.length).map(c=>c.id),left:shuf(board.map(c=>c.id)),right:shuf(board.map(c=>c.id)),sl:null,sr:null,flash:null,ids:{}};
+ pairs.forEach(c=>MG.ids[c.id]=c);return MG}
+function mgL(id){if(!MG||MG.flash)return;MG.sl=id;speak(MG.ids[id].zh);mgCheck()}
+function mgR(id){if(!MG||MG.flash)return;MG.sr=id;mgCheck()}
+function mgCheck(){if(MG.sl==null||MG.sr==null)return render();
+ const ok=MG.sl==MG.sr,c=MG.ids[MG.sl],l=MG.sl,r=MG.sr;
+ D.log.push({t:Date.now(),id:c.id,k:"e",ok:ok?1:0,ms:0});
+ if(!ok){MG.err++;c.eerr=(c.eerr||0)+1}
+ MG.sl=null;MG.sr=null;MG.flash={ok,l,r};save();render();
+ setTimeout(()=>{if(!MG)return;MG.flash=null;
+  if(ok){MG.done++;MG.left=MG.left.filter(x=>x!=l);MG.right=MG.right.filter(x=>x!=r);if(MG.todo.length){const n=MG.todo.shift();MG.left=shuf([...MG.left,n]);MG.right=shuf([...MG.right,n])}}
+  render()},ok?500:700)}
+function matchView(){if(!MG&&!newMatch())return `<div class=box>Servono almeno 3 parole adatte al tuo livello. Aggiungine di nuove o studia qualche parola in Home.</div>`;
+ if(MG.done>=MG.all)return `<div class=box><b>Completato</b><br>Hai accoppiato ${MG.all} parole con ${MG.err} errori.</div><button class=pri style="width:100%" onclick="MG=null;render()">Nuova partita</button>`;
+ const f=MG.flash,cell=(id,txt,side)=>{let st="";if(side=="L"?MG.sl==id:MG.sr==id)st="border-color:var(--ac);color:var(--ac)";
+  if(f&&((side=="L"&&f.l==id)||(side=="R"&&f.r==id)))st=f.ok?"background:var(--ok);color:#fff;border-color:var(--ok)":"background:var(--no);color:#fff;border-color:var(--no)";
+  return `<button class=opt style="${st};min-height:64px" onclick="${side=="L"?"mgL('"+id+"')":"mgR('"+id+"')"}">${txt}</button>`};
+ return `<div class=row><small>${MG.done} di ${MG.all} coppie · errori ${MG.err}</small><button class=g onclick="MG=null;render()">Ricomincia</button></div>
+ <p><small>Tocca un carattere e poi la sua traduzione. Le coppie giuste spariscono e ne compaiono di nuove.</small></p>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="display:grid;gap:8px">${MG.left.map(id=>cell(id,`<span class=zh style="font-size:30px">${esc(MG.ids[id].zh)}</span>`,"L")).join("")}</div>
+ <div style="display:grid;gap:8px">${MG.right.map(id=>cell(id,esc(MG.ids[id].it),"R")).join("")}</div></div>`}
+/* Esercizi singoli */
+function mkEx(){const P=D.cards.filter(okc),L=level().length>=2?level():P;let T=D.set.types.filter(t=>["py","tone","tr","sent","order"].includes(t));if(!T.length)T=["tr","order"];
+ if(P.length<4)return null;
+ for(let k=0;k<60;k++){const t=T[Math.floor(Math.random()*T.length)],c=wpick(L);if(c.id==lastEx)continue;
+  const oth=f=>shuf(P.filter(x=>x.id!=c.id&&f(x)));let p,a,o;
+  if(t=="order"){const s=(c.ex||"").replace(/[，。！？、,.!?\s]/g,"");if(s.length<4||!c.exIt)continue;lastEx=c.id;const tok=shuf([...s]);
+   return{t,c,p:esc(c.exIt),a:s,tok,used:tok.map(()=>0),ans:[],done:0,ts:Date.now()}}
+  if(t=="py"){p=`<div class=zh>${esc(c.zh)}</div>`;a=c.py;o=oth(x=>x.py!=c.py).map(x=>x.py)}
+  else if(t=="tone"){o=toneVars(c.py,3);p=`<div class=zh>${esc(c.zh)}</div><small>${esc(c.it)}</small>`;a=c.py}
+  else if(t=="tr"){p=`<div class=zh>${esc(c.zh)}</div>`;a=c.it;o=oth(x=>x.it!=c.it).map(x=>x.it)}
+  else if(t=="sent"){if(!c.ex||!c.exIt)continue;p=`<small>${esc(c.exIt)}</small>`;a=c.ex;o=oth(x=>x.ex&&x.ex!=c.ex).map(x=>x.ex)}
+  o=[...new Set(o)].slice(0,3);if(o.length<2)continue;lastEx=c.id;return{t,c,p,a,o:shuf([a,...o]),ts:Date.now()}}
+ return null}
+function quizView(){if(!Q)Q=mkEx();if(!Q)return `<div class=box>Nessun esercizio disponibile: servono almeno 4 parole, e per la frase le parole con esempio completo.</div>`;
+ const nx=`<button class=pri style="width:100%" onclick="Q=null;render()">Avanti</button>`;
+ if(Q.t=="order"){const bank=Q.tok.map((ch,i)=>Q.used[i]?"":`<button class=opt style="width:auto;min-width:52px;text-align:center;font-size:26px" onclick="ordPick(${i})">${esc(ch)}</button>`).join("");
+  const ans=Q.ans.map((i,k)=>`<button class=opt style="width:auto;min-width:52px;text-align:center;font-size:26px" onclick="ordUndo(${k})">${esc(Q.tok[i])}</button>`).join("");
+  return `<small>${EX.order}</small><div class=qp style="font-size:20px">${Q.p}</div><div class=box style="min-height:64px;display:flex;flex-wrap:wrap;gap:6px">${ans||"<span class=mu>Tocca i caratteri nell'ordine giusto</span>"}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">${bank}</div>`+
+  (Q.done?`<div id=fb><p style="color:var(--${Q.ok?"ok":"no"})"><b>${Q.ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:26px">${esc(Q.c.ex)}</span><br>${esc(Q.c.exPy||"")}<br>${esc(Q.c.exIt)}</div>${nx}</div>`:`<button class=pri style="width:100%" onclick="ordCheck()" ${Q.ans.length?"":"disabled"}>Controlla</button>`)}
+ return `<small>${EX[Q.t]}</small><div class=qp>${Q.p}</div><div class=opts>${Q.o.map((o,i)=>`<button class="opt${/[\u4e00-\u9fff]/.test(o)?" zh":""}" onclick="pick(${i})">${esc(o)}</button>`).join("")}</div><div id=fb></div>`}
+function ordPick(i){if(!Q||Q.done)return;Q.used[i]=1;Q.ans.push(i);render()}
+function ordUndo(k){if(!Q||Q.done)return;const i=Q.ans.splice(k,1)[0];Q.used[i]=0;render()}
+function ordCheck(){if(!Q||Q.done)return;Q.done=1;Q.ok=Q.ans.map(i=>Q.tok[i]).join("")===Q.a;if(!Q.ok)Q.c.eerr=(Q.c.eerr||0)+1;
+ D.log.push({t:Date.now(),id:Q.c.id,k:"e",ok:Q.ok?1:0,ms:Math.min(6e4,Date.now()-Q.ts)});save();render()}
+function pick(i){if(!Q||Q.done)return;Q.done=1;const ok=Q.o[i]==Q.a;document.querySelectorAll(".opt").forEach((b,j)=>{if(Q.o[j]==Q.a)b.classList.add("ok");else if(j==i)b.classList.add("no")});
+ if(!ok)Q.c.eerr=(Q.c.eerr||0)+1;D.log.push({t:Date.now(),id:Q.c.id,k:"e",ok:ok?1:0,ms:Math.min(6e4,Date.now()-Q.ts)});save();
+ $("#fb").innerHTML=`<p style="color:var(--${ok?"ok":"no"})"><b>${ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:32px">${esc(Q.c.zh)}</span> · ${esc(Q.c.py)} · ${esc(Q.c.it)}${Q.c.ex?`<br><small>${esc(Q.c.ex)}</small>`:""}</div><button class=pri style="width:100%" onclick="Q=null;render()">Avanti</button>`}
+let CAT="speedy",TXT=null,RO=null,FR=null,LV=1,FM="ro";
+const textSents=()=>D.dict.filter(x=>x.cat==="Testi").flatMap(x=>x.zh.split(/(?<=[。！？!?])/).map(t=>t.trim()).filter(t=>/[\u3400-\u9fff]/.test(t)).map((t,i)=>({id:x.id+"_"+i,zh:t,py:"",it:"",lv:0,src:"percorso",dictId:x.id})));
+const sentsAt=()=>[...D.sents,...textSents()].filter(x=>+x.lv==LV&&selOk(x));
+const levels=()=>[...new Set([...D.sents,...textSents()].map(x=>+x.lv))].filter(x=>x>=0).sort((a,b)=>a-b);
+const need=()=>`<div class=box>Non ci sono ancora frasi per questo livello. Importale dalla sezione Vocabolario.</div>`;
+function impSents(txt){const t=((typeof txt=="string"?txt:($("#sio")||{}).value)||"").trim();if(!t)return;
+ const add=csv(t).filter(r=>r.length>=4&&/^\d+$/.test((r[3]||"").trim())).map(r=>({id:uid(),src:"esterno",zh:r[0].trim(),py:(r[1]||"").trim(),it:(r[2]||"").trim(),lv:+r[3].trim(),tg:(r[4]||"").trim()})).filter(x=>x.zh&&x.it);
+ D.sents=D.sents.concat(add);save();toast("Importate "+add.length+" frasi");render()}
+/* Traduzione: scrivi tu, poi confronti */
+function txtView(){if(!TXT){const P=sentsAt().filter(x=>x.it);if(!P.length)return need();TXT={s:shuf(P)[0],done:0,ans:"",ts:Date.now()}}
+ if(!TXT.done)return `<small>Traduci in italiano</small><div class=qp>${esc(TXT.s.zh)} ${SND(TXT.s.zh)}</div><small>${esc(TXT.s.py)}</small><textarea id=txa rows=2 placeholder="Scrivi la tua traduzione"></textarea><button class=pri style="width:100%" onclick="txtSubmit()">Confronta</button>`;
+ return `<small>La tua risposta</small><div class=box>${esc(TXT.ans)||"<span class=mu>(vuota)</span>"}</div><small>Traduzione di riferimento</small><div class=box>${esc(TXT.s.it)}</div><p><small>La tua traduzione va bene, anche se è diversa?</small></p><div class=btns><button class=ok onclick="txtMark(1)">✓ Giusta</button><button class=no onclick="txtMark(0)">✗ Sbagliata</button></div>`}
+function txtSubmit(){if(!TXT)return;TXT.ans=(document.getElementById("txa").value||"").trim();TXT.done=1;render()}
+function txtMark(ok){if(!TXT||!TXT.done)return;D.log.push({t:Date.now(),id:TXT.s.zh,k:"e",ok:ok?1:0,ms:Math.min(6e4,Date.now()-TXT.ts)});save();TXT=null;render()}
+/* Frasi: riordino a caselle */
+const clean=x=>x.replace(/[，。！？、,.!?\s]/g,"");
+function newRo(){const P=sentsAt().filter(x=>clean(x.zh).length>=2);if(!P.length)return null;const s=shuf(P)[0],ch=[...clean(s.zh)];return{s,ch,bank:shuf(ch.map((_,i)=>i)),board:[],done:0,ok:0,show:0,ts:Date.now()}}
+function roMaybeDone(){if(!RO||RO.done||RO.bank.length)return;RO.done=1;RO.ok=RO.board.map(j=>RO.ch[j]).join("")===RO.ch.join("");D.log.push({t:Date.now(),id:RO.s.zh,k:"e",ok:RO.ok?1:0,ms:Math.min(6e4,Date.now()-RO.ts)});save()}
+function roTo(i){if(!RO||RO.done)return;RO.bank=RO.bank.filter(x=>x!==i);RO.board.push(i);roMaybeDone();render()}
+function roBack(k){if(!RO||RO.done)return;const i=RO.board.splice(k,1)[0];RO.bank.push(i);render()}
+function roDrop(d,x,y){if(!RO||RO.done)return;const bd=$("#rob").getBoundingClientRect();
+ const inB=x>=bd.left-10&&x<=bd.right+10&&y>=bd.top-10&&y<=bd.bottom+10;
+ let idx=-1;
+ if(inB){const tiles=[...document.querySelectorAll("#rob [data-rs]")];idx=tiles.length;
+  for(let t=0;t<tiles.length;t++){const r=tiles[t].getBoundingClientRect();
+   if(y<r.top||(y<=r.bottom&&x<r.left+r.width/2)){idx=t;break}}
+  if(d.src=="s"&&d.k<idx)idx--}
+ if(d.src=="s")RO.board.splice(d.k,1);else RO.bank=RO.bank.filter(v=>v!==d.i);
+ if(idx>=0)RO.board.splice(idx,0,d.i);else RO.bank.push(d.i);
+ roMaybeDone();render()}
+function roAttach(){document.querySelectorAll("[data-rs]").forEach(e=>{e.onpointerdown=v=>{if(!RO||RO.done)return;RO.dr={src:e.dataset.rs,i:+e.dataset.ri,k:+e.dataset.rk,x0:v.clientX,y0:v.clientY,moved:false}}})}
+document.addEventListener("pointermove",e=>{const d=RO&&RO.dr;if(!d)return;
+ if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<8)return;d.moved=true;d.ghost=document.createElement("div");d.ghost.className="ghost";d.ghost.textContent=RO.ch[d.i];document.body.appendChild(d.ghost)}
+ d.ghost.style.left=(e.clientX-28)+"px";d.ghost.style.top=(e.clientY-28)+"px"});
+document.addEventListener("pointerup",e=>{const d=RO&&RO.dr;if(!d)return;RO.dr=null;if(d.ghost)d.ghost.remove();
+ if(!d.moved){if(d.src=="s")roBack(d.k);else roTo(d.i);return}
+ roDrop(d,e.clientX,e.clientY)});
+function roRetry(){if(!RO)return;RO.bank=shuf(RO.ch.map((_,i)=>i));RO.board=[];RO.done=0;RO.ok=0;RO.show=0;RO.ts=Date.now();render()}
+function roShow(){if(!RO)return;RO.show=1;render()}
+function roView(){if(!RO){if(!sentsAt().length)return need();RO=newRo();if(!RO)return `<div class=box>Le frasi di questo livello sono troppo brevi per il riordino.</div>`}
+ const tile=(i,src,k)=>`<button class=opt data-rs="${src}" data-ri="${i}" data-rk="${k}" style="touch-action:none;width:auto;min-width:52px;text-align:center;font-size:26px;cursor:grab">${esc(RO.ch[i])}</button>`;
+ const board=RO.board.map((i,k)=>tile(i,"s",k)).join("")||`<span class=mu>Trascina o tocca le caselle nell'ordine giusto</span>`;
+ const bank=RO.bank.map(i=>tile(i,"b","")).join("");
+ const showSol=RO.ok||RO.show;
+ const fb=RO.done?`<p style="color:var(--${RO.ok?"ok":"no"})"><b>${RO.ok?"Corretta!":"Sbagliata"}</b></p>`+(showSol?`<div class=box><span class=zh style="font-size:24px">${esc(RO.s.zh)}</span> ${SND(RO.s.zh)}<br>${esc(RO.s.py)}<br>${esc(RO.s.it)}</div>`:"")+
+  `<div class=btns><button onclick="roRetry()">↺ Riprova</button>${showSol?"":`<button onclick="roShow()">Vedi soluzione</button>`}<button class=pri onclick="RO=null;render()">Avanti</button></div>`:"";
+ return `<small>Trascina le caselle sulla lavagna, anche per riordinarle</small><div id=rob class=box style="min-height:110px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center">${board}</div><div id=reb style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;min-height:60px">${bank}</div>${fb}`}
+/* Frasi: completamento */
+function newFr(){const P=sentsAt().filter(x=>x.tg&&x.zh.includes(x.tg));if(!P.length)return null;const s=shuf(P)[0];
+ const o=[...new Set(sentsAt().map(x=>x.tg).filter(v=>v&&v!=s.tg))];if(!o.length)return null;
+ return{s,opts:shuf([s.tg,...shuf(o).slice(0,3)]),done:0,ok:0,typed:null,ts:Date.now()}}
+function frEnd(ok,typed){if(!FR||FR.done)return;FR.done=1;FR.ok=ok;FR.typed=typed;D.log.push({t:Date.now(),id:FR.s.zh,k:"e",ok:ok?1:0,ms:Math.min(6e4,Date.now()-FR.ts)});save();render()}
+function frPick(i){if(!FR||FR.done)return;frEnd(FR.opts[i]==FR.s.tg,FR.opts[i])}
+function frType(){if(!FR||FR.done)return;const v=(document.getElementById("frt").value||"").trim();if(!v)return;frEnd(v===FR.s.tg,v)}
+function frView(){if(!FR){if(!sentsAt().length)return need();FR=newFr();if(!FR)return `<div class=box>Servono frasi con la parola chiave indicata, e almeno due parole chiave diverse nel livello.</div>`}
+ const q=FR.s,blank=esc(q.zh).replace(esc(q.tg),"<u>&nbsp;＿＿&nbsp;</u>");
+ const opts=FR.opts.map((o,i)=>{let st="";if(FR.done){if(o==q.tg)st="background:var(--ok);color:#fff;border-color:var(--ok)";else if(o==FR.typed)st="background:var(--no);color:#fff;border-color:var(--no)"}
+  return `<button class="opt zh" style="${st}" onclick="frPick(${i})">${esc(o)}</button>`}).join("");
+ const fb=FR.done?`<p style="color:var(--${FR.ok?"ok":"no"})"><b>${FR.ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:24px">${esc(q.zh)}</span><br>${esc(q.py)}<br>${esc(q.it)}</div><button class=pri style="width:100%" onclick="FR=null;render()">Avanti</button>`
+  :`<label>Oppure scrivi la parola<input id=frt placeholder="es. 我" onkeydown="if(event.key=='Enter')frType()"></label><button style="width:100%" onclick="frType()">Controlla scritto</button>`;
+ return `<small>Scegli o scrivi la parola mancante</small><div class=qp style="font-size:24px;line-height:1.6">${blank} ${SND(q.zh)}</div><small>${esc(q.it)}</small><div class=opts style="margin:12px 0">${opts}</div>${fb}`}
+/* Schermata */
+const catSel=()=>`<select style="width:auto;margin:0" onchange="setCat(this.value)">${[["speedy","Speedy match"],["trad","Traduzione"],["frasi","Frasi"]].map(([v,l])=>`<option value=${v} ${v==CAT?"selected":""}>${l}</option>`).join("")}</select> <button class=g onclick="selOpen()">Contenuti</button>`;
+function exv(){const L=levels();
+ if(CAT=="speedy"){if(D.cards.filter(okc).length<4)return `<div class=row><h2>Allenamento</h2>${catSel()}</div><div class=box>Servono almeno 4 parole nell'archivio.</div>`;return `<div class=row><h2>Allenamento</h2>${catSel()}</div>`+matchView()}
+ if(!L.length)return `<div class=row><h2>Allenamento</h2>${catSel()}</div>${need()}`;
+ if(!L.includes(LV))LV=L[0];
+ const lv=`<select style="width:auto;margin:0" onchange="LV=+this.value;TXT=null;RO=null;FR=null;render()">${L.map(l=>`<option value=${l} ${l==LV?"selected":""}>${l==0?"Testi":"HSK "+l}</option>`).join("")}</select>`;
+ const fm=CAT=="frasi"?`<div class=row style="justify-content:flex-start;gap:6px;margin-bottom:8px"><button class="${FM=="ro"?"pri":""}" onclick="FM='ro';RO=null;FR=null;render()">Riordina</button><button class="${FM=="fill"?"pri":""}" onclick="FM='fill';RO=null;FR=null;render()">Completa</button></div>`:"";
+ return `<div class=row><h2>Allenamento</h2><span>${catSel()} ${lv}</span></div>${fm}`+(CAT=="trad"?txtView():FM=="ro"?roView():frView())}
+function setCat(v){CAT=v;MG=null;TXT=null;RO=null;FR=null;render()}
+/* ARCHIVIO FRASI (separato dal vocabolario) */
+function sentsView(){const L=levels();
+ const cnt=L.map(l=>`<div class=row><span>HSK ${l}</span><small>${D.sents.filter(x=>x.lv==l).length} frasi</small></div>`).join("")||"<p class=mu>Nessuna frase ancora.</p>";
+ return `<div class=row><button class=g onclick="go('lib')">←</button><h2>Frasario</h2><span></span></div>
+ <p><small>Archivio separato dal vocabolario: qui si allenano Traduzione e Frasi in Allenamento. Una frase per riga: caratteri, pinyin, traduzione, livello (numero), parola chiave.</small></p>
+ <div class=box>${cnt}${D.sents.length?`<button class=no style="margin-top:8px" onclick="if(okConfirm('Eliminare tutte le frasi?')){D.sents=[];save();render()}">Elimina tutte le frasi</button>`:""}</div>
+ <div class=box><b>Importa frasi</b><br><br><input type=file accept=".txt,.csv,.xlsx,.xls" onchange="rf2(this.files[0]);this.value=''"><textarea id=sio rows=5 placeholder="我每天喝咖啡,wǒ měitiān hē kāfēi,Bevo il caffè ogni giorno,1,喝"></textarea><button onclick=impSents()>Importa frasi incollate</button></div>`}
+function rf2(f){if(!f)return toast("Nessun file selezionato");if(isX(f))return readXls(f,t=>impSents(t));const r=new FileReader();r.onload=()=>{impSents(r.result)};r.readAsText(f,"UTF-8")}
+/* VOCABOLARIO */
+function lib(){return `<div class=row><button class=g onclick="go('home')">←</button><h2>Vocabolario</h2><span><button onclick="go('dict')">Dizionario</button> <button onclick="go('sents')">Frasario</button> <button class=pri onclick="go('edit','new')">+ Parola</button></span></div>
+ <div class=row style="justify-content:flex-start;gap:6px;margin-bottom:8px"><button class="${LD=="esterno"?"pri":""}" onclick="LD='esterno';render()">Liste e materiale esterno</button><button class="${LD=="percorso"?"pri":""}" onclick="LD='percorso';render()">Materiale del mio percorso</button></div><input id=q placeholder="Cerca un carattere, un pinyin, una traduzione o una parola di una frase" oninput=list()>
+ <div class=row><select id=fc onchange=list()>${catOpts("")}</select><select id=fs onchange="STF=this.value;list()"><option value="">Ogni livello</option><option value=new>Nuove</option><option value=learn>In apprendimento</option><option value=cons>Consolidate</option><option value=rec>Da recuperare</option><option value=hard>Difficili</option></select></div>
+ <div class=row style="justify-content:flex-start;gap:6px;margin:8px 0">${tabB('stato','Stato')}${tabB('voc','Vocabolario')}${tabB('cat','Categorie')}${tabB('pref','Preferiti')}</div><div id=lst></div><div class=box><b>Importa, esporta, backup</b><br><br>
+ <button onclick=expCsv()>Esporta CSV</button> <button onclick=expJson()>Backup JSON</button> <button onclick="navigator.clipboard&&navigator.clipboard.writeText($('#io').value).then(()=>toast('Copiato'))">Copia</button>
+ <p><small>Per importare: scegli un file o incolla il testo (CSV con i campi caratteri, pinyin, traduzione, categorie, tag, frase, pinyin frase, traduzione frase; categorie e tag separati da |). Per Excel, salva prima come CSV. Un backup JSON incollato qui ripristina tutti i dati.</small></p>
+ <div style="border:2px dashed var(--bd);border-radius:12px;padding:14px;text-align:center" ondragover="event.preventDefault()" ondrop="event.preventDefault();rf(event.dataTransfer.files[0])"><p class=mu style="margin:0 0 8px">Trascina qui il file CSV, oppure:</p><input type=file accept=".csv,.txt,.json,.xlsx,.xls,text/csv,text/plain" onchange="rf(this.files[0]);this.value=''"></div>
+ <button onclick="copyPrompt()">Copia prompt impaginazione</button><textarea id=io rows=5 placeholder="Incolla qui CSV o backup JSON"></textarea><button onclick=imp()>Leggi testo incollato</button><div id=imp></div></div>`}
+let LT="voc",STF="",LD="esterno";
+const TC={stato:"#3b6ea8",voc:"#2a8c8c",cat:"#7a4fa3",pref:"#c99a1a"};
+const tabB=(k,l)=>`<button style="${LT==k?`background:${TC[k]};border-color:${TC[k]};color:#fff`:`border-color:${TC[k]};color:${TC[k]}`}" onclick="LT='${k}';render()">${l}</button>`;
+function list(){const q=(($("#q")||{}).value||"").toLowerCase().trim(),fc=($("#fc")||{}).value||"";if($("#fs"))$("#fs").value=STF;
+ const txt=c=>(c.zh+" "+c.py+" "+c.it+" "+(c.ex||"")+" "+(c.tags||[]).join(" ")+" "+c.cats.join(" ")).toLowerCase();
+ const fsOk=c=>!STF||(STF=="hard"?(c.lapses||0)+(c.eerr||0)>=2||c.D>=7:stOf(c)==STF);
+ const row=c=>`<div class=item data-id="${c.id}" style="touch-action:pan-y"><span class=zh>${c.fav?"★ ":""}${esc(c.zh)}</span>${SND(c.zh)}<span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class=badge>${LB[stOf(c)]}</span><button class=g onclick="event.stopPropagation();go('edit','${c.id}')">✎</button></div>`;
+ let h="";
+ if(LT=="stato"){h=Object.keys(LB).map(k=>`<div class=item onclick="STF='${k}';LT='voc';render()"><span>${LB[k]}</span><span class=badge>${D.cards.filter(c=>stOf(c)==k).length} parole</span></div>`).join("")+
+  `<div class=item onclick="STF='hard';LT='voc';render()"><span>Parole difficili</span><span class=badge>${D.cards.filter(c=>(c.lapses||0)+(c.eerr||0)>=2||c.D>=7).length} parole</span></div><p><small>Tocca uno stato per vedere le parole corrispondenti.</small></p>`}
+ else if(LT=="cat"){h=`<p class=mu>Le categorie le organizzeremo in una prossima fase.</p>`}
+ else{const R=D.cards.filter(c=>(c.src||"esterno")==LD&&(LT!="pref"||c.fav)&&(!q||txt(c).includes(q))&&(!fc||inCat(c,fc))&&fsOk(c));
+  h=`<small>${R.length} parole${LT=="pref"?" preferite":" trovate"}${R.length>200?" (prime 200)":""} · swipe a destra o ✎ per modificare</small>`+R.slice(0,200).map(row).join("")}
+ $("#lst").innerHTML=h;swipeRows()}
+function swipeRows(){document.querySelectorAll(".item[data-id]").forEach(e=>{let x0=null,dx=0;const id=e.dataset.id;
+ e.onpointerdown=v=>{x0=v.clientX;dx=0};
+ e.onpointermove=v=>{if(x0==null)return;dx=v.clientX-x0;if(dx>0)e.style.transform=`translateX(${Math.min(dx,100)}px)`};
+ e.onpointerup=()=>{if(x0==null)return;x0=null;e.style.transform="";if(dx>80)togFav(id);else if(Math.abs(dx)<8)go('edit',id)};
+ e.onpointercancel=()=>{x0=null;e.style.transform=""}})}
+function togFav(id){const c=D.cards.find(x=>x.id==id);if(!c)return;c.fav=!c.fav;save();toast(c.fav?"Aggiunta ai preferiti":"Tolta dai preferiti");render()}
+const FD=[["zh","Caratteri"],["py","Pinyin"],["it","Traduzione"],["cats","Categorie"],["tags","Tag"],["ex","Frase"],["exPy","Pinyin frase"],["exIt","Traduzione frase"]];
+function readXls(f,cb){if(typeof XLSX==="undefined")return toast("Lettura Excel non disponibile: salva il file come CSV");const r=new FileReader();r.onload=()=>{try{const wb=XLSX.read(new Uint8Array(r.result),{type:"array"});cb(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]))}catch(e){toast("File Excel non leggibile")}};r.readAsArrayBuffer(f)}
+const isX=f=>/\.xls[xm]?$/i.test(f.name||"");
+function rf(f){if(!f)return toast("Nessun file selezionato");if(isX(f))return readXls(f,t=>{$('#io').value=t;imp()});const r=new FileReader();r.onload=()=>{$('#io').value=r.result;imp()};r.readAsText(f,'UTF-8')}
+function csv(t){t=t.replace(/^\uFEFF/,'');const d=[";","\t",","].map(x=>[x,t.split("\n")[0].split(x).length]).sort((a,b)=>b[1]-a[1])[0][0],R=[];let r=[],f="",q=0;
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=0}else f+=c}else if(c=='"')q=1;else if(c==d){r.push(f);f=""}else if(c=="\n"){r.push(f);R.push(r);r=[];f=""}else if(c!="\r")f+=c}
+ if(f||r.length){r.push(f);R.push(r)}return R.filter(r=>r.some(x=>x.trim()))}
+let ROWS=[];
+function imp(){const t=$("#io").value.trim();if(!t)return;
+ if(t[0]=="{"){try{const o=JSON.parse(t);if(!Array.isArray(o.cards))throw 0;if(okConfirm("Sostituire tutti i dati attuali con il backup?")){init(o);save();toast("Backup ripristinato");go("home")}}catch(e){toast("Backup non valido")}return}
+ ROWS=csv(t);if(ROWS.length<1)return toast("Nessun dato");const H=ROWS[0].map(x=>x.trim());
+ $("#imp").innerHTML=`<p><label><input type=checkbox id=hd ${/[\u4e00-\u9fff]/.test(H.join(''))?'':'checked'}>La prima riga è un’intestazione</label></p>`+FD.map(([k,l],i)=>{const g=H.findIndex(h=>[k,l].some(x=>h.toLowerCase()==x.toLowerCase())),s=g>=0?g:(i<H.length?i:-1);
+  return `<label>${l}<select id=m_${k}><option value=-1>(nessuna)</option>${H.map((h,j)=>`<option value=${j} ${j==s?"selected":""}>${esc(h||"col "+(j+1))}</option>`).join("")}</select></label>`}).join("")+`<button class=pri onclick=doImp()>Importa (i duplicati vengono saltati)</button>`}
+function doImp(){const M={};FD.forEach(([k])=>M[k]=+$("#m_"+k).value);const ex=new Set(D.cards.map(c=>c.zh));let a=0,d=0,x=0;
+ ROWS.slice($("#hd").checked?1:0).forEach(r=>{const g=k=>M[k]>=0?(r[M[k]]||"").trim():"",zh=g("zh"),py=g("py"),it=g("it");if(!zh||!py||!it){x++;return}if(ex.has(zh)){d++;return}ex.add(zh);
+  const sp=s=>s.split("|").map(y=>y.trim()).filter(Boolean);D.cards.push({id:uid(),src:"esterno",zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:null,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt"),added:Date.now(),reps:0,lapses:0});a++});
+ save();$("#imp").innerHTML=`<p>Importate ${a} parole · duplicati saltati ${d} · righe incomplete ${x}</p>`;list()}
+const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
+function expJson(){$("#io").value=JSON.stringify(D);$("#io").select()}
+/* SCHEDA PAROLA */
+function edit(){const n=eid=="new",c=n?{cats:[],tags:[]}:D.cards.find(x=>x.id==eid);imgT=c.img||null;const f=(k,l,v)=>`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`;
+ return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+f("zh","Caratteri semplificati (简体字)",c.zh)+f("py","Pinyin con toni, sillabe separate da spazi (es. nǐ hǎo)",c.py)+f("it","Traduzione italiana",c.it)
+ +f("cats","Categorie, separate da virgola; usa / per le sottocategorie (es. Cibo/Frutta, HSK 1)",c.cats.join(", "))+f("tags","Tag, separati da virgola",c.tags.join(", "))
+ +`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${c.img?`<img src="${c.img}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`
+ +f("ex","Frase di esempio",c.ex)+f("exPy","Pinyin della frase",c.exPy)+f("exIt","Traduzione della frase",c.exIt)+`<div class=btns><button class=pri onclick=sv()>Salva</button>${n?"":`<button class=no onclick=del()>Elimina</button>`}</div>`}
+function pimg(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgT=c.toDataURL("image/jpeg",.75);$("#ip").innerHTML=`<img src="${imgT}">`};im.src=r.result};r.readAsDataURL(f)}
+function sv(){const g=k=>$("#f_"+k).value.trim(),sp=s=>s.split(",").map(x=>x.trim()).filter(Boolean),zh=g("zh"),py=g("py"),it=g("it");
+ if(!zh||!py||!it)return toast("Caratteri, pinyin e traduzione sono obbligatori");
+ if(D.cards.some(x=>x.zh==zh&&x.id!=eid)&&!okConfirm("Questa parola esiste già. Aggiungerla comunque?"))return;
+ const o={zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")};
+ if(eid=="new")D.cards.push(Object.assign({id:uid(),src:"percorso",added:Date.now(),reps:0,lapses:0},o));else Object.assign(D.cards.find(x=>x.id==eid),o);save();go("lib")}
+function del(){if(okConfirm("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.")){D.cards=D.cards.filter(x=>x.id!=eid);save();go("lib")}}
+/* STATISTICHE */
+function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
+ if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
+ const L=D.log.filter(l=>l.t>=s&&l.t<=e),S=L.filter(l=>l.k=="s"),E=L.filter(l=>l.k=="e"),cnt={new:0,learn:0,cons:0,rec:0};D.cards.forEach(c=>cnt[stOf(c)]++);
+ const ac=a=>a.length?Math.round(100*a.filter(l=>l.ok).length/a.length)+"%":"–",days=new Set(D.log.map(l=>new Date(l.t).toDateString()));let st=0,d=new Date();if(!days.has(d.toDateString()))d=new Date(+d-DAY);while(days.has(d.toDateString())){st++;d=new Date(+d-DAY)}
+ const nb=Math.max(1,Math.ceil((e-s)/DAY/60)),B=[];for(let t=s;t<=e;t+=nb*DAY)B.push({t,a:0,w:0,c:D.cards.filter(c=>c.cons&&c.cons<=t+nb*DAY).length});
+ L.forEach(l=>{const i=Math.min(B.length-1,Math.floor((l.t-s)/DAY/nb));l.ok?B[i].a++:B[i].w++});
+ const bars=(k1,k2)=>{const m=Math.max(1,...B.map(x=>x[k1]+(k2?x[k2]:0))),w=300/B.length;return `<svg viewBox="0 0 300 90" style="width:100%">`+B.map((x,i)=>{const h=x[k1]/m*80,h2=k2?x[k2]/m*80:0;return `<rect x="${i*w+.5}" y="${85-h}" width="${Math.max(1,w-1)}" height="${h}" fill="var(--ok)"/>`+(h2?`<rect x="${i*w+.5}" y="${85-h-h2}" width="${Math.max(1,w-1)}" height="${h2}" fill="var(--no)"/>`:"")}).join("")+`</svg><div class=row><small>${new Date(s).toLocaleDateString("it")}</small><small>${new Date(Math.min(e,now)).toLocaleDateString("it")}</small></div>`};
+ const tot=D.cards.length||1,hard=[...D.cards].map(c=>[c,(c.lapses||0)+(c.eerr||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const tm=Math.round(D.log.reduce((a,l)=>a+l.ms,0)/6e4),box=(n,l)=>`<div><b>${n}</b>${l}</div>`;
+ return `<h2>Statistiche</h2><select onchange="ST.r=this.value;render()">${[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]].map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
+ ${r=="c"?`<div class=row><input type=date value="${ST.a}" onchange="ST.a=this.value;render()"><input type=date value="${ST.b}" onchange="ST.b=this.value;render()"></div>`:""}
+ <div class=s3>${box(D.cards.length,"totali")}${box(cnt.new,"nuove")}${box(cnt.learn,"in apprendimento")}${box(cnt.cons,"consolidate")}${box(D.cards.filter(c=>c.reps&&c.due<=now).length,"da ripassare")}${box(cnt.rec,"da recuperare")}${box(ac(S),"corrette SRS")}${box(ac(E),"corrette esercizi")}${box(S.filter(l=>l.g==1&&!l.n).length,"dimenticate")}${box(D.cards.filter(c=>c.cons>=now-7*DAY).length,"apprese 7 gg")}${box(D.cards.filter(c=>c.cons>=now-30*DAY).length,"apprese 30 gg")}${box(st,"giorni di serie")}</div>
+ <p class=mu>Tempo totale di studio: ${tm} min · risposte nel periodo: ${L.length}</p>
+ <div class=box><b>Parole consolidate nel tempo</b>${bars("c")}</div><div class=box><b>Risposte corrette (verde) e sbagliate (rosso)</b>${bars("a","w")}</div>
+ <div class=box><b>Distribuzione per livello</b>${Object.keys(LB).map(k=>`<p style="margin:8px 0 2px">${LB[k]} <small>${cnt[k]}</small></p><div class=bar style="width:${100*cnt[k]/tot}%"></div>`).join("")}</div>
+ <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class=badge>${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
+/* IMPOSTAZIONI */
+function set(){const s=D.set,num=(k,l,mn,mx)=>`<label>${l}<input type=number min=${mn} max=${mx} value="${s[k]}" onchange="D.set.${k}=+this.value;save()"></label>`;
+ return `<div class=row><button class=g onclick="go('home')">←</button><h2>Impostazioni</h2></div>`+num("newPerDay","Nuove parole al giorno (massimo)",0,500)+num("revPerDay","Ripassi al giorno (massimo)",0,5000)
+ +`<label>Ritenzione desiderata (%)<input type=number min=70 max=97 value="${Math.round(s.ret*100)}" onchange="D.set.ret=cl(+this.value,70,97)/100;save()"></label>
+ <label>Tema<select onchange="D.set.theme=this.value;save();render()">${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([v,l])=>`<option value=${v} ${v==s.theme?"selected":""}>${l}</option>`).join("")}</select></label>
+ <div class=box><b>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}" style="margin-bottom:8px"><button class=pri onclick="synLogin()">Accedi con email</button> <button onclick="synCheck()">Verifica accesso</button> <button onclick="syncPull()">Sincronizza ora</button> <button class=g onclick="synLogout()">Esci</button><p><small>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi.</small></p></div><label>Velocità audio<select onchange="D.set.rate=+this.value;save()">${[["1","Normale"],["0.7","Lenta"],["0.5","Molto lenta"]].map(([v,l])=>`<option value=${v} ${+v==(D.set.rate||1)?"selected":""}>${l}</option>`).join("")}</select></label><p><button onclick="speak('我爱中国')">▶ Prova la voce</button></p><label>Fronte delle flashcard<select onchange="D.set.front=this.value;save()"><option value=zh ${s.front=="zh"?"selected":""}>Caratteri cinesi</option><option value=it ${s.front=="it"?"selected":""}>Traduzione italiana</option></select></label>
+ <div class=box><b>Tipologie di esercizi</b>${Object.keys(EX).map(k=>`<label><input type=checkbox ${s.types.includes(k)?"checked":""} onchange="tg('types','${k}')">${EX[k]}</label>`).join("")}</div>
+ <div class=box><b>Categorie escluse dalle sessioni</b>${cats().map(c=>`<label><input type=checkbox ${s.excl.includes(c)?"checked":""} onchange="tg('excl','${esc(c)}')">${esc(c)}</label>`).join("")||"<p class=mu>Nessuna categoria ancora.</p>"}</div>`}
+function tg(k,v){const a=D.set[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);Q=null;save()}
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView},AFTER={home:afterHome,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+/* Area approfondimento */
+const okConfirm=()=>true;
+let DPO=false,DP={w:"",big:{}},PL3=null;
+const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:#fff;border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
+function dpOpen(w){DP={w:w||"",big:{}};DPO=true;const d=$("#dp");
+ d.innerHTML=`<div style="padding:12px 14px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--bd)"><button class=g onclick="dpClose()">←</button><input id=dq value="${esc(DP.w)}" placeholder="Cerca in tutto il materiale" style="margin:0" oninput="dpSearch(this.value)"></div><div style="display:grid;grid-template-columns:1fr 1.2fr;flex:1;min-height:0"><div id=dpbig style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;border-right:1px solid var(--bd);text-align:center"></div><div id=dplist style="overflow:auto;padding:10px"></div></div>`;
+ d.style.transform="translateY(0)";$("#isl").style.display="none";dpUpdate()}
+function dpClose(){DPO=false;$("#dp").style.transform="translateY(-100%)";$("#isl").style.display=""}
+function matAll(){const out=[];
+ D.sents.forEach(x=>out.push({k:"s:"+x.id,o:x,zh:x.zh,py:x.py,it:x.it,from:"Frasario"}));
+ D.cards.forEach(c=>{if(c.ex)out.push({k:"c:"+c.id,o:c,zh:c.ex,py:c.exPy,it:c.exIt,from:"Vocabolario"})});
+ D.cards.forEach(c=>out.push({k:"w:"+c.id,o:c,zh:c.zh,py:c.py,it:c.it,from:"Vocabolario"}));
+ D.dict.forEach(x=>out.push({k:"d:"+x.id,o:x,zh:x.zh,py:x.py,it:x.it,from:"Dizionario"}));
+ return out}
+function matFind(w){return w?matAll().filter(m=>m.zh&&m.zh.includes(w)):[]}
+function dpUpdate(){const w=DP.w,list=matFind(w);
+ $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div><small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="apOpen(true)">✎ Nota</button>`;
+ $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div class=zh style="font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
+ dpAttach()}
+function dpSearch(v){DP.w=v.trim();dpUpdate()}
+function dpBig(k){dpZoom(k)}
+function dpZoom(k){const x=matAll().find(m=>m.k==k);if(!x)return;const o=document.createElement("div");
+ o.style.cssText="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML=`<div style="background:var(--card);border-radius:18px;padding:22px;width:min(94vw,760px);max-height:82vh;overflow:auto;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div class=zh style="font-size:clamp(34px,9vw,64px);line-height:1.35;user-select:text">${hl(x.zh,DP.w)}</div>${SND(x.zh)}<div style="font-size:20px;margin-top:14px">${esc(x.py||"")}</div><div style="font-size:18px;margin-top:8px;color:var(--mu)">${esc(x.it||"")}</div></div>`;
+ o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+function dpFav(k){const x=matAll().find(m=>m.k==k);if(!x)return;x.o.fav=!x.o.fav;save();toast(x.o.fav?"Nei preferiti":"Tolto dai preferiti");dpUpdate()}
+function dpAttach(){document.querySelectorAll("[data-sid]").forEach(e=>{let x0=null,dx=0;const id=e.dataset.sid;
+ e.onpointerdown=v=>{x0=v.clientX;dx=0};
+ e.onpointermove=v=>{if(x0==null)return;dx=v.clientX-x0;if(dx>0)e.style.transform=`translateX(${Math.min(dx,100)}px)`};
+ e.onpointerup=()=>{if(x0==null)return;x0=null;e.style.transform="";if(dx>80)dpFav(id);else if(Math.abs(dx)<8)dpBig(id)};
+ e.onpointercancel=()=>{x0=null;e.style.transform=""}})}
+const dpEl=$("#dp");
+dpEl.addEventListener("pointerdown",e=>{PL3=e.target.closest("input,[data-sid],button")?null:{y:e.clientY}});
+dpEl.addEventListener("pointerup",e=>{if(PL3&&e.clientY-PL3.y<-90)dpClose();PL3=null});
+/* Dizionario personale */
+let DF="Tutti";
+const cjk=x=>(x.match(/[\u3400-\u9fff]/g)||[]).length;
+const catOf=zh=>{const n=cjk(zh);return n<=6?"Vocaboli":n<=40?"Frasi":"Testi"};
+const TONE=/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
+const POSW=["idiom","espr","inter","loc","prep","pron","cong","num","misura","part","avv","agg","n","v","vt","vi"];
+const isPos=t=>/\.$/.test(t)||POSW.includes(t.toLowerCase().replace(/\.$/,""));
+/* Riconoscimento delle sillabe pinyin (con o senza segni dei toni, o con numeri) */
+const PY_INI=["b","p","m","f","d","t","n","l","g","k","h","j","q","x","zh","ch","sh","r","z","c","s","y","w",""];
+const PY_FIN=["a","o","e","ai","ei","ao","ou","an","en","ang","eng","ong","i","ia","ie","iao","iu","ian","in","iang","ing","iong","u","ua","uo","uai","ui","uan","un","uang","ueng","v","ve","van","vn","ue","er"];
+const PY_NEUTRAL=new Set(['de','le','me','ma','ba','ne','a','ya','zhe','ge','men','guo','zi','tou','bu','xia','shang','li','lai','qu','ye','hao','ba','ne']);
+const PY_SET=new Set();PY_INI.forEach(i=>PY_FIN.forEach(f=>PY_SET.add(i+f)));
+const PY_RE=new RegExp("^(?:"+[...PY_SET].sort((x,y)=>y.length-x.length).join("|")+")+$");
+const pyNorm=t=>t.replace(/[üÜ]/g,"v").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-zv']/g,"").replace(/'/g,"");
+const hasTone=t=>TONE.test(t)||/\d/.test(t);
+function isPyTok(t){if(!/^[A-Za-züÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜńňḿ0-9']+$/.test(t))return false;
+ const n=pyNorm(t);return n.length>0&&PY_RE.test(n)}
+function parseEntry(l){const tk=l.replace(/^\d+[.)]?\s+/,"").trim().split(/\s+/);
+ if(!tk[0]||!/[\u3400-\u9fff]/.test(tk[0]))return null;
+ let i=1,py=[];
+ while(i<tk.length&&!isPos(tk[i])&&isPyTok(tk[i])&&(hasTone(tk[i])||(py.length===0&&pyNorm(tk[i]).length>=3)||(py.length>0&&PY_NEUTRAL.has(pyNorm(tk[i]))))){py.push(tk[i]);i++}
+ let pos="";if(i<tk.length&&isPos(tk[i])){pos=tk[i];i++}
+ return{zh:tk[0],py:py.join(" "),pos,it:tk.slice(i).join(" ")}}
+let DSRCH="",DTIME="all",DCAT="Tutti",DSEL={};
+const dnormZ=x=>(x||"").replace(/\s+/g,"");
+function askDlg(html,btns){return new Promise(res=>{const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:20px;width:min(94vw,420px)">${html}<div class=btns></div></div>`;document.body.appendChild(o);
+ const bb=o.querySelector(".btns");btns.forEach(b=>{const el=document.createElement("button");el.textContent=b.t;el.className=b.c||"";el.onclick=()=>{o.remove();res(b.v)};bb.appendChild(el)})})}
+function askDup(ex,inc){return askDlg(`<b>Parola già presente</b><p class=zh style="font-size:28px;margin:10px 0">${esc(ex.zh)}</p><p><small>Già nel dizionario${ex.it?": "+esc(ex.it):""}</small></p>${inc.it?`<p><small>Nuova traduzione: ${esc(inc.it)}</small></p>`:""}<p>Vuoi comunque salvare la parola?</p>`,[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"pri"}])}
+function askDanger(n){return new Promise(res=>{let sec=5;const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:20px;width:min(94vw,420px)"><b>Stai per eliminare tutte le ${n} voci</b><p>Il dizionario personale verrebbe svuotato. Non si annulla.</p><p>Vuoi davvero eliminarle?</p><div class=btns><button class=g id=dno>Annulla</button><button class=no id=dyes disabled>Elimina (5)</button></div></div>`;
+ document.body.appendChild(o);const y=o.querySelector("#dyes");
+ const t=setInterval(()=>{sec--;if(sec>0)y.textContent="Elimina ("+sec+")";else{clearInterval(t);y.textContent="Elimina";y.disabled=false}},1000);
+ const close=v=>{clearInterval(t);o.remove();res(v)};o.querySelector("#dno").onclick=()=>close(false);y.onclick=()=>close(true)})}
+async function dictInsert(list,T){let n=0;
+ for(const e of list){const ex=D.dict.find(x=>dnormZ(x.zh)==dnormZ(e.zh));
+  if(ex&&!(await askDup(ex,e)))continue;
+  D.dict.push({id:uid(),zh:e.zh,py:e.py||"",pos:e.pos||"",it:e.it||"",tags:e.tags||[],ex:e.ex||"",tit:T,cat:catOf(e.zh),ts:Date.now()});n++}
+ save();toast("Aggiunte "+n+" voci");render()}
+async function dictAdd(txt,tit){const t=(txt||"").trim();if(!t)return toast("Incolla qualcosa prima");const T=(tit||"").trim();
+ const lines=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ if(lines.some(l=>l.includes(";"))){const list=lines.map(l=>{const f=l.split(";").map(x=>x.trim());if(!cjk(f[0]||""))return null;
+  let rest=f[3]||"",ex="",it=rest;const parts=rest.split(".");if(parts.length>=2&&cjk(parts[parts.length-1])){ex=parts.pop().trim();it=parts.join(".").trim()}
+  return{zh:f[0],py:f[1]||"",tags:(f[2]||"").split(/[,，、#]+/).map(x=>x.trim()).filter(Boolean),it,ex}}).filter(Boolean);
+ await dictInsert(list,T);return}
+ const parsed=lines.map(l=>({l,e:parseEntry(l)}));
+ let list;
+ if(parsed.some(p=>p.e&&p.e.py)){list=[];parsed.forEach(p=>{if(p.e)list.push(p.e);else if(list.length){const last=list[list.length-1];last.it=(last.it?last.it+" ":"")+p.l}})}
+ else{const sepOf=l=>l.includes("\t")?"\t":(/[,;]/.test(l)?/[,;]/:null);
+  const tabled=lines.length>1&&lines.every(l=>{const sp=sepOf(l);if(!sp)return false;const f=l.split(sp);return f.length>=2&&f.length<=4&&!/\s/.test(f[0])&&cjk(f[0])>0&&cjk(f[0])<=6});
+  list=tabled?lines.map(l=>{const sp=sepOf(l),f=l.split(sp).map(x=>x.trim());return{zh:f[0],py:f[1]||"",it:f.slice(2).join(", ")}}):[{zh:t,py:"",it:""}]}
+ await dictInsert(list,T)}
+async function dictImportTable(text,T){const rows=csv(text).filter(r=>r.length&&/[\u3400-\u9fff]/.test(r[0]||""));
+ if(!rows.length)return dictAdd(text,T);
+ const five=rows.some(r=>r.length>=5);
+ await dictInsert(rows.map(r=>five?{zh:r[0].trim(),py:(r[1]||"").trim(),tags:(r[2]||"").split(/[,，、#]+/).map(x=>x.trim()).filter(Boolean),it:(r[3]||"").trim(),ex:(r[4]||"").trim()}:{zh:r[0].trim(),py:(r[1]||"").trim(),it:r.slice(2).join(", ").trim()}),T)}
+function dictFile(f,tit){if(!f)return toast("Nessun file selezionato");const T=(tit||"").trim();
+ if(isX(f))return readXls(f,t=>dictImportTable(t,T));
+ const r=new FileReader();r.onload=()=>dictAdd(r.result,T);r.readAsText(f,"UTF-8")}
+let DFL={tipo:"Tutti",pref:false,ord:"desc",per:"all"},DPROG=false;
+function dictList(){const now=Date.now(),DAY=864e5,lim={all:0,day:now-DAY,week:now-7*DAY,month:now-30*DAY}[DFL.per]||0,q=DSRCH.trim().toLowerCase();
+ const L=D.dict.filter(x=>(DFL.tipo=="Tutti"||x.cat==DFL.tipo)&&(x.ts||0)>=lim&&(!DFL.pref||x.fav)&&(!q||(x.zh+" "+x.py+" "+x.it+" "+(x.tit||"")+" "+(x.tags||[]).join(" ")).toLowerCase().includes(q)));
+ L.sort((a,b)=>DFL.ord=="desc"?(b.ts||0)-(a.ts||0):(a.ts||0)-(b.ts||0));return L}
+function progColor(x){const c=D.cards.find(y=>y.dictId==x.id);if(!c||!c.reps)return "background:var(--card);";
+ const k=c.lg==1?0:Math.min(1,(c.S||0)/30);const hue=6+k*118;return `background:hsl(${hue} 55% ${90-k*48}%);color:#1c1b1a;`}
+function dictTile(x){const on=!!DSEL[x.id],isT=x.cat==="Testi";
+ const body=isT?`<div style="font-size:15px;font-weight:600;overflow:hidden;max-height:3em">${esc(x.tit||x.zh.slice(0,24)+"…")}</div><small class=mu>Testo · tocca per leggere</small>`
+  :`<div class=zh style="font-size:${x.zh.length>6?"22":"30"}px;line-height:1.25;word-break:break-all;max-height:6em;overflow:hidden">${esc(x.zh)}</div><div style="font-size:13px">${esc(x.py||"")}</div><div style="font-size:13px;color:var(--mu);overflow:hidden;max-height:2.6em">${esc(x.it||"")}</div>${x.tit?`<small class=mu>${esc(x.tit)}</small>`:""}${(x.tags||[]).length?`<small class=mu>${x.tags.map(t=>"#"+esc(t)).join(" ")}</small>`:""}`;
+ return `<div class=box onclick="${isT?`dictReader('${x.id}')`:`dictEditor('${x.id}')`}" style="margin:0;width:150px;height:140px;overflow:hidden;padding:8px;cursor:pointer;${DPROG?progColor(x):""}${on?"border-color:var(--ac);":""}"><div class=row><input type=checkbox ${on?"checked":""} onclick="event.stopPropagation();dictSel('${x.id}')" style="width:auto;margin:0"><button class=g style="padding:2px 6px" onclick="event.stopPropagation();dictFav('${x.id}')">${x.fav?"★":"☆"}</button></div>${body}<div class=row style="margin-top:2px"><small class=mu>${x.cat}</small>${isT?"":SND(x.zh)}</div></div>`}
+/* Pagine orizzontali: ogni colonna contiene quanto sta in un'altezza di schermo */
+function dictPages(L){const rows=Math.max(2,Math.floor((innerHeight-360)/150));const cols=[];for(let i=0;i<L.length;i+=rows)cols.push(L.slice(i,i+rows));
+ return `<div id=dpager onscroll="dpSync()" style="overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch"><div style="display:flex;gap:10px;padding-bottom:6px">${cols.map(c=>`<div style="display:flex;flex-direction:column;gap:6px">${c.map(dictTile).join("")}</div>`).join("")||"<p class=mu>Nessuna voce con questi filtri.</p>"}</div></div>
+ ${cols.length>1?`<input type=range id=dslide min=0 max=1000 value=0 oninput="dpSlide(this.value)" style="margin:8px 0"><small class=mu>Scorri orizzontalmente o usa il cursore · ${cols.length} colonne</small>`:""}`}
+function dpSlide(v){const p=$("#dpager");if(p)p.scrollLeft=(p.scrollWidth-p.clientWidth)*v/1000}
+function dpSync(){const p=$("#dpager"),s=$("#dslide");if(p&&s&&p.scrollWidth>p.clientWidth)s.value=1000*p.scrollLeft/(p.scrollWidth-p.clientWidth)}
+function dictRefresh(){const L=dictList();const w=$("#dwrap");if(w)w.innerHTML=dictPages(L);const c=$("#dcount");if(c)c.textContent=L.length+" voci"}
+function dictFilterOpen(){const o=document.createElement("div");o.id="dfilt";o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
+ const opt=(k,v,l)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type=radio name=f_${k} ${String(DFL[k])==String(v)?"checked":""} onchange="DFL.${k}=(this.value=='true'?true:this.value=='false'?false:this.value);dictRefresh()" value="${v}" style="width:auto;margin:0">${l}</label>`;
+ o.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:640px"><div class=row><b>Filtro</b><button class=g onclick="$('#dfilt').remove()">Fatto</button></div>
+ <small class=mu>Tipo</small>${["Tutti","Vocaboli","Frasi","Testi"].map(v=>opt("tipo",v,v)).join("")}
+ <small class=mu>Mostra</small>${opt("pref",false,"Tutte")}${opt("pref",true,"Solo preferiti")}
+ <small class=mu>Ordine</small>${opt("ord","desc","Più recenti")}${opt("ord","asc","Meno recenti")}
+ <small class=mu>Periodo</small>${[["all","Tutto"],["day","Ultimo giorno"],["week","Ultima settimana"],["month","Ultimo mese"]].map(([v,l])=>opt("per",v,l)).join("")}</div>`;
+ o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+/* Testi: si legge il contenuto solo toccando la casella */
+function dictReader(id){const x=D.dict.find(y=>y.id==id);if(!x)return;const o=document.createElement("div");o.id="dread";o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,640px);max-height:86vh;overflow:auto"><b>${esc(x.tit||"Testo")}</b><div class=zh style="font-size:20px;line-height:1.7;white-space:pre-wrap;margin:12px 0;user-select:text">${esc(x.zh)}</div><div class=btns><button onclick="$('#dread').remove();dictEditor('${x.id}')">Modifica</button><button class=g onclick="$('#dread').remove()">Chiudi</button></div></div>`;
+ o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+function dictSel(id){DSEL[id]=!DSEL[id];render()}
+function dictSelAll(){dictList().forEach(x=>DSEL[x.id]=true);render()}
+function dictFav(id){const x=D.dict.find(y=>y.id==id);if(!x)return;x.fav=!x.fav;save();render()}
+function dictFavSel(){const L=D.dict.filter(x=>DSEL[x.id]);const any=L.some(x=>!x.fav);L.forEach(x=>x.fav=any);save();toast(any?"Aggiunte ai preferiti":"Tolte dai preferiti");render()}
+function copyTxt(txt,n){const o=$("#dout");if(o){o.value=txt;o.select()}
+ if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast(n+" copiate"),()=>toast("Seleziona il testo e copialo"));else toast("Seleziona il testo e copialo")}
+function dictCopySel(){const L=D.dict.filter(x=>DSEL[x.id]);copyTxt(L.map(x=>[x.zh.replace(/\s*\n\s*/g," | "),x.py,x.it,x.tit||""].join("\t")).join("\n"),L.length)}
+async function dictDelSel(){const ids=Object.keys(DSEL).filter(k=>DSEL[k]);if(!ids.length)return;
+ const all=ids.length===D.dict.length;
+ const ok=all?await askDanger(ids.length):await askDlg(`<b>Eliminare ${ids.length} voci selezionate?</b>`,[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]);
+ if(!ok)return;D.dict=D.dict.filter(x=>!ids.includes(x.id));DSEL={};save();render()}
+function dictEditor(id){const x=D.dict.find(y=>y.id==id);if(!x)return;const o=document.createElement("div");
+ o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,520px);max-height:86vh;overflow:auto"><b>Modifica voce</b>
+ <label>Caratteri<textarea id=ez rows=2>${esc(x.zh)}</textarea></label><label>Pinyin<input id=ep value="${esc(x.py||"")}"></label><label>Titolo<input id=et value="${esc(x.tit||"")}"></label><label>Traduzione<textarea id=ei rows=3>${esc(x.it||"")}</textarea></label>
+ <div class=btns><button class=pri id=eok>Salva</button><button class=no id=edel>Elimina</button><button class=g id=ecl>Chiudi</button></div></div>`;
+ document.body.appendChild(o);
+ o.querySelector("#ecl").onclick=()=>o.remove();
+ o.querySelector("#eok").onclick=()=>{x.zh=o.querySelector("#ez").value.trim();x.py=o.querySelector("#ep").value.trim();x.tit=o.querySelector("#et").value.trim();x.it=o.querySelector("#ei").value.trim();x.cat=catOf(x.zh);save();o.remove();render()};
+ o.querySelector("#edel").onclick=async()=>{if(await askDlg("<b>Eliminare questa voce?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}])){D.dict=D.dict.filter(y=>y.id!=id);save();o.remove();render()}}}
+function dictView(){const L=dictList();const sel=Object.keys(DSEL).filter(k=>DSEL[k]).length;
+ return `<div class=row><button class=g onclick="go('home')">←</button><h2>Dizionario personale</h2><span></span></div>
+ <div class=box><b>Aggiungi</b>
+  <input id=dtit placeholder="Titolo (facoltativo), es. Unità 3" style="margin-bottom:8px">
+  <textarea id=dtxt rows=4 placeholder="Incolla parole, frasi o testi"></textarea>
+  <button class=pri style="width:100%" onclick="dictAdd($('#dtxt').value,$('#dtit').value)">Aggiungi</button>
+  <p><small>Oppure allega un file .txt, .csv o .xlsx.</small></p>
+  <input type=file accept=".txt,.csv,.xlsx,.xls" onchange="dictFile(this.files[0],$('#dtit').value);this.value=''">
+  <button onclick="copyPrompt()">Copia prompt impaginazione</button>
+ </div>
+ <input id=dsearch placeholder="Cerca nel dizionario personale" value="${esc(DSRCH)}" oninput="DSRCH=this.value;dictRefresh()" style="margin-bottom:8px">
+ <div class=row style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button onclick="dictFilterOpen()">🔽 Filtro</button><button class="${DPROG?"pri":""}" onclick="DPROG=!DPROG;render()">📊 Vedi progressi</button><small class=mu id=dcount>${L.length} voci</small></div>
+ ${sel?`<div class=box style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b>${sel} selezionate</b><button onclick="dictCopySel()">Copia</button><button onclick="dictFavSel()">★ Preferiti</button><button onclick="dictSelAll()">Seleziona tutte</button><button class=no onclick="dictDelSel()">Elimina</button><button class=g onclick="DSEL={};render()">Deseleziona</button></div>`:`<div class=row style="margin-bottom:6px"><span></span><button class=g onclick="dictSelAll()">Seleziona tutte</button></div>`}
+ <div id=dwrap>${dictPages(L)}</div>
+ <textarea id=dout rows=2 readonly style="margin-top:10px;display:none"></textarea>`}
+/* Collegamento dizionario personale -> schede di ripasso (Home e Allenamento) */
+function syncDictCards(){const byDict=new Map();D.cards.forEach(c=>{if(c.dictId)byDict.set(c.dictId,c)});
+ const keep=new Set();let ch=false;
+ D.dict.forEach(x=>{if(x.cat==="Testi")return;keep.add(x.id);let c=byDict.get(x.id);
+  const cats=[...new Set([x.cat||"Vocaboli",...(x.tags||[])])],tags=x.tit?[x.tit]:[];
+  if(!c){D.cards.push(c={id:uid(),src:"percorso",dictId:x.id,zh:"",py:"",it:"",cats,tags,ex:"",exPy:"",exIt:"",added:x.ts||Date.now(),reps:0,lapses:0});ch=true}
+  c.zh=x.zh;c.py=x.py||"";c.it=x.it||"";c.cats=cats;c.tags=tags;c.ex=x.ex||"";c.exPy="";c.exIt="";});
+ const n=D.cards.length;D.cards=D.cards.filter(c=>!c.dictId||keep.has(c.dictId));
+ return ch||n!==D.cards.length}
+/* Prompt per impaginare i testi */
+const PROMPT_IMP=`Sei un assistente per un'app di studio del cinese. Riscrivi il testo che ti incollo nel formato seguente.
+Ogni vocabolo è una riga, e ogni paragrafo è un vocabolo. Tra un paragrafo e l'altro lascia una riga vuota.
+Formato (campi separati da punto e virgola):
+caratteri;pinyin;tag;traduzione. frase d'esempio
+- caratteri: le parole in cinese semplificato (obbligatorio)
+- pinyin: con i segni dei toni, sillabe separate da spazi (obbligatorio)
+- tag: uno o più, separati da virgola (es. HSK1, verbo, casa) — facoltativo
+- traduzione: in italiano; le informazioni aggiuntive come i classificatori restano tra parentesi, es. (座) — obbligatorio
+- frase d'esempio: l'ultima frase dopo il punto, in cinese — facoltativa
+Esempio:
+学生;xuésheng;HSK1,persona;studente (人). 我是学生。
+
+Se un campo non lo conosci, lascialo vuoto ma mantieni i punti e virgola.
+Se preferisci un file CSV, usa le stesse informazioni in colonne: caratteri, pinyin, tag, traduzione, frase d'esempio.
+Non aggiungere commenti o spiegazioni, restituisci solo il testo nel formato.`;
+function copyPrompt(){if(navigator.clipboard)navigator.clipboard.writeText(PROMPT_IMP).then(()=>toast("Prompt copiato"),()=>toast("Copia non disponibile qui"));else toast("Copia non disponibile qui")}
+/* Scelta dei contenuti */
+const selLabel=()=>{const S=D.set.sel||[];return S.length?S.length+" selezioni":"Tutto"};
+function selOpen(){const o=document.createElement("div");o.id="selm";o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
+ const S=D.set.sel||[];const item=(k,l)=>`<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)"><input type=checkbox ${S.includes(k)?"checked":""} onchange="selTg('${k}')" style="width:auto;margin:0"><span>${l}</span></label>`;
+ o.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:640px;max-height:75vh;overflow:auto"><div class=row><b>Contenuti da usare</b><button class=g onclick="selClose()">Fatto</button></div><p><small>Scegli una o più voci: si sommano. Nessuna scelta = tutto.</small></p>
+ <div class=box style="padding:4px 12px">${item("src:esterno","Liste e materiale esterno")}${item("src:percorso","Materiale del mio percorso")}</div>
+ <div class=box style="padding:4px 12px"><small class=mu>Categorie</small>${cats().map(c=>item("cat:"+c,esc(c))).join("")||"<p class=mu>Nessuna categoria ancora.</p>"}</div></div>`;
+ o.onclick=e=>{if(e.target===o)selClose()};document.body.appendChild(o)}
+function selTg(k){const S=D.set.sel||[];const i=S.indexOf(k);i<0?S.push(k):S.splice(i,1);D.set.sel=S;save()}
+function selClose(){const o=$("#selm");if(o)o.remove();render()}
+/* Audio cinese */
+const SND=t=>`<button class=g data-say="${esc(t)}" onclick="event.stopPropagation();speak(this.dataset.say)" onpointerdown="event.stopPropagation()" style="font-size:18px;padding:4px 8px" aria-label="Ascolta">🔊</button>`;
+function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disponibile su questo dispositivo");
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=D.set.rate||1;
+ const v=speechSynthesis.getVoices().find(x=>/^zh/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
+/* Area personale */
+let APO=false,PL=null,PL2=null;
+const SECN={home:"Home",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasi"};
+function apView(){const d=n=>new Date(n.ts).toLocaleString("it",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+ return `<div class=row style="padding:14px 16px 0"><h2 style="margin:0">Area personale</h2><button class=g onclick="apClose()">Chiudi</button></div>
+ <p class=mu style="padding:0 16px;margin:4px 0 0"><small>Scorri verso l'alto per tornare alla sezione precedente.</small></p>
+ <div style="padding:12px 16px;overflow:auto;flex:1">
+ <div class=box><textarea id=nt rows=3 placeholder="Scrivi una nota..."></textarea><button class=pri style="width:100%" onclick="apSave()">Salva nota</button></div>
+ ${D.notes.length?D.notes.map(n=>`<div class=box><div class=row><small class=mu>${esc(n.sec)} · ${d(n)}</small><button class=g onclick="apDel('${n.id}')">🗑</button></div><div style="white-space:pre-wrap;margin-top:6px">${esc(n.text)}</div></div>`).join(""):"<p class=mu>Nessuna nota ancora.</p>"}
+ </div>`}
+function apOpen(focus){const ap=$("#ap"),prev=(($("#nt")||{}).value)||"";APO=true;ap.innerHTML=apView();const t=$("#nt");if(t&&prev)t.value=prev;
+ ap.style.transform="translateY(0)";$("#isl").style.display="none";if(focus&&t)t.focus()}
+function apClose(){APO=false;$("#ap").style.transform="translateY(-100%)";$("#isl").style.display=DPO?"none":""}
+function apSave(){const t=(($("#nt")||{}).value||"").trim();if(!t)return toast("Scrivi qualcosa prima di salvare");
+ D.notes.unshift({id:uid(),text:t,ts:Date.now(),sec:DPO?"Approfondimento"+(DP.w?" · "+DP.w:""):(SECN[V]||"")});save();$("#nt").value="";apOpen(false);toast("Nota salvata")}
+function apDel(id){if(!okConfirm("Eliminare questa nota?"))return;D.notes=D.notes.filter(n=>n.id!=id);save();apOpen(false)}
+document.addEventListener("pointerdown",e=>{PL=!APO&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
+document.addEventListener("pointerup",e=>{if(!PL)return;const dy=e.clientY-PL.y,dx=e.clientX-PL.x;PL=null;if(dy>90&&Math.abs(dy)>Math.abs(dx))apOpen(false)});
+const apEl=$("#ap");
+apEl.addEventListener("pointerdown",e=>{PL2=e.target.closest("textarea")?null:{y:e.clientY}});
+apEl.addEventListener("pointerup",e=>{if(PL2&&e.clientY-PL2.y<-90)apClose();PL2=null});
+/* Sincronizzazione Supabase */
+const SB_URL="https://efbbdrjjtebllokjvvxb.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmYmJkcmpqdGVibGxva2p2dnhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjIxMDAsImV4cCI6MjExMTY5ODEwMH0.HXk7dN-SObYz4SueViDAF20ExlT6RYs2eNDgZ9ATsvM";
+let SB=null,SESS=null,PUSHT=null,SYN="";
+function synInit(){try{if(!SB&&window.supabase)SB=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}return SB}
+function synMsg(m){SYN=m;const e=$("#syn");if(e)e.textContent=m}
+async function syncStart(){if(!synInit()){synMsg("Sincronizzazione non disponibile qui");return}
+ const r=await SB.auth.getSession();SESS=r.data.session;
+ SB.auth.onAuthStateChange((_e,x)=>{SESS=x;if(x)syncPull()});
+ if(SESS)syncPull()}
+async function synCheck(){if(!synInit())return synMsg("Sincronizzazione non disponibile qui");const r=await SB.auth.getSession();SESS=r.data.session;
+ synMsg(SESS?"Connesso come "+SESS.user.email:"Non connesso su questo dispositivo: apri il link della posta qui");if(SESS)syncPull()}
+async function syncPull(){if(!synInit())return synMsg("Sincronizzazione non disponibile qui");if(!SESS){const r=await SB.auth.getSession();SESS=r.data.session}if(!SESS)return synMsg("Non connesso su questo dispositivo: apri il link della posta qui");synMsg("Sincronizzo...");
+ const r=await SB.from("user_data").select("payload,updated_at").eq("user_id",SESS.user.id).maybeSingle();
+ if(r.error)return synMsg("Errore: "+r.error.message);
+ const remote=r.data?Date.parse(r.data.updated_at):0;
+ if(r.data&&remote>(D.updatedAt||0)){init(r.data.payload);D.updatedAt=remote;localStorage.setItem(K,JSON.stringify(D));render();synMsg("Dati aggiornati dal cloud")}
+ else{await syncPush();synMsg("Sincronizzato")}}
+async function syncPush(){if(!synInit()||!SESS)return;
+ const r=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:D,updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
+ if(r.error)synMsg("Errore salvataggio: "+r.error.message)}
+async function synLogin(){if(!synInit())return toast("Non disponibile qui");const em=($("#semail").value||"").trim();if(!em)return toast("Scrivi la tua email");localStorage.setItem("hanzi_email",em);
+ const r=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
+ synMsg(r.error?"Errore: "+r.error.message:"Link inviato: aprilo dalla posta su questo dispositivo")}
+async function synLogout(){if(SB)await SB.auth.signOut();SESS=null;synMsg("Disconnesso")}
+load();render();syncStart();
+</script></body></html>
