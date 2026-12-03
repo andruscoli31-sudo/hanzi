@@ -17,7 +17,7 @@ function appScript() {
 
 function el(tag) {
   const o = {
-    tagName: (tag || "div").toUpperCase(), style: {}, dataset: {}, children: [], innerHTML: "", textContent: "", value: "",
+    tagName: (tag || "div").toUpperCase(), style: { setProperty() {}, removeProperty() {} }, dataset: {}, children: [], innerHTML: "", textContent: "", value: "",
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
     appendChild(c) { this.children.push(c); return c }, remove() {}, addEventListener() {}, removeEventListener() {},
     querySelector: () => el(), querySelectorAll: () => [], setPointerCapture() {}, focus() {}, select() {}, click() {},

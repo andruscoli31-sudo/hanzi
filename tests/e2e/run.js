@@ -185,11 +185,46 @@ async function blockI(b) {
   await p.close();
 }
 
+async function blockJ(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.evaluate(() => go("set"));
+  const secs = await p.locator("section[data-sec] h3").allTextContents();
+  ok(secs.join("|") == "Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
+  const noHelp = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => !r.querySelector("small.h")).length);
+  ok(noHelp == 0, "J: ogni impostazione ha la sua spiegazione");
+  await shot(p, "j-impostazioni", true);
+  await p.fill("#setq", "vibra");
+  const vis = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => r.offsetParent).map(r => r.dataset.q.slice(0, 20)));
+  ok(vis.length == 1 && vis[0].startsWith("vibrazione"), "J: la ricerca trova l'impostazione: " + vis.join(","));
+  await p.fill("#setq", "");
+  await p.click("button:text-is('Intensivo')");
+  ok((await p.evaluate(() => [D.set.profile, D.set.newPerDay].join())) == "intensivo,20", "J: profilo Intensivo");
+  await p.selectOption("#s_accent", "blu");
+  const ac = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ac").trim());
+  ok(ac == "#1f5fbf", "J: colore di accento applicato: " + ac);
+  await p.fill("#s_newPerDay", "7"); await p.press("#s_newPerDay", "Tab");
+  ok((await p.evaluate(() => [D.set.profile, D.set.newPerDay].join())) == "custom,7", "J: modifica → Personalizzato");
+  ok((await p.locator("button:text-is('Personalizzato')").count()) == 1, "J: pulsante Personalizzato");
+  await p.focus("#s_keys_1"); await p.keyboard.press("j");
+  ok((await p.evaluate(() => D.set.keys[1])) == "j", "J: tasto rapido catturato");
+  const dl = p.waitForEvent("download");
+  await p.click("text=Esporta impostazioni");
+  const f = await (await dl).path();
+  ok(JSON.parse(fs.readFileSync(f, "utf8")).set.newPerDay == 7, "J: file delle impostazioni scaricato");
+  await p.evaluate(() => { go("home") });
+  const id = await p.evaluate(() => cur.id);
+  await p.keyboard.press("j");
+  ok((await p.evaluate(() => D.log.length == 1 && D.log[0].g == 1 && D.log[0].id)) == id, "J: il tasto scelto valuta la carta");
+  await p.evaluate(() => { D.set.theme = "dark"; save(); go("set") });
+  await shot(p, "j-impostazioni-scuro");
+  await p.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
