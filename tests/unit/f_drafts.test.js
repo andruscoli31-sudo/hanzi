@@ -18,7 +18,7 @@ test("migrazione v5 → v6: le voci incomplete diventano bozze, nessun progresso
   assert.deepEqual(D.srs.k5, orig.srs.k5);
   assert.equal(D.srs.k2, undefined);
   assert.deepEqual(app.run("drafts().map(x=>x.id)"), ["d2", "d3", "d4"]);
-  const bk = Object.keys(app.store).find(k => k.startsWith("hanzisrs.backup-v6-"));
+  const bk = Object.keys(app.store).find(k => /^hanzisrs\.backup-v\d+-/.test(k));
   assert.deepEqual(JSON.parse(app.store[bk]), orig);
 });
 

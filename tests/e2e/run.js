@@ -138,11 +138,39 @@ async function blockG(b) {
   await p.close();
 }
 
+async function blockH(b) {
+  const d = seed(Date.now());
+  d.sents = [{ id: "s1", src: "esterno", zh: "我们坐出租车去火车站。", py: "wǒmen zuò chūzūchē qù huǒchēzhàn", it: "Andiamo alla stazione in taxi", lv: 1, tg: "" }];
+  const p = await open(b, d);
+  await p.waitForFunction(() => CEDW && window.pinyinPro);
+  const EXP = { "我是中国人。": "我|是|中国人|。", "我想去商店买东西。": "我|想|去|商店|买东西|。", "桌子上有一本书。": "桌子|上|有|一|本|书|。", "我们坐出租车去火车站。": "我们|坐|出租车|去|火车站|。", "星期六我们去飞机场。": "星期六|我们|去|飞机场|。" };
+  const got = await p.evaluate(E => Object.keys(E).map(t => segWords(t).join("|")), EXP);
+  ok(got.join() == Object.values(EXP).join(), "H: Chromium, scomposizioni attese: " + got.join("  "));
+  await p.evaluate(() => { go("ex"); setCat("frasi"); FM = "ro"; RO = null; render() });
+  const n = await p.locator("#reb [data-rs]").count();
+  ok(n == 5, "H: Riordina usa 5 tessere-parola (non 10 caratteri): " + n);
+  for (const w of ["我们", "坐", "出租车", "去", "火车站"]) await p.click(`#reb [data-rs]:has(.zh:text-is("${w}"))`);
+  ok((await p.locator("text=Corretta!").count()) == 1, "H: ordine giusto riconosciuto");
+  await shot(p, "h-riordina");
+  await p.click("text=Correggi la scomposizione");
+  ok((await p.evaluate(() => V)) == "seg", "H: dalla soluzione si apre Scomponi");
+  await shot(p, "h-scomponi");
+  const before = await p.evaluate(() => drafts().length);
+  await p.click(".st-unk >> text=+ Bozze >> nth=0");
+  ok((await p.evaluate(() => drafts().length)) == before + 1, "H: parola sconosciuta mandata alle Bozze con un tocco");
+  await p.evaluate(() => go("sents"));
+  await p.fill("#sio", "我很高兴认识你,wǒ hěn gāoxìng rènshi nǐ,Piacere di conoscerti,1,认识");
+  await p.click("text=Importa frasi incollate");
+  await p.waitForTimeout(200);
+  ok((await p.evaluate(() => D.sents.at(-1).seg.join("|"))) == "我|很|高兴|认识|你", "H: frase importata già scomposta");
+  await p.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

@@ -25,6 +25,7 @@ nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav butto
 .badge{margin-left:auto;font-size:11px;color:var(--mu)}.bar{height:8px;border-radius:4px;background:var(--ac)}.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
 
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.sktag{border:1px solid var(--bd);border-radius:20px;padding:2px 10px;font-weight:600}
+.segs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:flex-end}.seg{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:12px;padding:6px 8px;background:var(--card);min-width:44px}.seg .zh{font-size:24px}.seg.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.segp{font-size:22px;padding:6px 0}.segst{font-size:10px}.st-known{border-color:var(--ok)}.st-learn{border-color:var(--t2)}.st-unk,.st-draft{border-style:dashed}
 .nb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;line-height:18px}.nb:empty{display:none}
 .shbg{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.sh{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:6px 16px 20px;box-shadow:0 -6px 30px rgba(0,0,0,.25)}.shh{width:48px;height:21px;margin:0 auto 6px;touch-action:none;cursor:grab;background:linear-gradient(var(--bd),var(--bd)) center/48px 5px no-repeat}
 [data-word]{-webkit-touch-callout:none}
@@ -36,13 +37,14 @@ nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav butto
 <div id=dp style="position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div><div id=ap style="position:fixed;inset:0;z-index:50;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div>
 <button id=isl onclick="apOpen(true)">✎ Nota</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/pinyin-pro.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/seedrandom@3.0.5/seedrandom.min.js" onerror="window.__fsrsErr=(window.__fsrsErr||'')+' seedrandom'"></script>
 <script src="https://cdn.jsdelivr.net/npm/ts-fsrs@5.4.1/dist/index.umd.js" onerror="window.__fsrsErr=(window.__fsrsErr||'')+' ts-fsrs'"></script>
 <script>
 const K="hanzisrs.v1",DAY=864e5,F=19/81,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const W=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
-const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese",order:"Ordina la frase"};
+const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese"};
 const LB={new:"Nuova",learn:"In apprendimento",cons:"Consolidata",rec:"Da recuperare"};
 let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:""};
 /* Versioni della carta (competenze). Ogni versione ha la propria scheda FSRS:
@@ -64,11 +66,12 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
 function srsOf(c){const o={};SRS_KEYS.forEach(k=>o[k]=c[k]);return o}
-const SCHEMA=6;
+const SCHEMA=7;
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
    v5: versioni multiple; le schede "id:production" già create dalla vecchia promozione restano lo stato della versione Produzione. 
-   v6: Bozze (vedi sotto). */
+   v6: Bozze (vedi sotto).
+   v7: scomposizione in parole: campi facoltativi seg su frasi e voci, D.set.ro (difficoltà di Riordina); nessun dato esistente cambia. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -81,7 +84,7 @@ function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toIS
 function init(o){let bk=null,blocked=false;
  if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
  D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};
- D.set=Object.assign({newPerDay:10,revPerDay:100,ret:.9,theme:"auto",types:Object.keys(EX),excl:[],rate:1,sel:[],mixEvery:3,spacing:4,skills:SK.slice(),skillOrder:SK.slice(),skillGap:1},D.set);
+ D.set=Object.assign({ro:Object.assign({},ROD),newPerDay:10,revPerDay:100,ret:.9,theme:"auto",types:Object.keys(EX),excl:[],rate:1,sel:[],mixEvery:3,spacing:4,skills:SK.slice(),skillOrder:SK.slice(),skillGap:1},D.set);
  delete D.migrationBlocked;if(bk)D.migrationBackupKey=bk;
  /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
  if(blocked){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup. Esporta un backup JSON.")}else migrate(D);
@@ -177,7 +180,7 @@ function ans(g){const c=cur;if(!c||V!="home")return;const n=Date.now(),sk=CURSK,
 function undo(){const u=D.undo;if(!u)return toast("Niente da annullare");const key=skKey(u.id,u.sk||"recognition");
  if(u.had===false)delete D.srs[key];else D.srs[key]=u.srs;D.log.length=u.n;D.undo=null;save();flip=0;render()}
 /* Esito di un esercizio sulla versione corrispondente: errore = Again sulla scheda (se già studiata); giusto = solo registro */
-function exResult(c,sk,ok,ms){const n=Date.now();D.log.push({t:n,id:c.id,k:"e",sk,ok:ok?1:0,ms:ms||0});
+function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n,id:c.id,k:"e",sk,ok:ok?1:0,ms:ms||0});
  if(!ok){c.eerr=(c.eerr||0)+1;const st=stOfSk(c.id,sk);if(st)review(st,1,n)}}
 /* Gesto -> valutazione: sinistra-basso 1 (Again), sinistra-alto 2 (Hard), destra-basso 3 (Good), destra-alto 4 (Easy). 0 = nessuna valutazione */
 function swipeRating(dx,dy){if(Math.abs(dx)<90||Math.abs(dy)<60)return 0;const L=dx<0,B=dy>0;return L?(B?1:2):(B?3:4)}
@@ -232,12 +235,10 @@ function matchView(){if(!MG&&!newMatch())return `<div class=box>Servono almeno 3
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="display:grid;gap:8px">${MG.left.map(id=>cell(id,`<span class=zh style="font-size:30px">${esc(MG.ids[id].zh)}</span>`,"L")).join("")}</div>
  <div style="display:grid;gap:8px">${MG.right.map(id=>cell(id,esc(MG.ids[id].it),"R")).join("")}</div></div>`}
 /* Esercizi singoli */
-function mkEx(){const P=D.cards.filter(okc),L=level().length>=2?level():P;let T=D.set.types.filter(t=>["py","tone","tr","sent","order"].includes(t));if(!T.length)T=["tr","order"];
+function mkEx(){const P=D.cards.filter(okc),L=level().length>=2?level():P;let T=D.set.types.filter(t=>["py","tone","tr","sent"].includes(t));if(!T.length)T=["tr"];
  if(P.length<4)return null;
  for(let k=0;k<60;k++){const t=T[Math.floor(Math.random()*T.length)],c=wpick(L);if(c.id==lastEx)continue;
   const oth=f=>shuf(P.filter(x=>x.id!=c.id&&f(x)));let p,a,o;
-  if(t=="order"){const s=(c.ex||"").replace(/[，。！？、,.!?\s]/g,"");if(s.length<4||!c.exIt)continue;lastEx=c.id;const tok=shuf([...s]);
-   return{t,c,p:esc(c.exIt),a:s,tok,used:tok.map(()=>0),ans:[],done:0,ts:Date.now()}}
   if(t=="py"){p=`<div class=zh>${esc(c.zh)}</div>`;a=c.py;o=oth(x=>x.py!=c.py).map(x=>x.py)}
   else if(t=="tone"){o=toneVars(c.py,3);p=`<div class=zh>${esc(c.zh)}</div><small>${esc(c.it)}</small>`;a=c.py}
   else if(t=="tr"){p=`<div class=zh>${esc(c.zh)}</div>`;a=c.it;o=oth(x=>x.it!=c.it).map(x=>x.it)}
@@ -245,41 +246,139 @@ function mkEx(){const P=D.cards.filter(okc),L=level().length>=2?level():P;let T=
   o=[...new Set(o)].slice(0,3);if(o.length<2)continue;lastEx=c.id;return{t,c,p,a,o:shuf([a,...o]),ts:Date.now()}}
  return null}
 function quizView(){if(!Q)Q=mkEx();if(!Q)return `<div class=box>Nessun esercizio disponibile: servono almeno 4 parole, e per la frase le parole con esempio completo.</div>`;
- const nx=`<button class=pri style="width:100%" onclick="Q=null;render()">Avanti</button>`;
- if(Q.t=="order"){const bank=Q.tok.map((ch,i)=>Q.used[i]?"":`<button class=opt style="width:auto;min-width:52px;text-align:center;font-size:26px" onclick="ordPick(${i})">${esc(ch)}</button>`).join("");
-  const ans=Q.ans.map((i,k)=>`<button class=opt style="width:auto;min-width:52px;text-align:center;font-size:26px" onclick="ordUndo(${k})">${esc(Q.tok[i])}</button>`).join("");
-  return `<small>${EX.order}</small><div class=qp style="font-size:20px">${Q.p}</div><div class=box style="min-height:64px;display:flex;flex-wrap:wrap;gap:6px">${ans||"<span class=mu>Tocca i caratteri nell'ordine giusto</span>"}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">${bank}</div>`+
-  (Q.done?`<div id=fb><p style="color:var(--${Q.ok?"ok":"no"})"><b>${Q.ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:26px">${esc(Q.c.ex)}</span><br>${esc(Q.c.exPy||"")}<br>${esc(Q.c.exIt)}</div>${nx}</div>`:`<button class=pri style="width:100%" onclick="ordCheck()" ${Q.ans.length?"":"disabled"}>Controlla</button>`)}
  const st=i=>Q.done?(Q.o[i]==Q.a?" ok":i==Q.pick?" no":""):"",ok=Q.done&&Q.o[Q.pick]==Q.a;
  return `<small>${EX[Q.t]}</small><div class=qp data-word="${Q.c.id}">${Q.p}</div><div class=opts>${Q.o.map((o,i)=>`<button class="opt${/[\u4e00-\u9fff]/.test(o)?" zh":""}${st(i)}" onclick="pick(${i})">${esc(o)}</button>`).join("")}</div>`
  +(Q.done?`<p style="color:var(--${ok?"ok":"no"})"><b>${ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:32px">${esc(Q.c.zh)}</span> · ${pyHtml(Q.c.py)} · ${esc(Q.c.it)}${Q.c.ex?`<br><small>${esc(Q.c.ex)}</small>`:""}</div><div class=btns><button class=g aria-label="Apri la scheda della parola" onclick="sheetOpen('${Q.c.id}')">ⓘ Scheda</button><button class=pri onclick="Q=null;render()">Avanti</button></div>`:`<div class=btns><button class=g aria-label="Apri la scheda della parola" onclick="sheetOpen('${Q.c.id}')">ⓘ Scheda</button></div>`)}
-function ordPick(i){if(!Q||Q.done)return;Q.used[i]=1;Q.ans.push(i);render()}
-function ordUndo(k){if(!Q||Q.done)return;const i=Q.ans.splice(k,1)[0];Q.used[i]=0;render()}
-function ordCheck(){if(!Q||Q.done)return;Q.done=1;Q.ok=Q.ans.map(i=>Q.tok[i]).join("")===Q.a;
- exResult(Q.c,"production",Q.ok,Math.min(6e4,Date.now()-Q.ts));save();render()}
 /* Esercizio quiz -> versione aggiornata dal suo esito */
-const QSK={py:"pinyin",tone:"pinyin",tr:"recognition",sent:"production",order:"production"};
+const QSK={py:"pinyin",tone:"pinyin",tr:"recognition",sent:"production"};
 function pick(i){if(!Q||Q.done)return;Q.done=1;Q.pick=i;exResult(Q.c,QSK[Q.t],Q.o[i]==Q.a,Math.min(6e4,Date.now()-Q.ts));save();render()}
 let CAT="speedy",TXT=null,RO=null,FR=null,LV=1,FM="ro";
-const textSents=()=>D.dict.filter(x=>x.cat==="Testi").flatMap(x=>x.zh.split(/(?<=[。！？!?])/).map(t=>t.trim()).filter(t=>/[\u3400-\u9fff]/.test(t)).map((t,i)=>({id:x.id+"_"+i,zh:t,py:"",it:"",lv:0,src:"percorso",dictId:x.id})));
+/* Testi del dizionario divisi in frasi, ciascuna con la sua parte della scomposizione salvata */
+const textSents=()=>D.dict.filter(x=>x.cat==="Testi").flatMap(x=>splitSents(segOf(x)).filter(t=>/[\u3400-\u9fff]/.test(t.join(""))).map((seg,i)=>({id:x.id+"_"+i,zh:seg.join(""),seg,py:"",it:"",lv:0,src:"percorso",dictId:x.id})));
 const sentsAt=()=>[...D.sents,...textSents()].filter(x=>+x.lv==LV&&selOk(x));
 const levels=()=>[...new Set([...D.sents,...textSents()].map(x=>+x.lv))].filter(x=>x>=0).sort((a,b)=>a-b);
 const need=()=>`<div class=box>Non ci sono ancora frasi per questo livello. Importale dalla sezione Vocabolario.</div>`;
-function impSents(txt){const t=((typeof txt=="string"?txt:($("#sio")||{}).value)||"").trim();if(!t)return;
- const add=csv(t).filter(r=>r.length>=4&&/^\d+$/.test((r[3]||"").trim())).map(r=>({id:uid(),src:"esterno",zh:r[0].trim(),py:(r[1]||"").trim(),it:(r[2]||"").trim(),lv:+r[3].trim(),tg:(r[4]||"").trim()})).filter(x=>x.zh&&x.it);
- D.sents=D.sents.concat(add);save();toast("Importate "+add.length+" frasi");render()}
+/* Importa frasi (cinese,pinyin,traduzione,livello,parola): ogni frase viene scomposta subito e quelle dubbie sono segnalate */
+let SIMP=null;
+async function impSents(txt){const t=((typeof txt=="string"?txt:($("#sio")||{}).value)||"").trim();if(!t)return;await loadWords();
+ const R=csv(t),bad=[],add=[];
+ R.forEach(r=>{const ok=r.length>=4&&/^\d+$/.test((r[3]||"").trim())&&(r[0]||"").trim()&&(r[2]||"").trim();
+  if(!ok)return bad.push({l:r.join(","),r:"formato non valido (servono cinese, pinyin, traduzione, livello numerico)"});
+  const x={id:uid(),src:"esterno",zh:r[0].trim(),py:(r[1]||"").trim(),it:(r[2]||"").trim(),lv:+r[3].trim(),tg:(r[4]||"").trim()};
+  x.seg=segWords(x.zh,x.tg?[x.tg]:[]);add.push(x)});
+ D.sents=D.sents.concat(add);save();
+ SIMP={n:add.length,bad,warn:add.map(x=>({x,why:segDoubt(x)})).filter(w=>w.why)};toast("Importate "+add.length+" frasi");render()}
+/* Perché una scomposizione è dubbia (null se va bene) */
+function segDoubt(x){const S=segOf(x);if(x.tg&&!x.zh.includes(x.tg))return "la parola chiave «"+x.tg+"» non è nella frase";
+ const L=S.filter(w=>isCJK(w)&&w.length>4);return L.length?"pezzi molto lunghi: "+L.join(", "):null}
 /* Traduzione: scrivi tu, poi confronti */
 function txtView(){if(!TXT){const P=sentsAt().filter(x=>x.it);if(!P.length)return need();TXT={s:shuf(P)[0],done:0,ans:"",ts:Date.now()}}
- if(!TXT.done)return `<small>Traduci in italiano</small><div class=qp>${esc(TXT.s.zh)} ${SND(TXT.s.zh)}</div><small>${esc(TXT.s.py)}</small><textarea id=txa rows=2 placeholder="Scrivi la tua traduzione"></textarea><button class=pri style="width:100%" onclick="txtSubmit()">Confronta</button>`;
+ if(!TXT.done)return `<small>Traduci in italiano</small><div class=qp>${esc(TXT.s.zh)} ${SND(TXT.s.zh)}</div><small>${esc(TXT.s.py)}</small> <button class=g onclick="segOpen('${TXT.s.dictId?"d:"+TXT.s.dictId:"s:"+TXT.s.id}')">Scomponi</button><textarea id=txa rows=2 placeholder="Scrivi la tua traduzione"></textarea><button class=pri style="width:100%" onclick="txtSubmit()">Confronta</button>`;
  return `<small>La tua risposta</small><div class=box>${esc(TXT.ans)||"<span class=mu>(vuota)</span>"}</div><small>Traduzione di riferimento</small><div class=box>${esc(TXT.s.it)}</div><p><small>La tua traduzione va bene, anche se è diversa?</small></p><div class=btns><button class=ok onclick="txtMark(1)">✓ Giusta</button><button class=no onclick="txtMark(0)">✗ Sbagliata</button></div>`}
 function txtSubmit(){if(!TXT)return;TXT.ans=(document.getElementById("txa").value||"").trim();TXT.done=1;render()}
 function txtMark(ok){if(!TXT||!TXT.done)return;D.log.push({t:Date.now(),id:TXT.s.id,k:"e",sk:"production",ok:ok?1:0,ms:Math.min(6e4,Date.now()-TXT.ts)});save();TXT=null;render()}
-/* Frasi: riordino a caselle */
-const clean=x=>x.replace(/[，。！？、,.!?\s]/g,"");
-function newRo(){const P=sentsAt().filter(x=>clean(x.zh).length>=2);if(!P.length)return null;const s=shuf(P)[0],ch=[...clean(s.zh)];return{s,ch,bank:shuf(ch.map((_,i)=>i)),board:[],done:0,ok:0,show:0,ts:Date.now()}}
-function roMaybeDone(){if(!RO||RO.done||RO.bank.length)return;RO.done=1;RO.ok=RO.board.map(j=>RO.ch[j]).join("")===RO.ch.join("");D.log.push({t:Date.now(),id:RO.s.zh,k:"e",ok:RO.ok?1:0,ms:Math.min(6e4,Date.now()-RO.ts)});save()}
-function roTo(i){if(!RO||RO.done)return;RO.bank=RO.bank.filter(x=>x!==i);RO.board.push(i);roMaybeDone();render()}
+/* SCOMPOSIZIONE IN PAROLE
+   1) Intl.Segmenter("zh", parole) quando il browser lo offre;
+   2) i pezzi cinesi che non sono parole note vengono divisi per massima corrispondenza bidirezionale,
+      e i pezzi consecutivi che formano una parola nota vengono uniti (la più lunga);
+   lessico = parole dell'utente (carte, dizionario, bozze) + lista CC-CEDICT in vendor/cedict-words.js (CC BY-SA 4.0).
+   Senza Intl.Segmenter il punto 2 lavora da solo sull'intera frase. La ricomposizione dei pezzi è sempre il testo originale. */
+const isCJK=s=>/^[㐀-鿿]+$/.test(s);
+let CEDW=null,CEDP=null,LEXV=0,ULX=null,SEGC=new Map();
+/* Carica la lista di parole una sola volta, in differita */
+function loadWords(){if(CEDW)return Promise.resolve();
+ const done=()=>{CEDW=new Set(window.CEDICT_WORDS.split("\n"));delete window.CEDICT_WORDS;SEGC.clear()};
+ if(window.CEDICT_WORDS){done();return Promise.resolve()}
+ return CEDP||(CEDP=new Promise(res=>{const s=document.createElement("script");s.src="vendor/cedict-words.js";
+  s.onload=()=>{if(window.CEDICT_WORDS)done();res();if(["seg","ex","sents"].includes(V))render()};
+  s.onerror=()=>{CEDP=null;res()};document.head.appendChild(s)}))}
+/* Lessico dell'utente: caratteri -> {py,it,c (carta),x (voce)} ; ricostruito solo quando cambia */
+function userLex(){const sig=D.cards.length+"|"+D.dict.length+"|"+LEXV;if(ULX&&ULX.sig==sig)return ULX.m;const m=new Map();
+ D.dict.forEach(x=>{if(x.cat!=="Testi"&&x.zh.length<=8)m.set(x.zh,{py:x.py,it:x.it,x})});
+ D.cards.forEach(c=>{const o=m.get(c.zh)||{};m.set(c.zh,{py:c.py||o.py,it:c.it||o.it,x:o.x,c})});
+ ULX={sig,m};SEGC.clear();return m}
+function segWords(text,force){const U=userLex(),has=w=>U.has(w)||!!(CEDW&&CEDW.has(w));
+ const k=text+"\u0001"+(force||[]).join("\u0002");if(SEGC.has(k))return SEGC.get(k).slice();
+ let T=typeof Intl!="undefined"&&Intl.Segmenter?[...new Intl.Segmenter("zh",{granularity:"word"}).segment(text)].map(s=>s.segment):text.match(/[㐀-鿿]+|[^㐀-鿿]/g)||[];
+ T=T.flatMap(t=>!isCJK(t)||t.length<2||has(t)?[t]:bmm(t,has));
+ const out=[];for(let i=0;i<T.length;){let best=1;if(isCJK(T[i])){let s=T[i];for(let j=i+1;j<T.length&&isCJK(T[j]);j++){s+=T[j];if(s.length>8)break;if(has(s))best=j-i+1}}
+  out.push(T.slice(i,i+best).join(""));i+=best}
+ const r=forceWords(text,out,force||[]);SEGC.set(k,r);return r.slice()}
+/* Massima corrispondenza bidirezionale: avanti e indietro, vince la divisione con meno pezzi, a parità quella all'indietro (più affidabile in cinese) */
+function bmm(t,has){const f=[],b=[];let i=0;
+ while(i<t.length){let L=Math.min(8,t.length-i);while(L>1&&!has(t.substr(i,L)))L--;f.push(t.substr(i,L));i+=L}
+ i=t.length;while(i>0){let L=Math.min(8,i);while(L>1&&!has(t.substr(i-L,L)))L--;b.unshift(t.substr(i-L,L));i-=L}
+ return f.length<b.length?f:b}
+/* Rende unità le parole indicate (es. la parola chiave della frase) */
+function forceWords(text,T,W){if(!W.length)return T;const B=new Set([0,text.length]);let p=0;T.forEach(t=>{p+=t.length;B.add(p)});
+ W.filter(w=>w&&cjk(w)).forEach(w=>{for(let a=text.indexOf(w);a>=0;a=text.indexOf(w,a+1)){const b=a+w.length;[...B].forEach(x=>{if(x>a&&x<b)B.delete(x)});B.add(a);B.add(b)}});
+ const P=[...B].sort((a,b)=>a-b),o=[];for(let i=1;i<P.length;i++)o.push(text.slice(P[i-1],P[i]));return o}
+/* Scomposizione di una frase o di un testo: quella corretta a mano (seg) se è ancora valida, altrimenti automatica */
+const segOf=x=>x.seg&&x.seg.join("")===x.zh?x.seg.slice():segWords(x.zh,x.tg?[x.tg]:[]);
+/* Divide i pezzi di un testo in frasi (dopo 。！？!?； e a capo), senza spazi ai bordi */
+function splitSents(T){const out=[];let cur=[];T.forEach(t=>{cur.push(t);if(/[。！？!?；;\n]\s*$/.test(t)){out.push(cur);cur=[]}});if(cur.length)out.push(cur);
+ return out.map(s=>{while(s.length&&!s[0].trim())s.shift();while(s.length&&!s[s.length-1].trim())s.pop();return s}).filter(s=>s.length)}
+/* Pinyin di ogni pezzo: dal lessico dell'utente, altrimenti da pinyin-pro (vendor/pinyin-pro.js, MIT) sul contesto della frase */
+function segPy(T){const U=userLex(),text=T.join(""),A=window.pinyinPro&&/[㐀-鿿]/.test(text)?pinyinPro.pinyin(text,{type:"array"}):null;let p=0;
+ return T.map(w=>{const u=U.get(w),i=p;p+=w.length;if(!isCJK(w))return "";if(u&&u.py)return u.py;return A&&A.length==text.length?A.slice(i,i+w.length).join(" "):""})}
+/* Stato di una parola per l'utente */
+function wordSt(w){const u=userLex().get(w);if(!u)return"unk";if(u.c)return u.c.reps>0&&u.c.S>=21?"known":"learn";return"draft"}
+const WST={known:"conosciuta",learn:"in apprendimento",draft:"in bozza",unk:"sconosciuta"};
+/* Riferimento di una frase o di un testo: "s:id" (Frasario) o "d:id" (Dizionario) */
+function segItem(ref){const[k,id]=String(ref||"").split(/:(.*)/);return k=="s"?D.sents.find(x=>x.id==id):k=="d"?D.dict.find(x=>x.id==id):null}
+/* VISTA «SCOMPONI» */
+let SEGED=null,SEGSEL=-1,SEGBACK="sents";
+function segOpen(ref){if(V!="seg")SEGBACK=V;SEGED=null;SEGSEL=-1;loadWords();go("seg",ref)}
+function segView(){const x=segItem(eid);if(!x)return `<div class=box>Frase non trovata.</div><button onclick="go(SEGBACK)">←</button>`;
+ const T=SEGED||segOf(x),py=segPy(T),U=userLex(),own=!!(x.seg&&x.seg.join("")===x.zh);
+ const head=`<div class=row><button class=g aria-label="Indietro" onclick="SEGED=null;go(SEGBACK)">←</button><h2>Scomponi</h2><span></span></div>`;
+ if(SEGED){const tiles=T.map((w,i)=>`<button class="seg${i==SEGSEL?" on":""}" onclick="SEGSEL=${i};render()"><span class=zh>${esc(w)}</span></button>`).join("");
+  const w=T[SEGSEL]||"";
+  return head+`<p><small>Tocca un pezzo, poi uniscilo al successivo o dividilo nel punto giusto.</small></p><div class=segs>${tiles}</div>
+  ${SEGSEL>=0?`<div class=box><b class=zh style="font-size:24px">${esc(w)}</b><div class=btns>${SEGSEL<T.length-1?`<button onclick="segJoin()">Unisci con «${esc(T[SEGSEL+1])}»</button>`:""}</div>
+   ${w.length>1?`<small>Dividi dopo:</small><div class=segs>${[...w].slice(0,-1).map((ch,k)=>`<button onclick="segSplit(${k+1})">${esc(w.slice(0,k+1))} | ${esc(w.slice(k+1))}</button>`).join("")}</div>`:""}</div>`:""}
+  <div class=btns><button class=pri onclick="segSave()">Salva scomposizione</button><button class=g onclick="SEGED=null;render()">Annulla</button></div>`}
+ const rows=splitSents(T);let k=0;const body=rows.map(r=>`<div class=segs>${r.map(w=>{while(T[k]!==w)k++;const p=py[k++];if(!/[\p{L}\p{N}]/u.test(w))return `<span class=segp>${esc(w)}</span>`;
+   const u=U.get(w),st=isCJK(w)?wordSt(w):"",id=u&&u.c?u.c.id:u&&u.x?u.x.id:"";
+   return `<div class="seg st-${st}" ${id?`data-word="${id}"`:""}><span class=zh>${esc(w)}</span><small>${pyHtml(p)||"&nbsp;"}</small><small class=mu>${esc(u&&u.it||"")}</small>${st?`<small class=segst>${WST[st]}</small>`:""}${st=="unk"?`<button class=g onclick="segDraft(this.dataset.w)" data-w="${esc(w)}">+ Bozze</button>`:""}</div>`}).join("")}</div>`).join("");
+ return head+`<p class=zh style="font-size:20px">${esc(x.zh)} ${SND(x.zh)}</p>${x.it?`<p><small>${esc(x.it)}</small></p>`:""}
+ <p><small>${own?"Scomposizione corretta a mano.":"Scomposizione automatica."} Tieni premuta una parola nota per aprirne la scheda. Le parole sconosciute vanno nelle Bozze con un tocco.</small></p>${body}
+ <div class=btns><button onclick="SEGED=segOf(segItem(eid));SEGSEL=-1;render()">Correggi la scomposizione</button>${own?`<button class=g onclick="segReset()">Torna all'automatica</button>`:""}</div>`}
+function segJoin(){if(!SEGED||SEGSEL<0||SEGSEL>=SEGED.length-1)return;SEGED.splice(SEGSEL,2,SEGED[SEGSEL]+SEGED[SEGSEL+1]);render()}
+function segSplit(k){if(!SEGED||SEGSEL<0)return;const w=SEGED[SEGSEL];SEGED.splice(SEGSEL,1,w.slice(0,k),w.slice(k));render()}
+function segSave(){const x=segItem(eid);if(!x||!SEGED||SEGED.join("")!==x.zh)return toast("Scomposizione non valida");x.seg=SEGED.slice();SEGED=null;SEGSEL=-1;save();toast("Scomposizione salvata");render()}
+function segReset(){const x=segItem(eid);if(!x)return;delete x.seg;save();render()}
+function segDraft(w){if(draftAdd(w))render()}
+/* RIORDINA: le tessere sono parole. Difficoltà in D.set.ro: max parole, esche, pinyin visibile, traduzione come aiuto */
+const ROD={max:8,decoys:0,py:1,it:1};
+const roSet=()=>Object.assign({},ROD,D.set.ro);
+const roWords=s=>segOf(s).filter(w=>/[\p{L}\p{N}]/u.test(w));
+/* Parole di tempo che possono stare prima o dopo il soggetto */
+const TIMEW=new Set("今天 明天 昨天 后天 前天 每天 现在 刚才 早上 上午 中午 下午 晚上 今年 明年 去年 周末 以前 以后 马上 星期一 星期二 星期三 星期四 星期五 星期六 星期天 星期日 今晚 明早".split(" "));
+const isTime=w=>TIMEW.has(w)||/^([0-9０-９]+|[一二三四五六七八九十两半]+)?(点|点钟|分|号|日|月|年|点半)$/.test(w);
+function timeRun(E,i){let n=0;while(i+n<E.length&&(isTime(E[i+n])||(n==0&&/^([0-9]+|[一二三四五六七八九十两]+)$/.test(E[i+n])&&isTime(E[i+n+1]||""))))n++;return n}
+/* Ordini accettati: quello originale e, se la frase ha un complemento di tempo all'inizio, lo scambio con il soggetto */
+function roVariants(E){const V=[E.join("|")];let n=timeRun(E,0);
+ if(n&&E.length>n+1&&!timeRun(E,n))V.push([E[n],...E.slice(0,n),...E.slice(n+1)].join("|"));
+ n=timeRun(E,1);if(n&&E.length>n+1)V.push([...E.slice(1,1+n),E[0],...E.slice(1+n)].join("|"));return V}
+function newRo(){const o=roSet(),A=sentsAt().map(s=>({s,w:roWords(s)})).filter(x=>x.w.length>=2);if(!A.length)return null;
+ const fit=A.filter(x=>x.w.length<=o.max),pick=shuf(fit.length?fit:A)[0],s=pick.s,W=pick.w;
+ const dec=shuf([...new Set(A.flatMap(x=>x.w).concat(D.cards.filter(okc).map(c=>c.zh)))].filter(w=>!W.includes(w)&&w.length<=4)).slice(0,o.decoys);
+ const tiles=W.map(w=>({w})).concat(dec.map(w=>({w,decoy:1})));
+ return{s,W,tiles,bank:shuf(tiles.map((_,i)=>i)),board:[],done:0,ok:0,show:0,ts:Date.now()}}
+function roCheck(){if(!RO||RO.done||!RO.board.length)return;const got=RO.board.map(i=>RO.tiles[i].w),V=roVariants(RO.W),k=V.indexOf(got.join("|"));
+ RO.done=1;RO.ok=k>=0?1:0;RO.alt=k>0;const now=Date.now(),U=userLex();
+ /* errore: Again sulla versione Produzione delle sole parole fuori posto (regola del Blocco A) */
+ RO.snap={};RO.miss=RO.ok?[]:RO.W.filter((w,i)=>got[i]!==w);
+ RO.miss.forEach(w=>{const u=U.get(w);if(u&&u.c){const key=skKey(u.c.id,"production");if(D.srs[key])RO.snap[key]=JSON.parse(JSON.stringify(D.srs[key]));exResult(u.c,"production",false,0,true)}});
+ D.log.push({t:now,id:RO.s.id,k:"e",sk:"production",ok:RO.ok,ms:Math.min(6e4,now-RO.ts)});RO.li=D.log.length-1;save()}
+/* «Il mio ordine era corretto»: annulla l'errore registrato */
+function roWasRight(){if(!RO||!RO.done||RO.ok)return;Object.entries(RO.snap).forEach(([k,v])=>D.srs[k]=v);const l=D.log[RO.li];if(l&&l.id==RO.s.id)l.ok=1;
+ RO.ok=1;RO.alt=1;RO.miss.forEach(w=>{const u=userLex().get(w);if(u&&u.c&&u.c.eerr)u.c.eerr--});save();render()}
+function roTo(i){if(!RO||RO.done)return;RO.bank=RO.bank.filter(x=>x!==i);RO.board.push(i);roAuto();render()}
 function roBack(k){if(!RO||RO.done)return;const i=RO.board.splice(k,1)[0];RO.bank.push(i);render()}
+/* Senza esche, la frase si controlla da sola quando tutte le tessere sono sulla lavagna */
+function roAuto(){if(!RO.bank.length)roCheck()}
 function roDrop(d,x,y){if(!RO||RO.done)return;const bd=$("#rob").getBoundingClientRect();
  const inB=x>=bd.left-10&&x<=bd.right+10&&y>=bd.top-10&&y<=bd.bottom+10;
  let idx=-1;
@@ -289,24 +388,34 @@ function roDrop(d,x,y){if(!RO||RO.done)return;const bd=$("#rob").getBoundingClie
   if(d.src=="s"&&d.k<idx)idx--}
  if(d.src=="s")RO.board.splice(d.k,1);else RO.bank=RO.bank.filter(v=>v!==d.i);
  if(idx>=0)RO.board.splice(idx,0,d.i);else RO.bank.push(d.i);
- roMaybeDone();render()}
+ roAuto();render()}
 function roAttach(){document.querySelectorAll("[data-rs]").forEach(e=>{e.onpointerdown=v=>{if(!RO||RO.done)return;RO.dr={src:e.dataset.rs,i:+e.dataset.ri,k:+e.dataset.rk,x0:v.clientX,y0:v.clientY,moved:false}}})}
 document.addEventListener("pointermove",e=>{const d=RO&&RO.dr;if(!d)return;
- if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<8)return;d.moved=true;d.ghost=document.createElement("div");d.ghost.className="ghost";d.ghost.textContent=RO.ch[d.i];document.body.appendChild(d.ghost)}
+ if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<8)return;d.moved=true;d.ghost=document.createElement("div");d.ghost.className="ghost";d.ghost.textContent=RO.tiles[d.i].w;document.body.appendChild(d.ghost)}
  d.ghost.style.left=(e.clientX-28)+"px";d.ghost.style.top=(e.clientY-28)+"px"});
 document.addEventListener("pointerup",e=>{const d=RO&&RO.dr;if(!d)return;RO.dr=null;if(d.ghost)d.ghost.remove();
  if(!d.moved){if(d.src=="s")roBack(d.k);else roTo(d.i);return}
  roDrop(d,e.clientX,e.clientY)});
-function roRetry(){if(!RO)return;RO.bank=shuf(RO.ch.map((_,i)=>i));RO.board=[];RO.done=0;RO.ok=0;RO.show=0;RO.ts=Date.now();render()}
-function roShow(){if(!RO)return;RO.show=1;render()}
+function roRetry(){if(!RO)return;RO=Object.assign(RO,{bank:shuf(RO.tiles.map((_,i)=>i)),board:[],done:0,ok:0,show:0,alt:0,ts:Date.now()});render()}
+function roOpt(k,v){D.set.ro=Object.assign(roSet(),{[k]:v});save();RO=null;render()}
 function roView(){if(!RO){if(!sentsAt().length)return need();RO=newRo();if(!RO)return `<div class=box>Le frasi di questo livello sono troppo brevi per il riordino.</div>`}
- const tile=(i,src,k)=>`<button class=opt data-rs="${src}" data-ri="${i}" data-rk="${k}" style="touch-action:none;width:auto;min-width:52px;text-align:center;font-size:26px;cursor:grab">${esc(RO.ch[i])}</button>`;
- const board=RO.board.map((i,k)=>tile(i,"s",k)).join("")||`<span class=mu>Trascina o tocca le caselle nell'ordine giusto</span>`;
+ const o=roSet(),U=userLex();
+ const tile=(i,src,k)=>{const w=RO.tiles[i].w,u=U.get(w);return `<button class="opt seg" data-rs="${src}" data-ri="${i}" data-rk="${k}" ${u&&u.c?`data-word="${u.c.id}"`:""} style="touch-action:none;cursor:grab"><span class=zh>${esc(w)}</span>${o.py?`<small>${pyHtml(segPy([w])[0])||"&nbsp;"}</small>`:""}</button>`};
+ const board=RO.board.map((i,k)=>tile(i,"s",k)).join("")||`<span class=mu>Trascina o tocca le parole nell'ordine giusto</span>`;
  const bank=RO.bank.map(i=>tile(i,"b","")).join("");
- const showSol=RO.ok||RO.show;
- const fb=RO.done?`<p style="color:var(--${RO.ok?"ok":"no"})"><b>${RO.ok?"Corretta!":"Sbagliata"}</b></p>`+(showSol?`<div class=box><span class=zh style="font-size:24px">${esc(RO.s.zh)}</span> ${SND(RO.s.zh)}<br>${esc(RO.s.py)}<br>${esc(RO.s.it)}</div>`:"")+
-  `<div class=btns><button onclick="roRetry()">↺ Riprova</button>${showSol?"":`<button onclick="roShow()">Vedi soluzione</button>`}<button class=pri onclick="RO=null;render()">Avanti</button></div>`:"";
- return `<small>Trascina le caselle sulla lavagna, anche per riordinarle</small><div id=rob class=box style="min-height:110px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center">${board}</div><div id=reb style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;min-height:60px">${bank}</div>${fb}`}
+ const showSol=RO.ok||RO.show,ref=RO.s.dictId?"d:"+RO.s.dictId:"s:"+RO.s.id;
+ const opts=`<details class=box><summary>Difficoltà</summary>
+  <label>Parole al massimo: ${o.max}<input type=range min=3 max=15 value="${o.max}" aria-valuetext="${o.max} parole" onchange="roOpt('max',+this.value)"></label>
+  <label>Tessere-esca: ${o.decoys}<input type=range min=0 max=4 value="${o.decoys}" aria-valuetext="${o.decoys} esche" onchange="roOpt('decoys',+this.value)"></label>
+  <label><input type=checkbox ${o.py?"checked":""} onchange="roOpt('py',this.checked?1:0)">Mostra il pinyin sulle tessere</label>
+  <label><input type=checkbox ${o.it?"checked":""} onchange="roOpt('it',this.checked?1:0)">Mostra la traduzione italiana come aiuto</label></details>`;
+ const fb=RO.done?`<p style="color:var(--${RO.ok?"ok":"no"})"><b>${RO.ok?(RO.alt?"Corretta: ordine alternativo valido":"Corretta!"):"Sbagliata"}</b></p>`
+  +(RO.ok||RO.show?"":`<p><small>Alcune frasi ammettono più di un ordine. Se il tuo è corretto, dillo all'app: l'errore viene annullato.</small></p>`)
+  +(showSol?`<div class=box><span class=zh style="font-size:24px">${esc(RO.W.join(" "))}</span> ${SND(RO.s.zh)}<br>${esc(RO.s.py)}<br>${esc(RO.s.it)}</div>`:"")
+  +`<div class=btns><button onclick="roRetry()">↺ Riprova</button>${showSol?"":`<button onclick="RO.show=1;render()">Vedi soluzione</button>`}${RO.ok?"":`<button onclick="roWasRight()">Il mio ordine era corretto</button>`}</div>
+  <div class=btns><button class=g onclick="segOpen('${ref}')">Correggi la scomposizione</button><button class=pri onclick="RO=null;render()">Avanti</button></div>`
+  :`<button class=pri style="width:100%" onclick="roCheck();render()" ${RO.board.length?"":"disabled"}>Controlla</button>`;
+ return `${o.it&&RO.s.it?`<div class=qp style="font-size:20px">${esc(RO.s.it)}</div>`:""}<small>Metti le parole in ordine${o.decoys?" (attenzione: ci sono parole in più)":""}</small><div id=rob class=box style="min-height:110px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center">${board}</div><div id=reb style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;min-height:60px">${bank}</div>${fb}${opts}`}
 /* Frasi: completamento */
 function newFr(){const P=sentsAt().filter(x=>x.tg&&x.zh.includes(x.tg));if(!P.length)return null;const s=shuf(P)[0];
  const o=[...new Set(sentsAt().map(x=>x.tg).filter(v=>v&&v!=s.tg))];if(!o.length)return null;
@@ -332,11 +441,16 @@ function exv(){const L=levels();
  return `<div class=row><h2>Allenamento</h2><span>${catSel()} ${lv}</span></div>${fm}`+(CAT=="trad"?txtView():FM=="ro"?roView():frView())}
 function setCat(v){CAT=v;MG=null;Q=null;TXT=null;RO=null;FR=null;render()}
 /* ARCHIVIO FRASI (separato dal vocabolario) */
-function sentsView(){const L=levels();
+let SQ="";
+function sentsView(){const L=levels(),q=SQ.trim(),F=D.sents.filter(x=>!q||(x.zh+" "+x.py+" "+x.it).toLowerCase().includes(q.toLowerCase()));
  const cnt=L.map(l=>`<div class=row><span>HSK ${l}</span><small>${D.sents.filter(x=>x.lv==l).length} frasi</small></div>`).join("")||"<p class=mu>Nessuna frase ancora.</p>";
  return `<div class=row><button class=g onclick="go('lib')">←</button><h2>Frasario</h2><span></span></div>
+ ${SIMP?`<div class=box><b>Importazione</b><p><small>Importate ${SIMP.n} frasi.${SIMP.bad.length?" Righe scartate: "+SIMP.bad.length+".":""}${SIMP.warn.length?" Da controllare: "+SIMP.warn.length+".":""}</small></p>
+  ${SIMP.bad.map(b=>`<div><small><b>${esc(b.r)}</b>: ${esc(b.l)}</small></div>`).join("")}${SIMP.warn.map(w=>`<div class=row><small><span class=zh>${esc(w.x.zh)}</span> · ${esc(w.why)}</small><button class=g onclick="segOpen('s:${w.x.id}')">Scomponi</button></div>`).join("")}
+  <button class=g onclick="SIMP=null;render()">Chiudi</button></div>`:""}
  <p><small>Archivio separato dal vocabolario: qui si allenano Traduzione e Frasi in Allenamento. Una frase per riga: caratteri, pinyin, traduzione, livello (numero), parola chiave.</small></p>
  <div class=box>${cnt}${D.sents.length?`<button class=no style="margin-top:8px" onclick="if(okConfirm('Eliminare tutte le frasi?')){D.sents=[];save();render()}">Elimina tutte le frasi</button>`:""}</div>
+ ${D.sents.length?`<div class=box><b>Frasi</b><input placeholder="Cerca una frase" value="${esc(SQ)}" onchange="SQ=this.value;render()">${F.slice(0,100).map(x=>`<div class=item onclick="segOpen('s:${x.id}')"><span class=zh style="font-size:18px;min-width:0">${esc(x.zh)}</span><small style="flex:1">${esc(x.it)}</small><span class=badge>${x.lv?"HSK "+x.lv:""}</span></div>`).join("")}<small class=mu>${F.length>100?"Prime 100 di "+F.length+". ":""}Tocca una frase per scomporla in parole.</small></div>`:""}
  <div class=box><b>Importa frasi</b><br><br><input type=file accept=".txt,.csv,.xlsx,.xls" onchange="rf2(this.files[0]);this.value=''"><textarea id=sio rows=5 placeholder="我每天喝咖啡,wǒ měitiān hē kāfēi,Bevo il caffè ogni giorno,1,喝"></textarea><button onclick=impSents()>Importa frasi incollate</button></div>`}
 function rf2(f){if(!f)return toast("Nessun file selezionato");if(isX(f))return readXls(f,t=>impSents(t));const r=new FileReader();r.onload=()=>{impSents(r.result)};r.readAsText(f,"UTF-8")}
 /* VOCABOLARIO */
@@ -420,7 +534,7 @@ function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||
  if(x){Object.assign(x,{zh,py,it,tags:sp(g("tags")),ex:g("ex"),tit:g("tit")});x.cat=catOf(zh);if(c)c.img=imgT}
  else{if(!py||!it)return toast("Pinyin e traduzione sono obbligatori per una carta"),null;
   Object.assign(c,{zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")})}
- save();exRefresh(old,x||c);return id}
+ LEXV++;save();exRefresh(old,x||c);return id}
 /* Pagina di modifica del Vocabolario */
 function edit(){const n=eid=="new";
  return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+editorHtml(eid)
@@ -460,7 +574,7 @@ function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(
   <div class=btns><button class=pri onclick="SHEET.mode='edit';sheetRender()">✎ Modifica</button>${c?`<button onclick="togFav('${c.id}');sheetRender()">${c.fav?"★ Preferita":"☆ Preferita"}</button><button onclick="togArch('${c.id}')">${c.arch?"↩ Ripristina":"Archivia"}</button>`:""}</div>${c&&c.arch?`<p class=mu><small>Archiviata: non compare nel ripasso né negli esercizi. Tutta la storia è conservata.</small></p>`:""}
   ${c?`<div class=box><b>Ripasso per versione</b>${sts}</div>`:`<p class=mu><small>Bozza: diventa una carta quando ha pinyin e traduzione.</small></p>`}
   ${L.length?`<div class=box><b>Ultime risposte</b>${L.map(l=>`<div class=row><small>${fdt(l.t)} · ${l.k=="s"?SKN[l.sk||"recognition"]:"esercizio"}</small><small style="color:var(--${l.ok?"ok":"no"})">${l.k=="s"?GL[l.g]||"":l.ok?"✓ giusta":"✗ sbagliata"}</small></div>`).join("")}</div>`:""}
-  <button class="g no" onclick="sheetDel()">Elimina parola</button>`;
+  ${x&&x.cat!="Vocaboli"?`<button onclick="const r='d:${x.id}';sheetClose();segOpen(r)">Scomponi in parole</button> `:""}<button class="g no" onclick="sheetDel()">Elimina parola</button>`;
  const cl=b.querySelector("button[aria-label=Chiudi]");if(cl)cl.focus()}
 function sheetSave(){const id=editorSave(SHEET.id);if(!id)return;SHEET.mode="view";sheetShow(id);render()}
 async function sheetDel(){if(!await askDlg("<b>Eliminare questa parola e tutto il suo ripasso?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]))return;
@@ -516,7 +630,7 @@ function skillBox(){const s=D.set,v=zhVoice();
  <p><small>I limiti «nuove al giorno» e «ripassi al giorno» contano le carte-versione: la stessa parola in Riconoscimento e in Produzione vale due carte.</small></p></div>`}
 function tgS(k){const a=D.set.skills||[],i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);D.set.skills=SK.filter(x=>a.includes(x));save();render()}
 function tg(k,v){const a=D.set[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);Q=null;save()}
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView},AFTER={home:afterHome,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView},AFTER={home:afterHome,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 const okConfirm=()=>true;
 let DPO=false,DP={w:"",big:{}},PL3=null;
@@ -638,7 +752,7 @@ function dictFilterOpen(){const o=document.createElement("div");o.id="dfilt";o.s
  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
 /* Testi: si legge il contenuto solo toccando la casella */
 function dictReader(id){const x=D.dict.find(y=>y.id==id);if(!x)return;const o=document.createElement("div");o.id="dread";o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
- o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,640px);max-height:86vh;overflow:auto"><b>${esc(x.tit||"Testo")}</b><div class=zh style="font-size:20px;line-height:1.7;white-space:pre-wrap;margin:12px 0;user-select:text">${esc(x.zh)}</div><div class=btns><button onclick="$('#dread').remove();sheetOpen('${x.id}','edit')">Modifica</button><button class=g onclick="$('#dread').remove()">Chiudi</button></div></div>`;
+ o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,640px);max-height:86vh;overflow:auto"><b>${esc(x.tit||"Testo")}</b><div class=zh style="font-size:20px;line-height:1.7;white-space:pre-wrap;margin:12px 0;user-select:text">${esc(x.zh)}</div><div class=btns><button onclick="$('#dread').remove();sheetOpen('${x.id}','edit')">Modifica</button><button onclick="$('#dread').remove();segOpen('d:${x.id}')">Scomponi</button><button class=g onclick="$('#dread').remove()">Chiudi</button></div></div>`;
  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
 function dictSel(id){DSEL[id]=!DSEL[id];render()}
 function dictSelAll(){dictList().forEach(x=>DSEL[x.id]=true);render()}
@@ -838,5 +952,5 @@ async function synLogin(){if(!synInit())return toast("Non disponibile qui");cons
  const r=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
  synMsg(r.error?"Errore: "+r.error.message:"Link inviato: aprilo dalla posta su questo dispositivo")}
 async function synLogout(){if(SB)await SB.auth.signOut();SESS=null;synMsg("Disconnesso")}
-load();render();syncStart();
+load();render();syncStart();loadWords();
 </script></body></html>

@@ -46,7 +46,7 @@ function makeApp(opts = {}) {
   if (opts.failBackup) { const set = store.setItem; Object.defineProperty(store, "setItem", { value: (k, v) => { if (k.startsWith("hanzisrs.backup-")) throw new Error("QuotaExceeded"); set(k, v) }, enumerable: false }) }
   const cache = {};
   const document = {
-    body: el("body"), documentElement: el("html"),
+    body: el("body"), head: el("head"), documentElement: el("html"),
     querySelector: s => cache[s] || (cache[s] = el()),
     querySelectorAll: () => [], getElementById: id => cache["#" + id] || (cache["#" + id] = el()),
     createElement: t => el(t), addEventListener() {}
@@ -67,6 +67,10 @@ function makeApp(opts = {}) {
     vm.runInContext(fs.readFileSync(lib("seedrandom.min.js", "seedrandom/seedrandom.min.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(lib("ts-fsrs.umd.js", "ts-fsrs/dist/index.umd.js"), "utf8"), ctx);
   }
+  /* pinyin-pro e la lista di parole CC-CEDICT, come nel browser (opts.noWords: senza lista) */
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "vendor", "pinyin-pro.js"), "utf8"), ctx);
+  if (!opts.noWords) vm.runInContext(fs.readFileSync(path.join(ROOT, "vendor", "cedict-words.js"), "utf8"), ctx);
+  if (opts.noSegmenter) vm.runInContext("Intl.Segmenter=undefined", ctx);
   vm.runInContext(appScript(), ctx, { filename: "index.html" });
   const run = code => vm.runInContext(code, ctx);
   return {
