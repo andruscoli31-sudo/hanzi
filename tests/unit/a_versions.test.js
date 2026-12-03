@@ -126,7 +126,7 @@ test("migrazione v4 → v5 di 200 parole senza perdita, con backup", () => {
   const orig = JSON.parse(JSON.stringify(old));
   const app = makeApp({ now: NOW, data: old });
   const D = JSON.parse(app.run("JSON.stringify(D)"));
-  assert.equal(D.schemaVersion, 5);
+  assert.equal(D.schemaVersion, app.run("SCHEMA"));
   assert.equal(D.cards.length, 200);
   assert.equal(D.log.length, 200);
   assert.deepEqual(D.log, orig.log);
@@ -140,7 +140,7 @@ test("migrazione v4 → v5 di 200 parole senza perdita, con backup", () => {
   assert.equal(D.set.promo, undefined);
   assert.equal(D.set.front, undefined);
   assert.deepEqual(D.set.skills, ["recognition", "production", "pinyin", "listening"]);
-  const bk = Object.keys(app.store).find(k => /^hanzisrs\.backup-v5-/.test(k));
+  const bk = Object.keys(app.store).find(k => /^hanzisrs\.backup-v\d+-/.test(k));
   assert.ok(bk, "backup presente");
   assert.deepEqual(JSON.parse(app.store[bk]), orig, "il backup è il dato originale");
   /* un secondo avvio non migra né crea un altro backup */

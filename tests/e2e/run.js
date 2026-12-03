@@ -36,49 +36,81 @@ function seed(now) {
 const checks = [];
 const ok = (c, m) => { checks.push((c ? "OK   " : "FAIL ") + m); if (!c) process.exitCode = 1 };
 
-(async () => {
-  const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-  const errs = [];
+const errs = [];
+/* Nuova pagina con dati iniziali. opts.clipboard: concede gli appunti; opts.noClipboard: li toglie */
+async function open(b, d, opts = {}) {
+  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light" });
+  if (opts.clipboard) await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const p = await ctx.newPage();
   p.on("console", m => { if (m.type() == "error" || m.type() == "warning") errs.push(m.type() + ": " + m.text()) });
   p.on("pageerror", e => errs.push("pageerror: " + e.message));
   await routeCdn(p);
   await p.addInitScript(FAKE_VOICE);
-  const now = Date.now();
-  await p.addInitScript(d => { if (!localStorage.getItem("hanzisrs.v1")) localStorage.setItem("hanzisrs.v1", d) }, JSON.stringify(seed(now)));
+  if (opts.noClipboard) await p.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: undefined }) });
+  await p.addInitScript(d => { if (!localStorage.getItem("hanzisrs.v1")) localStorage.setItem("hanzisrs.v1", d) }, JSON.stringify(d));
   await p.goto("file://" + path.join(ROOT, "index.html"));
-  await p.waitForTimeout(800);
-  ok(await p.evaluate(() => fsrsReady()), "FSRS caricato");
+  await p.waitForTimeout(600);
+  return p;
+}
+const shot = (p, n, full) => p.screenshot({ path: path.join(SHOTS, n + ".png"), fullPage: !!full });
 
-  /* Blocco A: le prime 10 carte mostrano più di un tipo di fronte */
+async function blockA(b) {
+  const p = await open(b, seed(Date.now()));
+  ok(await p.evaluate(() => fsrsReady()), "FSRS caricato");
+  /* le prime 10 carte mostrano più di un tipo di fronte */
   const seen = [];
   for (let i = 0; i < 10; i++) {
     const sk = await p.getAttribute("#card", "data-sk");
     const id = await p.evaluate(() => cur && cur.id);
     seen.push(id + ":" + sk);
-    if (i < 4) {
-      await p.screenshot({ path: path.join(SHOTS, `a-${i}-${sk}-fronte.png`) });
-      await p.keyboard.press("Space");
-      await p.screenshot({ path: path.join(SHOTS, `a-${i}-${sk}-retro.png`) });
-    }
     await p.keyboard.press("ArrowRight");
     await p.waitForTimeout(50);
   }
   const kinds = new Set(seen.map(x => x.split(":")[1]));
-  ok(kinds.size > 1, "prime 10 carte, tipi di fronte: " + [...kinds].join(", "));
+  ok(kinds.size > 1, "A: prime 10 carte, tipi di fronte: " + [...kinds].join(", "));
   const ids = seen.map(x => x.split(":")[0]);
-  ok(ids.every((x, i) => ids.slice(Math.max(0, i - 3), i).indexOf(x) < 0), "stessa parola mai a meno di 4 voci: " + ids.join(" "));
-  const log = await p.evaluate(() => D.log.map(l => l.sk));
-  ok(log.length == 10, "10 valutazioni registrate");
-
-  /* Tutte le viste si aprono senza errori */
-  for (const v of ["home", "ex", "stats", "lib", "set", "dict", "sents"]) { await p.evaluate(v => go(v), v); await p.waitForTimeout(100) }
+  ok(ids.every((x, i) => ids.slice(Math.max(0, i - 3), i).indexOf(x) < 0), "A: stessa parola mai a meno di 4 voci: " + ids.join(" "));
+  ok((await p.evaluate(() => D.log.length)) == 10, "A: 10 valutazioni registrate");
+  for (const v of ["home", "ex", "stats", "lib", "set", "dict", "sents", "drafts"]) { await p.evaluate(v => go(v), v); await p.waitForTimeout(100) }
   await p.evaluate(() => { go("ex"); setCat("quiz") });
-  ok(await p.evaluate(() => !!Q), "Quiz raggiungibile da Allenamento");
-  await p.screenshot({ path: path.join(SHOTS, "a-quiz.png") });
-  await p.evaluate(() => go("set"));
-  await p.screenshot({ path: path.join(SHOTS, "a-impostazioni.png"), fullPage: true });
+  ok(await p.evaluate(() => !!Q), "A: Quiz raggiungibile da Allenamento");
+  await p.close();
+}
 
+async function blockF(b) {
+  const d = seed(Date.now());
+  d.dict = [{ id: "d1", zh: "老师", py: "", pos: "", it: "", tags: [], ex: "", tit: "", cat: "Vocaboli", ts: 1 }];
+  let p = await open(b, d, { clipboard: true });
+  ok((await p.textContent("#drn")) == "1", "F: badge Bozze = 1");
+  await p.click("nav button[data-v=drafts]");
+  await p.fill("#dradd", "朋友");
+  await p.click("text=+ Aggiungi alle Bozze");
+  ok((await p.textContent("#drn")) == "2", "F: parola aggiunta, badge = 2");
+  await p.click("text=Copia tutto per l'AI");
+  await p.waitForTimeout(200);
+  const cb = await p.evaluate(() => navigator.clipboard.readText());
+  ok(cb.endsWith("\n\n老师\n朋友") && cb.startsWith("Sei un assistente"), "F: un clic copia prompt + elenco negli appunti");
+  ok((await p.locator("text=inviata").count()) == 2, "F: bozze segnate come inviate");
+  await p.fill("#drai", "老师;lǎoshī;HSK1;insegnante. 他是老师。\n朋友;péngyou;HSK1;amico\nriga sbagliata");
+  await p.click("text=Leggi la risposta");
+  await shot(p, "f-anteprima");
+  ok((await p.evaluate(() => DRPV.bad.length)) == 1 && (await p.inputValue("#drai")).includes("riga sbagliata"), "F: anteprima segnala le righe scartate, testo incollato conservato");
+  await p.click("text=Conferma e crea le carte");
+  ok((await p.evaluate(() => drafts().length)) == 0 && (await p.evaluate(() => D.cards.some(c => c.zh == "老师" && c.it == "insegnante"))), "F: risposta dell'AI crea le carte e svuota le bozze");
+  await p.close();
+  p = await open(b, d, { noClipboard: true });
+  await p.evaluate(() => go("drafts"));
+  await p.click("text=Copia tutto per l'AI");
+  const sel = await p.evaluate(() => { const t = document.querySelector("#clipm textarea"); return t && t.selectionEnd - t.selectionStart == t.value.length && t.value.length > 0 });
+  await shot(p, "f-senza-clipboard");
+  ok(sel, "F: senza clipboard, riquadro con testo già selezionato");
+  await p.close();
+}
+
+(async () => {
+  const b = await chromium.launch();
+  const only = process.argv[2];
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
