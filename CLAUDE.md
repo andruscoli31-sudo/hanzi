@@ -1,0 +1,46 @@
+# Hanzi SRS — contesto del progetto
+
+App web (PWA) di Andrea per studiare il vocabolario cinese del primo anno universitario (livello circa A1-A2). Flashcard con ripetizione dilazionata FSRS, esercizi, frasario, dizionario personale, sincronizzazione Supabase. Pubblicata su GitHub Pages: un repository, nessun server, nessuna build.
+
+L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit possono essere in italiano. Parla con Andrea in italiano, con frasi semplici e dirette.
+
+## Regole di lavoro (obbligatorie)
+
+1. Una sola direzione: segui il piano scritto in `PROMPT_CLAUDE_CODE.md`. Se qualcosa non torna, fermati e chiedi, non inventare una seconda strada.
+2. Ogni riga deve essere funzionale. Niente codice morto, niente funzioni mai richiamate, niente doppioni di sistemi che fanno la stessa cosa. Prima di chiudere un lavoro, cerca le funzioni non richiamate e rimuovile.
+3. Non copiare codice scritto da altri (altri assistenti, siti, repository) senza dichiararlo ad Andrea in modo esplicito, con la provenienza.
+4. I dati dell'utente sono sacri. Nessuna modifica deve azzerare o perdere progressi. Ogni cambio del formato dati richiede: aumento di `schemaVersion`, migrazione automatica, backup completo prima della migrazione (in `localStorage` con chiave `hanzisrs.backup-vN-<data>` e scaricabile come JSON), e un test della migrazione su dati finti.
+5. Non dire "fatto" senza averlo verificato. Esegui i test, apri l'app in un browser headless (Playwright) e controlla la console senza errori.
+6. A fine lavoro, scrivi un resoconto breve: cosa è cambiato, cosa è stato verificato e come, cosa non è stato verificato.
+
+## File
+
+- `index.html`: l'intera applicazione (HTML, CSS, JavaScript). Resta un unico file per semplicità di pubblicazione, salvo diversa indicazione nel piano.
+- `manifest.json`, `icon.svg`, `icon-192.png`, `icon-512.png`: installazione come PWA.
+- `.nojekyll`: GitHub Pages non elabora la cartella.
+- `README.md`: istruzioni di pubblicazione e uso.
+
+## Modello dati (`D`, salvato in `localStorage` e sincronizzato su Supabase)
+
+- `D.cards[]`: contenuto delle parole (`id`, `zh`, `py`, `it`, `cats`, `img`, `ex`, ecc.). Nessuno stato di ripasso dentro la carta.
+- `D.srs[id]`: stato di ripasso FSRS della parola (`reps, lapses, S, D, due, last, first, lg, cons, eerr`). Le proprietà sono collegate alle carte con `bindSrs`/`Object.defineProperty`.
+- `D.srs["id:competenza"]`: stato di ripasso di una competenza diversa dal riconoscimento.
+- `D.log[]`: storico. Eventi `k:"s"` (flashcard) con `g` (1-4), `sk` (competenza), `ok`, `n` (nuova); eventi `k:"e"` (esercizi) con `sk`, `ok`, `ms`.
+- `D.sents`, `D.dict` (dizionario personale: dopo il Blocco F le voci non ancora carte sono le «Bozze»), `D.notes`, `D.set` (impostazioni), `D.undo`.
+- `schemaVersion` attuale: 4.
+
+## Regole di ripasso
+
+- Valutazione FSRS a 4 livelli: 1 Again, 2 Hard, 3 Good, 4 Easy. Gesti diagonali: sinistra-basso 1, sinistra-alto 2, destra-basso 3, destra-alto 4. Tastiera: frecce, spazio, Z.
+- Sessione mista: `mixOrder` alterna ripassi e nuove parole (ogni `D.set.mixEvery`, default 3). `spaceOut` evita ripetizioni ravvicinate della stessa parola.
+- Librerie esterne: `ts-fsrs@5.4.1` (nome globale `FSRS`), `seedrandom@3.0.5`, `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5.
+
+## Come si verifica
+
+- Sintassi: estrai lo `<script>` e usa `node --check`.
+- Logica: harness Node con `vm` e stub minimi di `document`/`localStorage` (vedi `tests/`, da creare e mantenere).
+- Interfaccia: Playwright con Chromium, controlla la console e fai screenshot a larghezza telefono (390 px) e desktop.
+
+## Pubblicazione
+
+Andrea carica i file nel repository GitHub (branch `main`, cartella radice). Prima di ogni aggiornamento che tocca i dati, ricordagli di fare il backup JSON dall'app (Vocabolario → Esporta).
