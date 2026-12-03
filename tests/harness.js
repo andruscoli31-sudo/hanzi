@@ -1,0 +1,92 @@
+/* Harness Node: esegue lo <script> di index.html in un contesto vm con stub minimi
+   di document, localStorage, speechSynthesis e un orologio controllabile. */
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const ROOT = path.resolve(__dirname, "..");
+const DAY = 864e5;
+
+/* Libreria: prima vendor/ (Blocco D), altrimenti node_modules dei test */
+function lib(vendorName, modPath) {
+  const v = path.join(ROOT, "vendor", vendorName);
+  return fs.existsSync(v) ? v : path.join(__dirname, "node_modules", modPath);
+}
+
+function appScript() {
+  const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  return [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
+}
+
+function el(tag) {
+  const o = {
+    tagName: (tag || "div").toUpperCase(), style: {}, dataset: {}, children: [], innerHTML: "", textContent: "", value: "",
+    classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+    appendChild(c) { this.children.push(c); return c }, remove() {}, addEventListener() {}, removeEventListener() {},
+    querySelector: () => el(), querySelectorAll: () => [], setPointerCapture() {}, focus() {}, select() {}, click() {},
+    setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 })
+  };
+  return o;
+}
+
+function makeStorage(init) {
+  const s = {};
+  const def = (k, v) => Object.defineProperty(s, k, { value: v, enumerable: false, configurable: true });
+  def("getItem", k => Object.prototype.hasOwnProperty.call(s, k) ? s[k] : null);
+  def("setItem", (k, v) => { s[k] = String(v) });
+  def("removeItem", k => { delete s[k] });
+  def("clear", () => Object.keys(s).forEach(k => delete s[k]));
+  Object.assign(s, init || {});
+  return s;
+}
+
+/* Crea un'istanza dell'app.
+   opts.data: oggetto D da mettere in localStorage; opts.now: timestamp iniziale; opts.voices: voci del dispositivo */
+function makeApp(opts = {}) {
+  const store = makeStorage(opts.storage);
+  if (opts.data) store.setItem("hanzisrs.v1", JSON.stringify(opts.data));
+  if (opts.failBackup) { const set = store.setItem; Object.defineProperty(store, "setItem", { value: (k, v) => { if (k.startsWith("hanzisrs.backup-")) throw new Error("QuotaExceeded"); set(k, v) }, enumerable: false }) }
+  const cache = {};
+  const document = {
+    body: el("body"), documentElement: el("html"),
+    querySelector: s => cache[s] || (cache[s] = el()),
+    querySelectorAll: () => [], getElementById: id => cache["#" + id] || (cache["#" + id] = el()),
+    createElement: t => el(t), addEventListener() {}
+  };
+  const ctx = {
+    console, document, localStorage: store, navigator: {}, URL: { createObjectURL: () => "blob:", revokeObjectURL() {} },
+    Blob: function () {}, Image: function () {}, FileReader: function () {},
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    innerHeight: 844, innerWidth: 390, location: { origin: "http://x", pathname: "/" },
+    __now: opts.now || Date.UTC(2026, 11, 3, 10), __voices: opts.voices || [],
+    SpeechSynthesisUtterance: function (t) { this.text = t }
+  };
+  ctx.speechSynthesis = { getVoices: () => ctx.__voices, cancel() {}, speak(u) { ctx.__spoken = (ctx.__spoken || []).concat(u.text) } };
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(`(()=>{const RD=Date;class FD extends RD{constructor(...a){a.length?super(...a):super(globalThis.__now)}static now(){return globalThis.__now}}globalThis.Date=FD})()`, ctx);
+  if (!opts.noFsrs) {
+    vm.runInContext(fs.readFileSync(lib("seedrandom.min.js", "seedrandom/seedrandom.min.js"), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(lib("ts-fsrs.umd.js", "ts-fsrs/dist/index.umd.js"), "utf8"), ctx);
+  }
+  vm.runInContext(appScript(), ctx, { filename: "index.html" });
+  const run = code => vm.runInContext(code, ctx);
+  return {
+    ctx, store, run, main: () => cache["main"] ? cache["main"].innerHTML : "",
+    setNow: t => { ctx.__now = t }, D: () => run("D")
+  };
+}
+
+/* Carta finta */
+let N = 0;
+function card(o = {}) {
+  N++;
+  return Object.assign({ id: "w" + N, src: "esterno", zh: "字" + N, py: "zì", it: "parola " + N, cats: ["HSK 1"], tags: [], img: null, ex: "", exPy: "", exIt: "", added: 1e12 + N }, o);
+}
+/* Scheda di ripasso già studiata */
+function st(first, last, due, o = {}) {
+  return Object.assign({ reps: 2, lapses: 0, S: 5, D: 5, due, last, first, lg: 3, cons: 0, eerr: 0 }, o);
+}
+function data(cards, srs = {}, extra = {}) {
+  return Object.assign({ schemaVersion: 5, cards, srs, log: [], sents: [], notes: [], dict: [], set: {} }, extra);
+}
+
+module.exports = { makeApp, card, st, data, DAY, ROOT };

@@ -2,9 +2,9 @@
 <meta name="theme-color" content="#faf9f7"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hanzi SRS">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#faf9f7;--fg:#1c1b1a;--mu:#7a7772;--card:#fff;--bd:#e6e3de;--ac:#b4332b;--ok:#2f7d4f;--no:#b4332b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#eeece8;--mu:#9a968f;--card:#1f1e1d;--bd:#33312f;--ac:#e0685f;--ok:#4a9f6c;--no:#d4574e;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#141413;--fg:#eeece8;--mu:#9a968f;--card:#1f1e1d;--bd:#33312f;--ac:#e0685f;--ok:#4a9f6c;--no:#d4574e;color-scheme:dark}
+:root{--t1:#c62828;--t2:#b35c00;--t3:#2e7d32;--t4:#1565c0;--t5:#6b6b6b;--bg:#faf9f7;--fg:#1c1b1a;--mu:#7a7772;--card:#fff;--bd:#e6e3de;--ac:#b4332b;--ok:#2f7d4f;--no:#b4332b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#eeece8;--mu:#9a968f;--card:#1f1e1d;--bd:#33312f;--ac:#e0685f;--ok:#4a9f6c;--no:#d4574e;--t1:#ef6b6b;--t2:#f0a04b;--t3:#66bb6a;--t4:#64a8f0;--t5:#a8a8a8;color-scheme:dark}}
+:root[data-theme="dark"]{--t1:#ef6b6b;--t2:#f0a04b;--t3:#66bb6a;--t4:#64a8f0;--t5:#a8a8a8;--bg:#141413;--fg:#eeece8;--mu:#9a968f;--card:#1f1e1d;--bd:#33312f;--ac:#e0685f;--ok:#4a9f6c;--no:#d4574e;color-scheme:dark}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"PingFang SC","Noto Sans SC",sans-serif}
 #app{display:flex;flex-direction:column;height:100%}main{flex:1;overflow:auto;padding:16px;max-width:640px;width:100%;margin:0 auto}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -23,6 +23,8 @@ nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav butto
 .opts{display:grid;gap:8px}.opt{text-align:left;padding:14px}.opt.zh{font-size:28px}.opt.ok{background:var(--ok);color:#fff}.opt.no{background:var(--no);color:#fff}
 .qp{font-size:32px;text-align:center;margin:16px 0}.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.item .zh{font-size:26px;min-width:70px}
 .badge{margin-left:auto;font-size:11px;color:var(--mu)}.bar{height:8px;border-radius:4px;background:var(--ac)}.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+
+.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.sktag{border:1px solid var(--bd);border-radius:20px;padding:2px 10px;font-weight:600}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:20px}
 #isl{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:20;border:0;border-radius:24px;padding:10px 16px;background:var(--fg);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);font-weight:500}
 .ghost{position:fixed;z-index:90;pointer-events:none;width:56px;height:56px;border-radius:14px;background:var(--card);border:2px solid var(--ac);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:'PingFang SC','Noto Sans SC',sans-serif}
@@ -40,14 +42,14 @@ const W=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1
 const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese",order:"Ordina la frase"};
 const LB={new:"Nuova",learn:"In apprendimento",cons:"Consolidata",rec:"Da recuperare"};
 let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:""};
-/* Promozione di una competenza a stato SRS autonomo (D.srs["id:competenza"]).
-   Regola in D.set.promo: almeno `errors` errori negli ultimi `window` tentativi della competenza.
-   Solo per le competenze in D.set.skills. Una sola volta per competenza. Il ripasso di una competenza non modifica lo stato generale. */
-function promoteCheck(id){const cfg=D.set.promo||{errors:3,window:5},on=(D.set.skills||[]).filter(s=>s!="recognition");
- on.forEach(sk=>{const key=id+":"+sk;if(D.srs&&D.srs[key])return;
-  const arr=D.log.filter(l=>l.k=="e"&&l.id==id&&l.sk==sk).slice(-cfg.window);
-  if(arr.length<cfg.window)return;
-  if(arr.filter(l=>!l.ok).length>=cfg.errors){D.srs=D.srs||{};D.srs[key]={reps:0,lapses:0,S:0,D:5,due:0,last:0,first:0,lg:0,cons:0,eerr:0,promoted:Date.now()}}})}
+/* Versioni della carta (competenze). Ogni versione ha la propria scheda FSRS:
+   recognition usa D.srs[id], le altre D.srs["id:versione"], create alla prima valutazione. */
+const SK=["recognition","production","pinyin","listening"],SKN={recognition:"Riconoscimento",production:"Produzione",pinyin:"Pinyin",listening:"Ascolto"};
+const skKey=(id,sk)=>sk=="recognition"?id:id+":"+sk;
+/* Voce cinese del dispositivo: true, false, oppure null se le voci non sono ancora caricate */
+function zhVoice(){if(!("speechSynthesis" in window))return false;const v=speechSynthesis.getVoices();if(!v.length)return null;return v.some(x=>/^zh/i.test(x.lang))}
+/* Versioni attive, nell'ordine di sblocco. Ascolto escluso se il dispositivo non ha una voce cinese. */
+function activeSkills(){const on=D.set.skills||SK;return (D.set.skillOrder||SK).filter(s=>on.includes(s)&&(s!="listening"||zhVoice()===true))}
 /* Stato di ripasso separato dal contenuto: D.srs[id] */
 const SRS_KEYS=["reps","lapses","S","D","due","last","first","lg","cons","eerr"];
 const SRS_DEF={reps:0,lapses:0,S:0,D:5,due:0,last:0,first:0,lg:0,cons:0,eerr:0};
@@ -59,24 +61,27 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
 function srsOf(c){const o={};SRS_KEYS.forEach(k=>o[k]=c[k]);return o}
-function init(o){D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.set=Object.assign({newPerDay:10,revPerDay:100,ret:.9,theme:"auto",types:Object.keys(EX),excl:[],front:"zh",rate:1,sel:[],mixEvery:3,spacing:4,skills:["recognition","production"],promo:{errors:3,window:5}},D.set);
- if((D.schemaVersion||0)<4&&D.cards.length){let ok=false;const bk="hanzisrs.backup-v3-"+Date.now();
-  try{localStorage.setItem(bk,JSON.stringify(D));ok=!!localStorage.getItem(bk)}catch(e){ok=false}
-  if(!ok){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup.");syncDictCards();return}
-  D.migrationBackupKey4=bk}
- bindAll();if((D.schemaVersion||0)<4)D.schemaVersion=4;
- /* Versione 3: azzera solo i dati di ripasso; contenuti, categorie, tag, frasi, dizionario, note e impostazioni restano. Backup locale prima della modifica. */
- if((D.schemaVersion||0)<3&&D.cards.length){
-  let ok=false;const bk="hanzisrs.backup-v2-"+Date.now();
-  try{localStorage.setItem(bk,JSON.stringify(D));ok=!!localStorage.getItem(bk)}catch(e){ok=false}
-  if(!ok){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup. Esporta un backup JSON.");syncDictCards();return}
-  D.cards.forEach(c=>{c.reps=0;c.lapses=0;c.S=0;c.D=5;c.due=0;c.last=0;c.first=0;c.lg=0;c.cons=0;c.eerr=0});
-  D.undo=null;D.schemaVersion=3;D.migratedAt=Date.now();D.migrationBackupKey=bk;
- }
- if((D.schemaVersion||0)<3)D.schemaVersion=3;
- syncDictCards()}
+const SCHEMA=5;
+/* Migrazioni del formato dati. Nessuna riga azzera i progressi.
+   v4: stato di ripasso spostato in D.srs (lo fa bindAll).
+   v5: versioni multiple; le schede "id:production" già create dalla vecchia promozione restano lo stato della versione Produzione. */
+function migrate(o){const v=o.schemaVersion||0;
+ if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
+  Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
+ o.schemaVersion=SCHEMA}
+/* Backup completo in localStorage prima di ogni migrazione: chiave hanzisrs.backup-vN-<data> */
+function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
+ try{localStorage.setItem(bk,JSON.stringify(o));return localStorage.getItem(bk)?bk:null}catch(e){return null}}
+function init(o){let bk=null,blocked=false;
+ if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
+ D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};
+ D.set=Object.assign({newPerDay:10,revPerDay:100,ret:.9,theme:"auto",types:Object.keys(EX),excl:[],rate:1,sel:[],mixEvery:3,spacing:4,skills:SK.slice(),skillOrder:SK.slice(),skillGap:1},D.set);
+ delete D.migrationBlocked;if(bk)D.migrationBackupKey=bk;
+ /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
+ if(blocked){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup. Esporta un backup JSON.")}else migrate(D);
+ bindAll();syncDictCards()}
 function load(){let o;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}init(o)}
-function save(){try{bindAll();syncDictCards();D.updatedAt=Date.now();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(()=>syncPush(),1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
+function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera spazio o esporta un backup JSON");try{bindAll();syncDictCards();D.updatedAt=Date.now();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(()=>syncPush(),1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
 function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
@@ -96,18 +101,36 @@ function reviewOld(c,g,now){
 function mixOrder(rv,nw,mix){const m=Math.max(1,mix||3),out=[];let i=0,j=0;
  while(i<rv.length||j<nw.length){for(let k=0;k<m&&i<rv.length;k++)out.push(rv[i++]);if(j<nw.length)out.push(nw[j++])}
  return out}
-/* Competenze con scheda propria (oltre a "recognition", che usa lo stato base della parola) */
-const skillsOwn=()=>(D.set.skills||[]).filter(s=>s!="recognition");
-function queue(){const now=Date.now(),t=t0(),s=D.set,P=D.cards.filter(okc);
- const rd=D.log.filter(l=>l.k=="s"&&l.t>=t&&!l.n).length,nd=D.cards.filter(c=>c.first>=t).length;
- const dueBase=P.filter(c=>c.reps&&c.due<=now).map(c=>({c,sk:"recognition",st:c}));
- const dueSk=[];P.forEach(c=>skillsOwn().forEach(sk=>{const st=D.srs&&D.srs[c.id+":"+sk];if(st&&st.due<=now)dueSk.push({c,sk,st})}));
- const rv=dueBase.concat(dueSk).sort((a,b)=>a.st.due-b.st.due).slice(0,Math.max(0,s.revPerDay-rd));
- const nw=P.filter(c=>!c.reps).sort((a,b)=>a.added-b.added).slice(0,Math.max(0,s.newPerDay-nd)).map(c=>({c,sk:"recognition",st:c}));
- return spaceOut(mixOrder(rv,nw,s.mixEvery),s.spacing)}
-/* Due versioni della stessa parola non compaiono a distanza minore di `gap` voci */
-function spaceOut(list,gap){const out=[],rest=list.slice(),g=Math.max(0,gap||0);
- while(rest.length){const recent=g?out.slice(-g).map(x=>x.c.id):[];let k=rest.findIndex(x=>!recent.includes(x.c.id));if(k<0)k=0;out.push(rest.splice(k,1)[0])}
+/* Inizio del giorno che contiene il momento t */
+const dayOf=t=>{const d=new Date(t);d.setHours(0,0,0,0);return+d};
+/* Scheda di una versione (null se non ancora creata o mai ripassata) */
+const stOfSk=(id,sk)=>{const s=D.srs[skKey(id,sk)];return s&&s.reps>0?s:null};
+/* Coda del giorno. Per ogni parola, le versioni attive in ordine di sblocco:
+   - una versione già ripassata entra se è scaduta (FSRS decide la frequenza);
+   - la prima versione non ancora studiata entra come nuova solo se la precedente è stata ripassata
+     almeno una volta, in un giorno precedente di almeno D.set.skillGap giorni.
+   I limiti newPerDay e revPerDay contano le carte-versione. */
+function queue(){const now=Date.now(),t=t0(),s=D.set,P=D.cards.filter(okc),A=activeSkills(),gap=Math.max(0,s.skillGap??1);
+ const rd=D.log.filter(l=>l.k=="s"&&l.t>=t&&!l.n).length,nd=D.log.filter(l=>l.k=="s"&&l.t>=t&&l.n).length;
+ const rv=[],NW={};A.forEach(sk=>NW[sk]=[]);
+ P.forEach(c=>{const S=A.map(sk=>stOfSk(c.id,sk)),busy=S.some(st=>st&&(st.last>=t||st.due<=now));
+  for(let i=0;i<A.length;i++){const sk=A[i],st=S[i];
+  if(st){if(st.due<=now)rv.push({c,sk,st});continue}
+  if(busy)break;
+  if(i==0){NW[sk].push({c,sk,av:c.added||0});break}
+  const pv=S[i-1],av=pv?dayOf(pv.first||0)+gap*DAY:Infinity;
+  if(av<=t)NW[sk].push({c,sk,av});
+  break}});
+ rv.sort((a,b)=>a.st.due-b.st.due);
+ /* Nuove: a turno tra le versioni, così nella stessa sessione compaiono versioni diverse */
+ const L=A.map(sk=>NW[sk].sort((a,b)=>a.av-b.av||(a.c.added||0)-(b.c.added||0))),nw=[];
+ for(let k=0;L.some(l=>k<l.length);k++)L.forEach(l=>{if(k<l.length)nw.push(l[k])});
+ /* Le carte appena valutate contano per la spaziatura, perché la coda si ricalcola dopo ogni risposta */
+ const hist=D.log.filter(l=>l.k=="s"&&l.t>=t).map(l=>l.id);
+ return spaceOut(mixOrder(rv.slice(0,Math.max(0,s.revPerDay-rd)),nw.slice(0,Math.max(0,s.newPerDay-nd)),s.mixEvery),s.spacing,hist)}
+/* Due versioni della stessa parola non compaiono a distanza minore di `gap` voci; hist = id già mostrati oggi */
+function spaceOut(list,gap,hist){const out=[],rest=list.slice(),g=Math.max(0,gap||0),H=(hist||[]).slice();
+ while(rest.length){const recent=g?H.concat(out.map(x=>x.c.id)).slice(-g):[];let k=rest.findIndex(x=>!recent.includes(x.c.id));if(k<0)k=0;out.push(rest.splice(k,1)[0])}
  return out}
 function go(v,id){V=v;eid=id||null;render()}
 function render(){const r=document.documentElement;D.set.theme=="auto"?r.removeAttribute("data-theme"):r.dataset.theme=D.set.theme;
@@ -120,20 +143,39 @@ function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length
  <button class=g onclick="selOpen()">Contenuti: ${selLabel()}</button>`;
  if(!D.cards.length)return h+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(!c)return h+`<div class=box>${nextTxt()}</div>`;
- const f=CURSK=="production"?false:D.set.front=="zh",cs=c.cats.map(esc).join(" · ")+(CURSK=="production"?" · scrivi il cinese":"");
- const fr=f?`<small>${cs}</small><div class=zh>${esc(c.zh)}</div>${SND(c.zh)}`:`<small>${cs}</small><div class=it style="font-size:30px">${esc(c.it)}</div>`;
- const bk=`<div class="zh s">${esc(c.zh)}</div>${SND(c.zh)}<div class=py>${esc(c.py)}</div><div class=it>${esc(c.it)}</div>${c.img?`<img src="${c.img}">`:""}`;
- return h+`<div id=card class=card>${flip?bk:fr}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><div class=btns><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">🔍 Approfondimento</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca per girare. Trascina in diagonale: sinistra-basso = non la so per niente · sinistra-alto = la so poco · destra-basso = abbastanza bene · destra-alto = facile. Tastiera: ← → spazio Z.</small></p>`}
+ return h+`<div id=card class=card data-sk="${CURSK}">${cardFace(c,CURSK,flip)}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><div class=btns><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">🔍 Approfondimento</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca per girare. Trascina in diagonale: sinistra-basso = non la so per niente · sinistra-alto = la so poco · destra-basso = abbastanza bene · destra-alto = facile. Tastiera: ← → spazio Z.</small></p>`}
 let CURSK="recognition";
-function ans(g){const c=cur;if(!c||V!="home")return;const n=Date.now(),sk=CURSK,key=sk=="recognition"?c.id:c.id+":"+sk;
- D.undo={id:c.id,sk,srs:JSON.parse(JSON.stringify((sk=="recognition"?D.srs[c.id]:D.srs[key])||{})),n:D.log.length};
- const nw=sk=="recognition"&&!c.reps;
- if(sk=="recognition")review(c,g,n);else{D.srs=D.srs||{};D.srs[key]=D.srs[key]||{reps:0,lapses:0,S:0,D:5,due:0,last:0,first:0,lg:0,cons:0,eerr:0};review(D.srs[key],g,n)}
+/* Pinyin con i toni colorati: ogni sillaba in uno span .t1-.t5 */
+function pySplit(w){const n=w.replace(/[üǖǘǚǜÜ]/g,"v").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+ if(n.length!=w.length||!/^[a-zv]+$/.test(n))return[w];const out=[];let i=0;
+ while(i<n.length){let L=Math.min(6,n.length-i);while(L>0&&!PY_SET.has(n.substr(i,L)))L--;if(!L)return[w];out.push(w.substr(i,L));i+=L}return out}
+const pyHtml=py=>String(py||"").split(/(\s+)/).map(w=>/^\s*$/.test(w)?w:pySplit(w).map(s=>`<span class=t${syl(s)[1]}>${esc(s)}</span>`).join("")).join("");
+/* Fronte e retro di ogni versione */
+function cardFace(c,sk,back){const tag=`<small class=sktag>${SKN[sk]}</small>`,cs=`<small>${c.cats.map(esc).join(" · ")}</small>`;
+ if(!back){if(sk=="production")return tag+cs+`<div class=it style="font-size:30px">${esc(c.it)}</div><small>Pensa al carattere e al pinyin, poi gira</small>`;
+  if(sk=="listening")return tag+`<button class=pri style="font-size:22px;padding:18px 26px" data-say="${esc(c.zh)}" onclick="event.stopPropagation();speak(this.dataset.say)" onpointerdown="event.stopPropagation()">▶ Ascolta</button><small>Cosa hai sentito? Poi gira</small>`;
+  return tag+cs+`<div class=zh>${esc(c.zh)}</div>`+(sk=="pinyin"?`<small>Come si legge? Poi gira</small>`:SND(c.zh))}
+ const img=c.img?`<img src="${c.img}">`:"";
+ if(sk=="production")return tag+`<div class=zh>${esc(c.zh)}</div>${SND(c.zh)}<div class=py>${pyHtml(c.py)}</div><div class=it>${esc(c.it)}</div>`;
+ if(sk=="pinyin")return tag+`<div class="zh s">${esc(c.zh)}</div>${SND(c.zh)}<div class=py style="font-size:34px">${pyHtml(c.py)}</div>`;
+ if(sk=="listening")return tag+`<div class=zh>${esc(c.zh)}</div>${SND(c.zh)}<div class=py>${pyHtml(c.py)}</div><div class=it>${esc(c.it)}</div>`;
+ return tag+`<div class="zh s">${esc(c.zh)}</div>${SND(c.zh)}<div class=py>${pyHtml(c.py)}</div><div class=it>${esc(c.it)}</div>${c.ex?`<small class=zh style="font-size:18px">${esc(c.ex)}</small>`:""}${img}`}
+const SRS_NEW=()=>Object.assign({},SRS_DEF);
+/* Valutazione: aggiorna solo la scheda della versione mostrata */
+function ans(g){const c=cur;if(!c||V!="home")return;const n=Date.now(),sk=CURSK,key=skKey(c.id,sk),had=!!D.srs[key];
+ D.undo={id:c.id,sk,had,srs:had?JSON.parse(JSON.stringify(D.srs[key])):null,n:D.log.length};
+ const st=D.srs[key]||(D.srs[key]=SRS_NEW()),nw=!st.reps;
+ review(st,g,n);
  D.log.push({t:n,id:c.id,g,ms:Math.min(6e4,n-shown),k:"s",sk,ok:g>1?1:0,n:nw?1:0});save();flip=0;shown=Date.now();render()}
-function undo(){const u=D.undo;if(!u)return toast("Niente da annullare");D.srs[u.sk&&u.sk!="recognition"?u.id+":"+u.sk:u.id]=u.srs;D.log.length=u.n;D.undo=null;save();flip=0;render()}
+function undo(){const u=D.undo;if(!u)return toast("Niente da annullare");const key=skKey(u.id,u.sk||"recognition");
+ if(u.had===false)delete D.srs[key];else D.srs[key]=u.srs;D.log.length=u.n;D.undo=null;save();flip=0;render()}
+/* Esito di un esercizio sulla versione corrispondente: errore = Again sulla scheda (se già studiata); giusto = solo registro */
+function exResult(c,sk,ok,ms){const n=Date.now();D.log.push({t:n,id:c.id,k:"e",sk,ok:ok?1:0,ms:ms||0});
+ if(!ok){c.eerr=(c.eerr||0)+1;const st=stOfSk(c.id,sk);if(st)review(st,1,n)}}
 /* Gesto -> valutazione: sinistra-basso 1 (Again), sinistra-alto 2 (Hard), destra-basso 3 (Good), destra-alto 4 (Easy). 0 = nessuna valutazione */
 function swipeRating(dx,dy){if(Math.abs(dx)<90||Math.abs(dy)<60)return 0;const L=dx<0,B=dy>0;return L?(B?1:2):(B?3:4)}
-function afterHome(){const e=$("#card");if(!e)return;let x0=null,y0=null,dx=0,dy=0;
+let SAID="";
+function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown;if(CURSK=="listening"&&!flip&&SAID!=said){SAID=said;speak(cur.zh)}let x0=null,y0=null,dx=0,dy=0;
  const col={1:"198,46,40",2:"217,140,40",3:"47,125,79",4:"59,110,168"};
  const reset=()=>{e.style.transform="";e.style.background="";e.style.borderColor=""};
  e.onpointerdown=v=>{x0=v.clientX;y0=v.clientY;dx=0;dy=0;e.setPointerCapture(v.pointerId)};
@@ -156,7 +198,7 @@ const wpick=a=>{const w=a.map(c=>1+2*((c.lapses||0)+(c.eerr||0)));let r=Math.ran
 let MG=null,MODE="match";
 const hsk=c=>{const m=c.cats.join(" ").match(/HSK\s*(\d)/i);return m?+m[1]:9};
 function level(){const P=D.cards.filter(okc),st=P.filter(c=>c.reps>0&&stOf(c)!="rec"),b=st.length>=6?st:P;if(!b.length)return[];const mn=Math.min(...b.map(hsk));return b.filter(c=>hsk(c)<=mn+1)}
-function nextTxt(){const n=Date.now(),P=D.cards.filter(okc).filter(c=>c.reps&&c.due>n).sort((a,b)=>a.due-b.due)[0];
+function nextTxt(){const n=Date.now(),A=activeSkills(),P=D.cards.filter(okc).flatMap(c=>A.map(sk=>stOfSk(c.id,sk))).filter(s=>s&&s.due>n).sort((a,b)=>a.due-b.due)[0];
  if(!P)return "Nessuna carta da ripassare ora. Torna più tardi, oppure aumenta il limite di nuove parole nelle impostazioni.";
  const m=Math.max(1,Math.ceil((P.due-n)/6e4));return "Hai finito per ora. La parola più recente da rivedere tornerà tra circa "+(m>=60?Math.round(m/60)+" ore":m+" minuti")+": aspettare aiuta la memoria a consolidarsi."}
 /* Accoppiamento a coppie */
@@ -167,8 +209,8 @@ function mgL(id){if(!MG||MG.flash)return;MG.sl=id;speak(MG.ids[id].zh);mgCheck()
 function mgR(id){if(!MG||MG.flash)return;MG.sr=id;mgCheck()}
 function mgCheck(){if(MG.sl==null||MG.sr==null)return render();
  const ok=MG.sl==MG.sr,c=MG.ids[MG.sl],l=MG.sl,r=MG.sr;
- D.log.push({t:Date.now(),id:c.id,k:"e",sk:"recognition",ok:ok?1:0,ms:0});promoteCheck(c.id);
- if(!ok){MG.err++;c.eerr=(c.eerr||0)+1}
+ exResult(c,"recognition",ok,0);
+ if(!ok)MG.err++;
  MG.sl=null;MG.sr=null;MG.flash={ok,l,r};save();render();
  setTimeout(()=>{if(!MG)return;MG.flash=null;
   if(ok){MG.done++;MG.left=MG.left.filter(x=>x!=l);MG.right=MG.right.filter(x=>x!=r);if(MG.todo.length){const n=MG.todo.shift();MG.left=shuf([...MG.left,n]);MG.right=shuf([...MG.right,n])}}
@@ -204,10 +246,12 @@ function quizView(){if(!Q)Q=mkEx();if(!Q)return `<div class=box>Nessun esercizio
  return `<small>${EX[Q.t]}</small><div class=qp>${Q.p}</div><div class=opts>${Q.o.map((o,i)=>`<button class="opt${/[\u4e00-\u9fff]/.test(o)?" zh":""}" onclick="pick(${i})">${esc(o)}</button>`).join("")}</div><div id=fb></div>`}
 function ordPick(i){if(!Q||Q.done)return;Q.used[i]=1;Q.ans.push(i);render()}
 function ordUndo(k){if(!Q||Q.done)return;const i=Q.ans.splice(k,1)[0];Q.used[i]=0;render()}
-function ordCheck(){if(!Q||Q.done)return;Q.done=1;Q.ok=Q.ans.map(i=>Q.tok[i]).join("")===Q.a;if(!Q.ok)Q.c.eerr=(Q.c.eerr||0)+1;
- D.log.push({t:Date.now(),id:Q.c.id,k:"e",sk:"production",ok:Q.ok?1:0,ms:Math.min(6e4,Date.now()-Q.ts)});promoteCheck(Q.c.id);save();render()}
+function ordCheck(){if(!Q||Q.done)return;Q.done=1;Q.ok=Q.ans.map(i=>Q.tok[i]).join("")===Q.a;
+ exResult(Q.c,"production",Q.ok,Math.min(6e4,Date.now()-Q.ts));save();render()}
+/* Esercizio quiz -> versione aggiornata dal suo esito */
+const QSK={py:"pinyin",tone:"pinyin",tr:"recognition",sent:"production",order:"production"};
 function pick(i){if(!Q||Q.done)return;Q.done=1;const ok=Q.o[i]==Q.a;document.querySelectorAll(".opt").forEach((b,j)=>{if(Q.o[j]==Q.a)b.classList.add("ok");else if(j==i)b.classList.add("no")});
- if(!ok)Q.c.eerr=(Q.c.eerr||0)+1;D.log.push({t:Date.now(),id:Q.c.id,k:"e",sk:Q.t=="sent"?"production":"recognition",ok:ok?1:0,ms:Math.min(6e4,Date.now()-Q.ts)});promoteCheck(Q.c.id);save();
+ exResult(Q.c,QSK[Q.t],ok,Math.min(6e4,Date.now()-Q.ts));save();
  $("#fb").innerHTML=`<p style="color:var(--${ok?"ok":"no"})"><b>${ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:32px">${esc(Q.c.zh)}</span> · ${esc(Q.c.py)} · ${esc(Q.c.it)}${Q.c.ex?`<br><small>${esc(Q.c.ex)}</small>`:""}</div><button class=pri style="width:100%" onclick="Q=null;render()">Avanti</button>`}
 let CAT="speedy",TXT=null,RO=null,FR=null,LV=1,FM="ro";
 const textSents=()=>D.dict.filter(x=>x.cat==="Testi").flatMap(x=>x.zh.split(/(?<=[。！？!?])/).map(t=>t.trim()).filter(t=>/[\u3400-\u9fff]/.test(t)).map((t,i)=>({id:x.id+"_"+i,zh:t,py:"",it:"",lv:0,src:"percorso",dictId:x.id})));
@@ -222,7 +266,7 @@ function txtView(){if(!TXT){const P=sentsAt().filter(x=>x.it);if(!P.length)retur
  if(!TXT.done)return `<small>Traduci in italiano</small><div class=qp>${esc(TXT.s.zh)} ${SND(TXT.s.zh)}</div><small>${esc(TXT.s.py)}</small><textarea id=txa rows=2 placeholder="Scrivi la tua traduzione"></textarea><button class=pri style="width:100%" onclick="txtSubmit()">Confronta</button>`;
  return `<small>La tua risposta</small><div class=box>${esc(TXT.ans)||"<span class=mu>(vuota)</span>"}</div><small>Traduzione di riferimento</small><div class=box>${esc(TXT.s.it)}</div><p><small>La tua traduzione va bene, anche se è diversa?</small></p><div class=btns><button class=ok onclick="txtMark(1)">✓ Giusta</button><button class=no onclick="txtMark(0)">✗ Sbagliata</button></div>`}
 function txtSubmit(){if(!TXT)return;TXT.ans=(document.getElementById("txa").value||"").trim();TXT.done=1;render()}
-function txtMark(ok){if(!TXT||!TXT.done)return;D.log.push({t:Date.now(),id:TXT.s.id,k:"e",sk:"production",ok:ok?1:0,ms:Math.min(6e4,Date.now()-TXT.ts)});promoteCheck(TXT.s.id);save();TXT=null;render()}
+function txtMark(ok){if(!TXT||!TXT.done)return;D.log.push({t:Date.now(),id:TXT.s.id,k:"e",sk:"production",ok:ok?1:0,ms:Math.min(6e4,Date.now()-TXT.ts)});save();TXT=null;render()}
 /* Frasi: riordino a caselle */
 const clean=x=>x.replace(/[，。！？、,.!?\s]/g,"");
 function newRo(){const P=sentsAt().filter(x=>clean(x.zh).length>=2);if(!P.length)return null;const s=shuf(P)[0],ch=[...clean(s.zh)];return{s,ch,bank:shuf(ch.map((_,i)=>i)),board:[],done:0,ok:0,show:0,ts:Date.now()}}
@@ -271,15 +315,15 @@ function frView(){if(!FR){if(!sentsAt().length)return need();FR=newFr();if(!FR)r
   :`<label>Oppure scrivi la parola<input id=frt placeholder="es. 我" onkeydown="if(event.key=='Enter')frType()"></label><button style="width:100%" onclick="frType()">Controlla scritto</button>`;
  return `<small>Scegli o scrivi la parola mancante</small><div class=qp style="font-size:24px;line-height:1.6">${blank} ${SND(q.zh)}</div><small>${esc(q.it)}</small><div class=opts style="margin:12px 0">${opts}</div>${fb}`}
 /* Schermata */
-const catSel=()=>`<select style="width:auto;margin:0" onchange="setCat(this.value)">${[["speedy","Speedy match"],["trad","Traduzione"],["frasi","Frasi"]].map(([v,l])=>`<option value=${v} ${v==CAT?"selected":""}>${l}</option>`).join("")}</select> <button class=g onclick="selOpen()">Contenuti</button>`;
+const catSel=()=>`<select style="width:auto;margin:0" onchange="setCat(this.value)">${[["speedy","Speedy match"],["quiz","Quiz"],["trad","Traduzione"],["frasi","Frasi"]].map(([v,l])=>`<option value=${v} ${v==CAT?"selected":""}>${l}</option>`).join("")}</select> <button class=g onclick="selOpen()">Contenuti</button>`;
 function exv(){const L=levels();
- if(CAT=="speedy"){if(D.cards.filter(okc).length<4)return `<div class=row><h2>Allenamento</h2>${catSel()}</div><div class=box>Servono almeno 4 parole nell'archivio.</div>`;return `<div class=row><h2>Allenamento</h2>${catSel()}</div>`+matchView()}
+ if(CAT=="speedy"||CAT=="quiz"){if(D.cards.filter(okc).length<4)return `<div class=row><h2>Allenamento</h2>${catSel()}</div><div class=box>Servono almeno 4 parole nell'archivio.</div>`;return `<div class=row><h2>Allenamento</h2>${catSel()}</div>`+(CAT=="quiz"?quizView():matchView())}
  if(!L.length)return `<div class=row><h2>Allenamento</h2>${catSel()}</div>${need()}`;
  if(!L.includes(LV))LV=L[0];
  const lv=`<select style="width:auto;margin:0" onchange="LV=+this.value;TXT=null;RO=null;FR=null;render()">${L.map(l=>`<option value=${l} ${l==LV?"selected":""}>${l==0?"Testi":"HSK "+l}</option>`).join("")}</select>`;
  const fm=CAT=="frasi"?`<div class=row style="justify-content:flex-start;gap:6px;margin-bottom:8px"><button class="${FM=="ro"?"pri":""}" onclick="FM='ro';RO=null;FR=null;render()">Riordina</button><button class="${FM=="fill"?"pri":""}" onclick="FM='fill';RO=null;FR=null;render()">Completa</button></div>`:"";
  return `<div class=row><h2>Allenamento</h2><span>${catSel()} ${lv}</span></div>${fm}`+(CAT=="trad"?txtView():FM=="ro"?roView():frView())}
-function setCat(v){CAT=v;MG=null;TXT=null;RO=null;FR=null;render()}
+function setCat(v){CAT=v;MG=null;Q=null;TXT=null;RO=null;FR=null;render()}
 /* ARCHIVIO FRASI (separato dal vocabolario) */
 function sentsView(){const L=levels();
  const cnt=L.map(l=>`<div class=row><span>HSK ${l}</span><small>${D.sents.filter(x=>x.lv==l).length} frasi</small></div>`).join("")||"<p class=mu>Nessuna frase ancora.</p>";
@@ -336,7 +380,12 @@ function doImp(){const M={};FD.forEach(([k])=>M[k]=+$("#m_"+k).value);const ex=n
  save();$("#imp").innerHTML=`<p>Importate ${a} parole · duplicati saltati ${d} · righe incomplete ${x}</p>`;list()}
 const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
 function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
-function expJson(){$("#io").value=JSON.stringify(D);$("#io").select()}
+/* Scarica un testo come file */
+function dlFile(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));toast("Backup scaricato")}
+/* Backup automatici fatti prima delle migrazioni, scaricabili come JSON */
+const bkKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith("hanzisrs.backup-")).sort();
+function bkBox(){const L=bkKeys();return `<div class=box><b>Backup</b><p><small>Prima di ogni aggiornamento del formato dati l'app salva una copia completa sul dispositivo.</small></p><button onclick="expJson()">Scarica backup completo adesso</button>${L.map(k=>`<div class=row><small>${esc(k)}</small><button class=g onclick="dlFile('${esc(k)}.json',localStorage.getItem('${esc(k)}'))">Scarica</button></div>`).join("")}</div>`}
 /* SCHEDA PAROLA */
 function edit(){const n=eid=="new",c=n?{cats:[],tags:[]}:D.cards.find(x=>x.id==eid);imgT=c.img||null;const f=(k,l,v)=>`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`;
  return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+f("zh","Caratteri semplificati (简体字)",c.zh)+f("py","Pinyin con toni, sillabe separate da spazi (es. nǐ hǎo)",c.py)+f("it","Traduzione italiana",c.it)
@@ -349,7 +398,9 @@ function sv(){const g=k=>$("#f_"+k).value.trim(),sp=s=>s.split(",").map(x=>x.tri
  if(D.cards.some(x=>x.zh==zh&&x.id!=eid)&&!okConfirm("Questa parola esiste già. Aggiungerla comunque?"))return;
  const o={zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")};
  if(eid=="new")D.cards.push(Object.assign({id:uid(),src:"percorso",added:Date.now(),reps:0,lapses:0},o));else Object.assign(D.cards.find(x=>x.id==eid),o);save();go("lib")}
-function del(){if(okConfirm("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.")){D.cards=D.cards.filter(x=>x.id!=eid);if(D.srs)Object.keys(D.srs).forEach(k=>{if(k.split(":")[0]==eid)delete D.srs[k]});save();go("lib")}}
+function del(){if(okConfirm("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.")){delCard(eid);save();go("lib")}}
+/* Elimina la parola, tutte le schede delle sue versioni e l'eventuale voce di dizionario da cui nasce */
+function delCard(id){const c=D.cards.find(x=>x.id==id);if(!c)return;if(c.dictId)D.dict=D.dict.filter(x=>x.id!=c.dictId);D.cards=D.cards.filter(x=>x.id!=id);Object.keys(D.srs).forEach(k=>{if(k.split(":")[0]==id)delete D.srs[k]})}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
@@ -372,10 +423,18 @@ function set(){const s=D.set,num=(k,l,mn,mx)=>`<label>${l}<input type=number min
  return `<div class=row><button class=g onclick="go('home')">←</button><h2>Impostazioni</h2></div>`+num("newPerDay","Nuove parole al giorno (massimo)",0,500)+num("revPerDay","Ripassi al giorno (massimo)",0,5000)+num("mixEvery","Una nuova parola ogni quanti ripassi",1,10)
  +`<label>Ritenzione desiderata (%)<input type=number min=70 max=97 value="${Math.round(s.ret*100)}" onchange="D.set.ret=cl(+this.value,70,97)/100;save()"></label>
  <label>Tema<select onchange="D.set.theme=this.value;save();render()">${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([v,l])=>`<option value=${v} ${v==s.theme?"selected":""}>${l}</option>`).join("")}</select></label>
- <div class=box><b>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}" style="margin-bottom:8px"><button class=pri onclick="synLogin()">Accedi con email</button> <button onclick="synCheck()">Verifica accesso</button> <button onclick="syncPull()">Sincronizza ora</button> <button class=g onclick="synLogout()">Esci</button><p><small>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi.</small></p></div><div class=box><b>Confronto programmazione (risposta "Bene")</b><p><small>Ultime 5 schede ripassate: data prevista con il calcolo attuale e con FSRS.</small></p>${schedCompare()}</div><div class=box><b>Competenze</b><p><small>Una competenza diventa un ripasso separato se, nei 5 tentativi recenti, ha almeno 3 errori. Scegli quali abilitare.</small></p>${[["recognition","Riconoscimento (Speedy match, Pinyin, Toni, Traduzione)"],["production","Produzione (Ordina, Frase)"]].map(([k,l])=>`<label><input type=checkbox ${(s.skills||[]).includes(k)?"checked":""} onchange="tgS('${k}')">${l}</label>`).join("")}</div><label>Velocità audio<select onchange="D.set.rate=+this.value;save()">${[["1","Normale"],["0.7","Lenta"],["0.5","Molto lenta"]].map(([v,l])=>`<option value=${v} ${+v==(D.set.rate||1)?"selected":""}>${l}</option>`).join("")}</select></label><p><button onclick="speak('我爱中国')">▶ Prova la voce</button></p><label>Fronte delle flashcard<select onchange="D.set.front=this.value;save()"><option value=zh ${s.front=="zh"?"selected":""}>Caratteri cinesi</option><option value=it ${s.front=="it"?"selected":""}>Traduzione italiana</option></select></label>
- <div class=box><b>Tipologie di esercizi</b>${Object.keys(EX).map(k=>`<label><input type=checkbox ${s.types.includes(k)?"checked":""} onchange="tg('types','${k}')">${EX[k]}</label>`).join("")}</div>
+ <div class=box><b>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}" style="margin-bottom:8px"><button class=pri onclick="synLogin()">Accedi con email</button> <button onclick="synCheck()">Verifica accesso</button> <button onclick="syncPull()">Sincronizza ora</button> <button class=g onclick="synLogout()">Esci</button><p><small>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi.</small></p></div><div class=box><b>Confronto programmazione (risposta "Bene")</b><p><small>Ultime 5 schede ripassate: data prevista con il calcolo attuale e con FSRS.</small></p>${schedCompare()}</div>${skillBox()}<label>Velocità audio<select onchange="D.set.rate=+this.value;save()">${[["1","Normale"],["0.7","Lenta"],["0.5","Molto lenta"]].map(([v,l])=>`<option value=${v} ${+v==(D.set.rate||1)?"selected":""}>${l}</option>`).join("")}</select></label><p><button onclick="speak('我爱中国')">▶ Prova la voce</button></p>
+ ${bkBox()}<div class=box><b>Tipologie di esercizi</b>${Object.keys(EX).map(k=>`<label><input type=checkbox ${s.types.includes(k)?"checked":""} onchange="tg('types','${k}')">${EX[k]}</label>`).join("")}</div>
  <div class=box><b>Categorie escluse dalle sessioni</b>${cats().map(c=>`<label><input type=checkbox ${s.excl.includes(c)?"checked":""} onchange="tg('excl','${esc(c)}')">${esc(c)}</label>`).join("")||"<p class=mu>Nessuna categoria ancora.</p>"}</div>`}
-function tgS(k){const a=D.set.skills||[],i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);D.set.skills=a;save();render()}
+/* Versioni delle carte: quali attive, intervallo minimo, spiegazione del budget */
+const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
+function skillBox(){const s=D.set,v=zhVoice();
+ return `<div class=box><b>Versioni delle carte</b><p><small>Ogni parola si studia in più versioni, ognuna con il proprio ripasso. Una versione si sblocca quando la precedente è stata ripassata almeno una volta, in un giorno precedente. Ordine: ${(s.skillOrder||SK).map(k=>SKN[k]).join(" → ")}.</small></p>
+ ${SK.map(k=>`<label><input type=checkbox ${(s.skills||[]).includes(k)?"checked":""} onchange="tgS('${k}')"><b>${SKN[k]}</b> · ${SKD[k]}</label>`).join("")}
+ ${v===true?"":`<p style="color:var(--no)"><small>${v===false?"Questo dispositivo non ha una voce cinese: la versione Ascolto è disattivata qui. Installa una voce cinese nelle impostazioni di sistema per attivarla.":"Voci del dispositivo non ancora caricate: la versione Ascolto si attiva appena è disponibile una voce cinese."}</small></p>`}
+ <label>Giorni minimi tra una versione e la successiva (consigliato 1)<input type=number min=1 max=30 value="${s.skillGap??1}" onchange="D.set.skillGap=cl(+this.value||1,1,30);save()"></label>
+ <p><small>I limiti «nuove al giorno» e «ripassi al giorno» contano le carte-versione: la stessa parola in Riconoscimento e in Produzione vale due carte.</small></p></div>`}
+function tgS(k){const a=D.set.skills||[],i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);D.set.skills=SK.filter(x=>a.includes(x));save();render()}
 function tg(k,v){const a=D.set[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);Q=null;save()}
 const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView},AFTER={home:afterHome,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
@@ -573,6 +632,7 @@ function selTg(k){const S=D.set.sel||[];const i=S.indexOf(k);i<0?S.push(k):S.spl
 function selClose(){const o=$("#selm");if(o)o.remove();render()}
 /* Audio cinese */
 const SND=t=>`<button class=g data-say="${esc(t)}" onclick="event.stopPropagation();speak(this.dataset.say)" onpointerdown="event.stopPropagation()" style="font-size:18px;padding:4px 8px" aria-label="Ascolta">🔊</button>`;
+if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{if(V=="home"||V=="set")render()};
 function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disponibile su questo dispositivo");
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=D.set.rate||1;
  const v=speechSynthesis.getVoices().find(x=>/^zh/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
