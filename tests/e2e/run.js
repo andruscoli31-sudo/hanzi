@@ -107,10 +107,42 @@ async function blockF(b) {
   await p.close();
 }
 
+async function blockG(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.keyboard.press("Space");
+  const id = await p.evaluate(() => cur.id), box = await p.locator("#card").boundingBox();
+  await p.mouse.move(box.x + 60, box.y + 40); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
+  ok(await p.isVisible("#sheet"), "G: pressione prolungata sulla carta apre la scheda");
+  ok((await p.evaluate(() => flip)) == 1, "G: la carta resta girata (la pressione non la gira)");
+  await p.keyboard.press("ArrowRight");
+  ok((await p.evaluate(() => D.log.length)) == 0, "G: con la scheda aperta la tastiera non valuta la carta");
+  await shot(p, "g-scheda");
+  await p.click("#sheet >> text=✎ Modifica");
+  await p.fill("#f_it", "traduzione corretta");
+  await p.click("#sheet button:text-is(\"Salva\")");
+  await p.keyboard.press("Escape");
+  ok(!(await p.isVisible("#sheet")), "G: Esc chiude la scheda");
+  const st = await p.evaluate(() => [cur.id, flip, D.cards.find(c => c.id == cur.id).it]);
+  ok(st.join() == id + ",1,traduzione corretta" && (await p.textContent("#card")).includes("traduzione corretta"), "G: stessa carta, girata, con il testo nuovo " + st.join() + " atteso " + id);
+  await p.evaluate(() => { go("ex"); setCat("speedy") });
+  const tb = await p.locator("[data-word] >> nth=0").boundingBox();
+  await p.mouse.move(tb.x + 10, tb.y + 10); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
+  ok(await p.isVisible("#sheet"), "G: pressione prolungata su una tessera di Accoppia apre la scheda");
+  ok((await p.evaluate(() => MG.sl)) == null, "G: la pressione prolungata non seleziona la tessera");
+  await p.click("#sheet button[aria-label=Chiudi]");
+  await p.evaluate(() => setCat("quiz"));
+  await p.click(".opt >> nth=0");
+  await p.click("text=ⓘ Scheda");
+  await p.click("#sheet button[aria-label=Chiudi]");
+  ok((await p.evaluate(() => Q.done)) == 1 && (await p.locator("text=Avanti").count()) == 1, "G: dopo la scheda il quiz mostra ancora l'esito");
+  await p.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF })) if (!only || only.includes(k)) await f(b);
+  process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

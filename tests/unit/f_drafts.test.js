@@ -81,7 +81,7 @@ test("parola aggiunta a mano senza traduzione finisce nelle Bozze", () => {
   app.run("go('edit','new')");
   const q = s => app.ctx.document.querySelector(s);
   q("#f_zh").value = "电脑"; q("#f_py").value = ""; q("#f_it").value = "";
-  app.run("sv()");
+  app.run("edSave()");
   assert.deepEqual(app.run("drafts().map(x=>x.zh)"), ["电脑"]);
   assert.equal(app.D().cards.length, 0);
   assert.equal(app.run("V"), "drafts");

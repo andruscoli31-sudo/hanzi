@@ -26,6 +26,8 @@ nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav butto
 
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.sktag{border:1px solid var(--bd);border-radius:20px;padding:2px 10px;font-weight:600}
 .nb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;line-height:18px}.nb:empty{display:none}
+.shbg{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.sh{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:6px 16px 20px;box-shadow:0 -6px 30px rgba(0,0,0,.25)}.shh{width:48px;height:21px;margin:0 auto 6px;touch-action:none;cursor:grab;background:linear-gradient(var(--bd),var(--bd)) center/48px 5px no-repeat}
+[data-word]{-webkit-touch-callout:none}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:20px}
 #isl{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:20;border:0;border-radius:24px;padding:10px 16px;background:var(--fg);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);font-weight:500}
 .ghost{position:fixed;z-index:90;pointer-events:none;width:56px;height:56px;border-radius:14px;background:var(--card);border:2px solid var(--ac);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:'PingFang SC','Noto Sans SC',sans-serif}
@@ -90,7 +92,8 @@ function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id=
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const inCat=(c,x)=>(c.cats||[]).some(k=>k===x||k.startsWith(x+"/")),cats=()=>[...new Set(D.cards.flatMap(c=>c.cats))].sort();
-const okc=c=>!D.set.excl.some(x=>inCat(c,x))&&selOk(c);
+/* Parola usabile in coda ed esercizi: non archiviata, non esclusa, nei contenuti scelti */
+const okc=c=>!c.arch&&!D.set.excl.some(x=>inCat(c,x))&&selOk(c);
 const selOk=c=>{const S=D.set.sel||[];if(!S.length)return true;const src=c.src||"esterno";return S.some(k=>k.startsWith("src:")?src==k.slice(4):inCat(c,k.slice(4)))};
 const stOf=c=>!c.reps?"new":c.lg==1?"rec":c.S>=21?"cons":"learn";
 /* FSRS-4.5 (parametri predefiniti), risposte: 1 = Again, 3 = Good */
@@ -147,7 +150,7 @@ function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length
  <button class=g onclick="selOpen()">Contenuti: ${selLabel()}</button>`;
  if(!D.cards.length)return h+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(!c)return h+`<div class=box>${nextTxt()}</div>`;
- return h+`<div id=card class=card data-sk="${CURSK}">${cardFace(c,CURSK,flip)}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><div class=btns><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">🔍 Approfondimento</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca per girare. Trascina in diagonale: sinistra-basso = non la so per niente · sinistra-alto = la so poco · destra-basso = abbastanza bene · destra-alto = facile. Tastiera: ← → spazio Z.</small></p>`}
+ return h+`<div id=card class=card data-sk="${CURSK}" data-word="${c.id}">${cardFace(c,CURSK,flip)}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><div class=btns><button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">🔍 Approfondimento</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca per girare. Trascina in diagonale: sinistra-basso = non la so per niente · sinistra-alto = la so poco · destra-basso = abbastanza bene · destra-alto = facile. Tastiera: ← → spazio Z.</small></p>`}
 let CURSK="recognition";
 /* Pinyin con i toni colorati: ogni sillaba in uno span .t1-.t5 */
 function pySplit(w){const n=w.replace(/[üǖǘǚǜÜ]/g,"v").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
@@ -188,11 +191,11 @@ function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CUR
   e.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/25}deg)`;
   e.style.background=g?`rgba(${col[g]},${a})`:"";e.style.borderColor=g?`rgb(${col[g]})`:""};
  e.onpointercancel=()=>{x0=null;reset()};
- e.onpointerup=()=>{if(x0==null)return;x0=null;const g=swipeRating(dx,dy);
+ e.onpointerup=()=>{if(x0==null)return;x0=null;if(LP&&LP.fired){reset();return}const g=swipeRating(dx,dy);
   if(g){ans(g);return}
   if(Math.abs(dx)<8&&Math.abs(dy)<8){flip=1-flip;render();return}
   reset()}}
-document.addEventListener("keydown",e=>{if(V!="home"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=="ArrowRight")ans(3);else if(e.key=="ArrowLeft")ans(1);else if(e.key==" "){e.preventDefault();flip=1-flip;render()}else if(e.key=="z")undo()});
+document.addEventListener("keydown",e=>{if(SHEET||V!="home"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=="ArrowRight")ans(3);else if(e.key=="ArrowLeft")ans(1);else if(e.key==" "){e.preventDefault();flip=1-flip;render()}else if(e.key=="z")undo()});
 /* ESERCIZI */
 const TM={a:"āáǎà",e:"ēéěè",i:"īíǐì",o:"ōóǒò",u:"ūúǔù","ü":"ǖǘǚǜ"},RV={};for(const[b,s]of Object.entries(TM))[...s].forEach((c,i)=>RV[c]=[b,i+1]);
 function syl(s){let t=5,b="";for(const c of s){if(RV[c]){b+=RV[c][0];t=RV[c][1]}else b+=c}return[b,t]}
@@ -223,7 +226,7 @@ function matchView(){if(!MG&&!newMatch())return `<div class=box>Servono almeno 3
  if(MG.done>=MG.all)return `<div class=box><b>Completato</b><br>Hai accoppiato ${MG.all} parole con ${MG.err} errori.</div><button class=pri style="width:100%" onclick="MG=null;render()">Nuova partita</button>`;
  const f=MG.flash,cell=(id,txt,side)=>{let st="";if(side=="L"?MG.sl==id:MG.sr==id)st="border-color:var(--ac);color:var(--ac)";
   if(f&&((side=="L"&&f.l==id)||(side=="R"&&f.r==id)))st=f.ok?"background:var(--ok);color:#fff;border-color:var(--ok)":"background:var(--no);color:#fff;border-color:var(--no)";
-  return `<button class=opt style="${st};min-height:64px" onclick="${side=="L"?"mgL('"+id+"')":"mgR('"+id+"')"}">${txt}</button>`};
+  return `<button class=opt data-word="${id}" style="${st};min-height:64px" onclick="${side=="L"?"mgL('"+id+"')":"mgR('"+id+"')"}">${txt}</button>`};
  return `<div class=row><small>${MG.done} di ${MG.all} coppie · errori ${MG.err}</small><button class=g onclick="MG=null;render()">Ricomincia</button></div>
  <p><small>Tocca un carattere e poi la sua traduzione. Le coppie giuste spariscono e ne compaiono di nuove.</small></p>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="display:grid;gap:8px">${MG.left.map(id=>cell(id,`<span class=zh style="font-size:30px">${esc(MG.ids[id].zh)}</span>`,"L")).join("")}</div>
@@ -247,16 +250,16 @@ function quizView(){if(!Q)Q=mkEx();if(!Q)return `<div class=box>Nessun esercizio
   const ans=Q.ans.map((i,k)=>`<button class=opt style="width:auto;min-width:52px;text-align:center;font-size:26px" onclick="ordUndo(${k})">${esc(Q.tok[i])}</button>`).join("");
   return `<small>${EX.order}</small><div class=qp style="font-size:20px">${Q.p}</div><div class=box style="min-height:64px;display:flex;flex-wrap:wrap;gap:6px">${ans||"<span class=mu>Tocca i caratteri nell'ordine giusto</span>"}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">${bank}</div>`+
   (Q.done?`<div id=fb><p style="color:var(--${Q.ok?"ok":"no"})"><b>${Q.ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:26px">${esc(Q.c.ex)}</span><br>${esc(Q.c.exPy||"")}<br>${esc(Q.c.exIt)}</div>${nx}</div>`:`<button class=pri style="width:100%" onclick="ordCheck()" ${Q.ans.length?"":"disabled"}>Controlla</button>`)}
- return `<small>${EX[Q.t]}</small><div class=qp>${Q.p}</div><div class=opts>${Q.o.map((o,i)=>`<button class="opt${/[\u4e00-\u9fff]/.test(o)?" zh":""}" onclick="pick(${i})">${esc(o)}</button>`).join("")}</div><div id=fb></div>`}
+ const st=i=>Q.done?(Q.o[i]==Q.a?" ok":i==Q.pick?" no":""):"",ok=Q.done&&Q.o[Q.pick]==Q.a;
+ return `<small>${EX[Q.t]}</small><div class=qp data-word="${Q.c.id}">${Q.p}</div><div class=opts>${Q.o.map((o,i)=>`<button class="opt${/[\u4e00-\u9fff]/.test(o)?" zh":""}${st(i)}" onclick="pick(${i})">${esc(o)}</button>`).join("")}</div>`
+ +(Q.done?`<p style="color:var(--${ok?"ok":"no"})"><b>${ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:32px">${esc(Q.c.zh)}</span> · ${pyHtml(Q.c.py)} · ${esc(Q.c.it)}${Q.c.ex?`<br><small>${esc(Q.c.ex)}</small>`:""}</div><div class=btns><button class=g aria-label="Apri la scheda della parola" onclick="sheetOpen('${Q.c.id}')">ⓘ Scheda</button><button class=pri onclick="Q=null;render()">Avanti</button></div>`:`<div class=btns><button class=g aria-label="Apri la scheda della parola" onclick="sheetOpen('${Q.c.id}')">ⓘ Scheda</button></div>`)}
 function ordPick(i){if(!Q||Q.done)return;Q.used[i]=1;Q.ans.push(i);render()}
 function ordUndo(k){if(!Q||Q.done)return;const i=Q.ans.splice(k,1)[0];Q.used[i]=0;render()}
 function ordCheck(){if(!Q||Q.done)return;Q.done=1;Q.ok=Q.ans.map(i=>Q.tok[i]).join("")===Q.a;
  exResult(Q.c,"production",Q.ok,Math.min(6e4,Date.now()-Q.ts));save();render()}
 /* Esercizio quiz -> versione aggiornata dal suo esito */
 const QSK={py:"pinyin",tone:"pinyin",tr:"recognition",sent:"production",order:"production"};
-function pick(i){if(!Q||Q.done)return;Q.done=1;const ok=Q.o[i]==Q.a;document.querySelectorAll(".opt").forEach((b,j)=>{if(Q.o[j]==Q.a)b.classList.add("ok");else if(j==i)b.classList.add("no")});
- exResult(Q.c,QSK[Q.t],ok,Math.min(6e4,Date.now()-Q.ts));save();
- $("#fb").innerHTML=`<p style="color:var(--${ok?"ok":"no"})"><b>${ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:32px">${esc(Q.c.zh)}</span> · ${esc(Q.c.py)} · ${esc(Q.c.it)}${Q.c.ex?`<br><small>${esc(Q.c.ex)}</small>`:""}</div><button class=pri style="width:100%" onclick="Q=null;render()">Avanti</button>`}
+function pick(i){if(!Q||Q.done)return;Q.done=1;Q.pick=i;exResult(Q.c,QSK[Q.t],Q.o[i]==Q.a,Math.min(6e4,Date.now()-Q.ts));save();render()}
 let CAT="speedy",TXT=null,RO=null,FR=null,LV=1,FM="ro";
 const textSents=()=>D.dict.filter(x=>x.cat==="Testi").flatMap(x=>x.zh.split(/(?<=[。！？!?])/).map(t=>t.trim()).filter(t=>/[\u3400-\u9fff]/.test(t)).map((t,i)=>({id:x.id+"_"+i,zh:t,py:"",it:"",lv:0,src:"percorso",dictId:x.id})));
 const sentsAt=()=>[...D.sents,...textSents()].filter(x=>+x.lv==LV&&selOk(x));
@@ -339,7 +342,7 @@ function rf2(f){if(!f)return toast("Nessun file selezionato");if(isX(f))return r
 /* VOCABOLARIO */
 function lib(){return `<div class=row><button class=g onclick="go('home')">←</button><h2>Vocabolario</h2><span><button onclick="go('dict')">Dizionario</button> <button onclick="go('sents')">Frasario</button> <button class=pri onclick="go('edit','new')">+ Parola</button></span></div>
  <div class=row style="justify-content:flex-start;gap:6px;margin-bottom:8px"><button class="${LD=="esterno"?"pri":""}" onclick="LD='esterno';render()">Liste e materiale esterno</button><button class="${LD=="percorso"?"pri":""}" onclick="LD='percorso';render()">Materiale del mio percorso</button></div><input id=q placeholder="Cerca un carattere, un pinyin, una traduzione o una parola di una frase" oninput=list()>
- <div class=row><select id=fc onchange=list()>${catOpts("")}</select><select id=fs onchange="STF=this.value;list()"><option value="">Ogni livello</option><option value=new>Nuove</option><option value=learn>In apprendimento</option><option value=cons>Consolidate</option><option value=rec>Da recuperare</option><option value=hard>Difficili</option></select></div>
+ <div class=row><select id=fc onchange=list()>${catOpts("")}</select><select id=fs onchange="STF=this.value;list()"><option value="">Ogni livello</option><option value=new>Nuove</option><option value=learn>In apprendimento</option><option value=cons>Consolidate</option><option value=rec>Da recuperare</option><option value=hard>Difficili</option><option value=arch>Archiviate</option></select></div>
  <div class=row style="justify-content:flex-start;gap:6px;margin:8px 0">${tabB('stato','Stato')}${tabB('voc','Vocabolario')}${tabB('cat','Categorie')}${tabB('pref','Preferiti')}</div><div id=lst></div><div class=box><b>Importa, esporta, backup</b><br><br>
  <button onclick=expCsv()>Esporta CSV</button> <button onclick=expJson()>Backup JSON</button> <button onclick="clip($('#io').value)">Copia</button>
  <p><small>Per importare: scegli un file o incolla il testo (CSV con i campi caratteri, pinyin, traduzione, categorie, tag, frase, pinyin frase, traduzione frase; categorie e tag separati da |). Per Excel, salva prima come CSV. Un backup JSON incollato qui ripristina tutti i dati.</small></p>
@@ -350,20 +353,22 @@ const TC={stato:"#3b6ea8",voc:"#2a8c8c",cat:"#7a4fa3",pref:"#c99a1a"};
 const tabB=(k,l)=>`<button style="${LT==k?`background:${TC[k]};border-color:${TC[k]};color:#fff`:`border-color:${TC[k]};color:${TC[k]}`}" onclick="LT='${k}';render()">${l}</button>`;
 function list(){const q=(($("#q")||{}).value||"").toLowerCase().trim(),fc=($("#fc")||{}).value||"";if($("#fs"))$("#fs").value=STF;
  const txt=c=>(c.zh+" "+c.py+" "+c.it+" "+(c.ex||"")+" "+(c.tags||[]).join(" ")+" "+c.cats.join(" ")).toLowerCase();
- const fsOk=c=>!STF||(STF=="hard"?(c.lapses||0)+(c.eerr||0)>=2||c.D>=7:stOf(c)==STF);
+ const fsOk=c=>(STF=="arch")==!!c.arch&&(!STF||STF=="arch"||(STF=="hard"?(c.lapses||0)+(c.eerr||0)>=2||c.D>=7:stOf(c)==STF));
  const row=c=>`<div class=item data-id="${c.id}" style="touch-action:pan-y"><span class=zh>${c.fav?"★ ":""}${esc(c.zh)}</span>${SND(c.zh)}<span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class=badge>${LB[stOf(c)]}</span><button class=g onclick="event.stopPropagation();go('edit','${c.id}')">✎</button></div>`;
  let h="";
  if(LT=="stato"){h=Object.keys(LB).map(k=>`<div class=item onclick="STF='${k}';LT='voc';render()"><span>${LB[k]}</span><span class=badge>${D.cards.filter(c=>stOf(c)==k).length} parole</span></div>`).join("")+
   `<div class=item onclick="STF='hard';LT='voc';render()"><span>Parole difficili</span><span class=badge>${D.cards.filter(c=>(c.lapses||0)+(c.eerr||0)>=2||c.D>=7).length} parole</span></div><p><small>Tocca uno stato per vedere le parole corrispondenti.</small></p>`}
  else if(LT=="cat"){h=`<p class=mu>Le categorie le organizzeremo in una prossima fase.</p>`}
  else{const R=D.cards.filter(c=>(c.src||"esterno")==LD&&(LT!="pref"||c.fav)&&(!q||txt(c).includes(q))&&(!fc||inCat(c,fc))&&fsOk(c));
-  h=`<small>${R.length} parole${LT=="pref"?" preferite":" trovate"}${R.length>200?" (prime 200)":""} · swipe a destra o ✎ per modificare</small>`+R.slice(0,200).map(row).join("")}
+  h=`<small>${R.length} parole${LT=="pref"?" preferite":" trovate"}${R.length>200?" (prime 200)":""} · tocca per la scheda · swipe a destra per i preferiti · ✎ per modificare</small>`+R.slice(0,200).map(row).join("")}
  $("#lst").innerHTML=h;swipeRows()}
 function swipeRows(){document.querySelectorAll(".item[data-id]").forEach(e=>{let x0=null,dx=0;const id=e.dataset.id;
  e.onpointerdown=v=>{x0=v.clientX;dx=0};
  e.onpointermove=v=>{if(x0==null)return;dx=v.clientX-x0;if(dx>0)e.style.transform=`translateX(${Math.min(dx,100)}px)`};
- e.onpointerup=()=>{if(x0==null)return;x0=null;e.style.transform="";if(dx>80)togFav(id);else if(Math.abs(dx)<8)go('edit',id)};
+ e.onpointerup=()=>{if(x0==null)return;x0=null;e.style.transform="";if(dx>80)togFav(id);else if(Math.abs(dx)<8)sheetOpen(id)};
  e.onpointercancel=()=>{x0=null;e.style.transform=""}})}
+/* Archiviare non cancella nulla: la parola esce da coda ed esercizi e si ripristina con tutta la storia */
+function togArch(id){const c=D.cards.find(x=>x.id==id);if(!c)return;c.arch=!c.arch;if(!c.arch)delete c.arch;save();toast(c.arch?"Archiviata":"Ripristinata");render();sheetRender()}
 function togFav(id){const c=D.cards.find(x=>x.id==id);if(!c)return;c.fav=!c.fav;save();toast(c.fav?"Aggiunta ai preferiti":"Tolta dai preferiti");render()}
 const FD=[["zh","Caratteri"],["py","Pinyin"],["it","Traduzione"],["cats","Categorie"],["tags","Tag"],["ex","Frase"],["exPy","Pinyin frase"],["exIt","Traduzione frase"]];
 function readXls(f,cb){if(typeof XLSX==="undefined")return toast("Lettura Excel non disponibile: salva il file come CSV");const r=new FileReader();r.onload=()=>{try{const wb=XLSX.read(new Uint8Array(r.result),{type:"array"});cb(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]))}catch(e){toast("File Excel non leggibile")}};r.readAsArrayBuffer(f)}
@@ -391,22 +396,91 @@ function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10
 const bkKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith("hanzisrs.backup-")).sort();
 function bkBox(){const L=bkKeys();return `<div class=box><b>Backup</b><p><small>Prima di ogni aggiornamento del formato dati l'app salva una copia completa sul dispositivo.</small></p><button onclick="expJson()">Scarica backup completo adesso</button>${L.map(k=>`<div class=row><small>${esc(k)}</small><button class=g onclick="dlFile('${esc(k)}.json',localStorage.getItem('${esc(k)}'))">Scarica</button></div>`).join("")}</div>`}
 /* SCHEDA PAROLA */
-function edit(){const n=eid=="new",c=n?{cats:[],tags:[]}:D.cards.find(x=>x.id==eid);imgT=c.img||null;const f=(k,l,v)=>`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`;
- return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+f("zh","Caratteri semplificati (简体字)",c.zh)+f("py","Pinyin con toni, sillabe separate da spazi (es. nǐ hǎo)",c.py)+f("it","Traduzione italiana",c.it)
- +f("cats","Categorie, separate da virgola; usa / per le sottocategorie (es. Cibo/Frutta, HSK 1)",c.cats.join(", "))+f("tags","Tag, separati da virgola",c.tags.join(", "))
- +`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${c.img?`<img src="${c.img}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`
- +f("ex","Frase di esempio",c.ex)+f("exPy","Pinyin della frase",c.exPy)+f("exIt","Traduzione della frase",c.exIt)+`<div class=btns><button class=pri onclick=sv()>Salva</button>${n?"":`<button class=no onclick=del()>Elimina</button>`}</div>`}
+/* EDITOR UNICO DELLA PAROLA: serve la pagina di modifica del Vocabolario e la scheda (bottom sheet).
+   Una carta nata dal dizionario si modifica nella sua voce di dizionario (syncDictCards la ricopia nella carta). */
+const EDF={card:[["zh","Caratteri semplificati (简体字)"],["py","Pinyin con toni, sillabe separate da spazi (es. nǐ hǎo)"],["it","Traduzione italiana"],["cats","Categorie, separate da virgola; usa / per le sottocategorie (es. Cibo/Frutta, HSK 1)"],["tags","Tag, separati da virgola"],["ex","Frase di esempio"],["exPy","Pinyin della frase"],["exIt","Traduzione della frase"]],
+ dict:[["zh","Caratteri"],["py","Pinyin con toni (es. nǐ hǎo)"],["it","Traduzione italiana"],["tags","Tag, separati da virgola"],["ex","Frase di esempio"],["tit","Titolo o fonte"]]};
+/* id di carta o di voce del dizionario -> {c: carta, x: voce} */
+function wordOf(id){let c=D.cards.find(y=>y.id==id)||null,x=null;
+ if(c&&c.dictId)x=D.dict.find(y=>y.id==c.dictId)||null;
+ if(!c){x=D.dict.find(y=>y.id==id)||null;if(x)c=D.cards.find(y=>y.dictId==x.id)||null}
+ return{c,x}}
+function editorHtml(id){const{c,x}=id=="new"?{}:wordOf(id),o=x||c||{cats:[],tags:[]},F=x?EDF.dict:EDF.card,big=x&&x.cat!="Vocaboli";imgT=c?c.img||null:null;
+ return F.map(([k,l])=>{const v=Array.isArray(o[k])?o[k].join(", "):o[k]||"";
+  return k=="zh"&&big?`<label>${l}<textarea id=f_zh rows=4>${esc(v)}</textarea></label>`:`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`}).join("")
+ +(x&&!c?"":`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${imgT?`<img src="${imgT}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`)}
 function pimg(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgT=c.toDataURL("image/jpeg",.75);$("#ip").innerHTML=`<img src="${imgT}">`};im.src=r.result};r.readAsDataURL(f)}
-function sv(){const g=k=>$("#f_"+k).value.trim(),sp=s=>s.split(",").map(x=>x.trim()).filter(Boolean),zh=g("zh"),py=g("py"),it=g("it");
- if(!zh)return toast("Scrivi almeno i caratteri");
- if(eid=="new"&&(!py||!it)){if(draftAdd(zh,{py,it}))go("drafts");return}
- if(!py||!it)return toast("Pinyin e traduzione sono obbligatori per una carta");
- if(D.cards.some(x=>x.zh==zh&&x.id!=eid)&&!okConfirm("Questa parola esiste già. Aggiungerla comunque?"))return;
- const o={zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")};
- if(eid=="new")D.cards.push(Object.assign({id:uid(),src:"percorso",added:Date.now(),reps:0,lapses:0},o));else Object.assign(D.cards.find(x=>x.id==eid),o);save();go("lib")}
-function del(){if(okConfirm("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.")){delCard(eid);save();go("lib")}}
+/* Salva i campi dell'editor. Restituisce l'id della parola salvata, oppure null. */
+function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||"").trim():""},sp=s=>s.split(",").map(x=>x.trim()).filter(Boolean),zh=g("zh"),py=g("py"),it=g("it");
+ if(!zh)return toast("Scrivi almeno i caratteri"),null;
+ if(id=="new"){if(!py||!it){const x=draftAdd(zh,{py,it,tags:sp(g("tags")),ex:g("ex")});return x?x.id:null}
+  if(D.cards.some(y=>y.zh==zh))return toast("«"+zh+"» è già nel Vocabolario"),null;
+  const c={id:uid(),src:"percorso",added:Date.now(),zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")};D.cards.push(c);save();return c.id}
+ const{c,x}=wordOf(id);if(!c&&!x)return null;const old=Object.assign({},x||c);
+ if(x){Object.assign(x,{zh,py,it,tags:sp(g("tags")),ex:g("ex"),tit:g("tit")});x.cat=catOf(zh);if(c)c.img=imgT}
+ else{if(!py||!it)return toast("Pinyin e traduzione sono obbligatori per una carta"),null;
+  Object.assign(c,{zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")})}
+ save();exRefresh(old,x||c);return id}
+/* Pagina di modifica del Vocabolario */
+function edit(){const n=eid=="new";
+ return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+editorHtml(eid)
+ +`<div class=btns><button class=pri onclick="edSave()">Salva</button>${n?"":`<button class=no onclick=del()>Elimina</button>`}</div>`}
+function edSave(){const id=editorSave(eid);if(!id)return;go(drafts().some(x=>x.id==id)?"drafts":"lib")}
+function del(){if(okConfirm("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.")){delWord(eid);save();go("lib")}}
+/* Elimina una parola (carta o voce del dizionario) */
+function delWord(id){const{c,x}=wordOf(id);if(c)delCard(c.id);else if(x)D.dict=D.dict.filter(y=>y.id!=x.id)}
 /* Elimina la parola, tutte le schede delle sue versioni e l'eventuale voce di dizionario da cui nasce */
 function delCard(id){const c=D.cards.find(x=>x.id==id);if(!c)return;if(c.dictId)D.dict=D.dict.filter(x=>x.id!=c.dictId);D.cards=D.cards.filter(x=>x.id!=id);Object.keys(D.srs).forEach(k=>{if(k.split(":")[0]==id)delete D.srs[k]})}
+/* SCHEDA PAROLA (bottom sheet): si apre sopra qualsiasi schermata, senza perderne lo stato */
+let SHEET=null,SHPREV=null;
+const GL={1:"Again",2:"Hard",3:"Good",4:"Easy"},fdt=t=>new Date(t).toLocaleDateString("it",{day:"numeric",month:"short"});
+function sheetOpen(id,mode){if(SHEET)return sheetShow(id,mode);const{c,x}=wordOf(id);if(!c&&!x)return;
+ SHPREV=document.activeElement;SHEET={id:c?c.id:x.id,mode:mode||"view",t0:Date.now()};
+ const o=document.createElement("div");o.id="sheet";o.className="shbg";o.onclick=e=>{if(e.target===o)sheetClose()};
+ o.innerHTML=`<div class=sh role=dialog aria-modal=true aria-labelledby=shtit><div class=shh aria-hidden=true></div><div id=shb></div></div>`;
+ document.body.appendChild(o);sheetDrag(o.querySelector(".sh"));sheetRender()}
+function sheetShow(id,mode){const{c,x}=wordOf(id);if(!c&&!x)return;SHEET.id=c?c.id:x.id;SHEET.mode=mode||"view";sheetRender()}
+/* Chiusura: il tempo passato nella scheda non conta nei tempi di risposta */
+function sheetClose(){if(!SHEET)return;const d=Date.now()-SHEET.t0;shown+=d;[Q,TXT,RO,FR].forEach(o=>{if(o&&o.ts)o.ts+=d});
+ SHEET=null;const o=$("#sheet");if(o)o.remove();if(SHPREV&&SHPREV.focus)SHPREV.focus()}
+function sheetDrag(e){let y0=null,dy=0;const h=e.querySelector(".shh");
+ h.onpointerdown=v=>{y0=v.clientY;dy=0;h.setPointerCapture(v.pointerId)};
+ h.onpointermove=v=>{if(y0==null)return;dy=Math.max(0,v.clientY-y0);e.style.transform=`translateY(${dy}px)`};
+ h.onpointerup=h.onpointercancel=()=>{if(y0==null)return;y0=null;e.style.transform="";if(dy>80)sheetClose()}}
+function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(SHEET.id),o=c||x,id=SHEET.id;
+ const top=`<div class=row><h2 id=shtit class=zh style="margin:0;font-size:40px">${esc(o.zh)}</h2><span>${SND(o.zh)}<button class=g aria-label="Chiudi" onclick="sheetClose()">✕</button></span></div>`;
+ if(SHEET.mode=="edit"){b.innerHTML=top+editorHtml(id)+`<div class=btns><button class=pri onclick="sheetSave()">Salva</button><button class=g onclick="SHEET.mode='view';sheetRender()">Annulla</button></div>`;
+  const f=$("#f_py")||$("#f_zh");if(f)f.focus();return}
+ const L=D.log.filter(l=>c&&l.id==c.id).slice(-6).reverse();
+ const sts=c?activeSkills().concat(SK.filter(s=>!activeSkills().includes(s)&&D.srs[skKey(c.id,s)])).map(sk=>{const s=D.srs[skKey(c.id,sk)],r=s&&s.reps>0;
+  return `<div class=row><span class=sktag>${SKN[sk]}</span><small>${r?(s.lg==1?"da recuperare":s.S>=21?"consolidata":"in apprendimento")+" · prossimo "+fdt(s.due)+" · "+s.reps+" ripassi, "+(s.lapses||0)+" errori":"non ancora studiata"}</small></div>`}).join(""):"";
+ b.innerHTML=top+`<div class=py>${pyHtml(o.py)||"<span class=mu>pinyin mancante</span>"}</div><div class=it>${esc(o.it)||"<span class=mu>traduzione mancante</span>"}</div>
+  ${o.ex?`<p><span class=zh style="font-size:20px">${esc(o.ex)}</span>${SND(o.ex)}${o.exPy?`<br><small>${esc(o.exPy)}</small>`:""}${o.exIt?`<br><small>${esc(o.exIt)}</small>`:""}</p>`:""}
+  ${c&&c.cats.length?`<p><small>${c.cats.map(esc).join(" · ")}</small></p>`:""}${c&&c.img?`<img src="${c.img}" alt="">`:""}
+  <div class=btns><button class=pri onclick="SHEET.mode='edit';sheetRender()">✎ Modifica</button>${c?`<button onclick="togFav('${c.id}');sheetRender()">${c.fav?"★ Preferita":"☆ Preferita"}</button><button onclick="togArch('${c.id}')">${c.arch?"↩ Ripristina":"Archivia"}</button>`:""}</div>${c&&c.arch?`<p class=mu><small>Archiviata: non compare nel ripasso né negli esercizi. Tutta la storia è conservata.</small></p>`:""}
+  ${c?`<div class=box><b>Ripasso per versione</b>${sts}</div>`:`<p class=mu><small>Bozza: diventa una carta quando ha pinyin e traduzione.</small></p>`}
+  ${L.length?`<div class=box><b>Ultime risposte</b>${L.map(l=>`<div class=row><small>${fdt(l.t)} · ${l.k=="s"?SKN[l.sk||"recognition"]:"esercizio"}</small><small style="color:var(--${l.ok?"ok":"no"})">${l.k=="s"?GL[l.g]||"":l.ok?"✓ giusta":"✗ sbagliata"}</small></div>`).join("")}</div>`:""}
+  <button class="g no" onclick="sheetDel()">Elimina parola</button>`;
+ const cl=b.querySelector("button[aria-label=Chiudi]");if(cl)cl.focus()}
+function sheetSave(){const id=editorSave(SHEET.id);if(!id)return;SHEET.mode="view";sheetShow(id);render()}
+async function sheetDel(){if(!await askDlg("<b>Eliminare questa parola e tutto il suo ripasso?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]))return;
+ delWord(SHEET.id);save();sheetClose();render()}
+/* Dopo una modifica, gli esercizi in corso mostrano i nuovi valori senza ricominciare */
+function exRefresh(old,nw){if(!Q||!Q.c||(Q.c.id!=nw.id&&Q.c.dictId!=nw.id))return;
+ ["zh","py","it","ex","exIt"].forEach(k=>{const a=old[k]||"",b=nw[k]||"";if(!a||a==b)return;
+  if(Q.a===a)Q.a=b;if(Q.o)Q.o=Q.o.map(v=>v===a?b:v);if(Q.p)Q.p=Q.p.split(esc(a)).join(esc(b))})}
+/* Scorciatoie: pressione prolungata o doppio tocco su un elemento con data-word */
+let LP=null;
+document.addEventListener("pointerdown",e=>{const w=e.target.closest&&e.target.closest("[data-word]");LP=null;if(!w||SHEET)return;
+ const id=w.dataset.word;LP={x:e.clientX,y:e.clientY,h:setTimeout(()=>{LP.fired=true;sheetOpen(id)},550)}},true);
+document.addEventListener("pointermove",e=>{if(LP&&!LP.fired&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10){clearTimeout(LP.h);LP=null}},true);
+document.addEventListener("pointerup",()=>{if(LP&&!LP.fired){clearTimeout(LP.h);LP=null}},true);
+document.addEventListener("click",e=>{if(LP&&LP.fired){e.stopPropagation();e.preventDefault();LP=null}},true);
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-word]"))e.preventDefault()});
+document.addEventListener("dblclick",e=>{const w=e.target.closest&&e.target.closest("[data-word]");if(w&&w.id!="card"&&!SHEET)sheetOpen(w.dataset.word)});
+document.addEventListener("keydown",e=>{if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();sheetClose();return}
+ if(e.key=="Tab"){const f=[...document.querySelectorAll("#sheet button,#sheet input,#sheet textarea")];if(!f.length)return;const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}});
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
@@ -546,7 +620,7 @@ function progColor(x){const c=D.cards.find(y=>y.dictId==x.id);if(!c||!c.reps)ret
 function dictTile(x){const on=!!DSEL[x.id],isT=x.cat==="Testi";
  const body=isT?`<div style="font-size:15px;font-weight:600;overflow:hidden;max-height:3em">${esc(x.tit||x.zh.slice(0,24)+"…")}</div><small class=mu>Testo · tocca per leggere</small>`
   :`<div class=zh style="font-size:${x.zh.length>6?"22":"30"}px;line-height:1.25;word-break:break-all;max-height:6em;overflow:hidden">${esc(x.zh)}</div><div style="font-size:13px">${esc(x.py||"")}</div><div style="font-size:13px;color:var(--mu);overflow:hidden;max-height:2.6em">${esc(x.it||"")}</div>${x.tit?`<small class=mu>${esc(x.tit)}</small>`:""}${(x.tags||[]).length?`<small class=mu>${x.tags.map(t=>"#"+esc(t)).join(" ")}</small>`:""}`;
- return `<div class=box onclick="${isT?`dictReader('${x.id}')`:`dictEditor('${x.id}')`}" style="margin:0;width:150px;height:140px;overflow:hidden;padding:8px;cursor:pointer;${DPROG?progColor(x):""}${on?"border-color:var(--ac);":""}"><div class=row><input type=checkbox ${on?"checked":""} onclick="event.stopPropagation();dictSel('${x.id}')" style="width:auto;margin:0"><button class=g style="padding:2px 6px" onclick="event.stopPropagation();dictFav('${x.id}')">${x.fav?"★":"☆"}</button></div>${body}<div class=row style="margin-top:2px"><small class=mu>${x.cat}</small>${isT?"":SND(x.zh)}</div></div>`}
+ return `<div class=box onclick="${isT?`dictReader('${x.id}')`:`sheetOpen('${x.id}')`}" style="margin:0;width:150px;height:140px;overflow:hidden;padding:8px;cursor:pointer;${DPROG?progColor(x):""}${on?"border-color:var(--ac);":""}"><div class=row><input type=checkbox ${on?"checked":""} onclick="event.stopPropagation();dictSel('${x.id}')" style="width:auto;margin:0"><button class=g style="padding:2px 6px" onclick="event.stopPropagation();dictFav('${x.id}')">${x.fav?"★":"☆"}</button></div>${body}<div class=row style="margin-top:2px"><small class=mu>${x.cat}</small>${isT?"":SND(x.zh)}</div></div>`}
 /* Pagine orizzontali: ogni colonna contiene quanto sta in un'altezza di schermo */
 function dictPages(L){const rows=Math.max(2,Math.floor((innerHeight-360)/150));const cols=[];for(let i=0;i<L.length;i+=rows)cols.push(L.slice(i,i+rows));
  return `<div id=dpager onscroll="dpSync()" style="overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch"><div style="display:flex;gap:10px;padding-bottom:6px">${cols.map(c=>`<div style="display:flex;flex-direction:column;gap:6px">${c.map(dictTile).join("")}</div>`).join("")||"<p class=mu>Nessuna voce con questi filtri.</p>"}</div></div>
@@ -564,7 +638,7 @@ function dictFilterOpen(){const o=document.createElement("div");o.id="dfilt";o.s
  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
 /* Testi: si legge il contenuto solo toccando la casella */
 function dictReader(id){const x=D.dict.find(y=>y.id==id);if(!x)return;const o=document.createElement("div");o.id="dread";o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
- o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,640px);max-height:86vh;overflow:auto"><b>${esc(x.tit||"Testo")}</b><div class=zh style="font-size:20px;line-height:1.7;white-space:pre-wrap;margin:12px 0;user-select:text">${esc(x.zh)}</div><div class=btns><button onclick="$('#dread').remove();dictEditor('${x.id}')">Modifica</button><button class=g onclick="$('#dread').remove()">Chiudi</button></div></div>`;
+ o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,640px);max-height:86vh;overflow:auto"><b>${esc(x.tit||"Testo")}</b><div class=zh style="font-size:20px;line-height:1.7;white-space:pre-wrap;margin:12px 0;user-select:text">${esc(x.zh)}</div><div class=btns><button onclick="$('#dread').remove();sheetOpen('${x.id}','edit')">Modifica</button><button class=g onclick="$('#dread').remove()">Chiudi</button></div></div>`;
  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
 function dictSel(id){DSEL[id]=!DSEL[id];render()}
 function dictSelAll(){dictList().forEach(x=>DSEL[x.id]=true);render()}
@@ -580,15 +654,6 @@ async function dictDelSel(){const ids=Object.keys(DSEL).filter(k=>DSEL[k]);if(!i
  const all=ids.length===D.dict.length;
  const ok=all?await askDanger(ids.length):await askDlg(`<b>Eliminare ${ids.length} voci selezionate?</b>`,[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]);
  if(!ok)return;D.dict=D.dict.filter(x=>!ids.includes(x.id));DSEL={};save();render()}
-function dictEditor(id){const x=D.dict.find(y=>y.id==id);if(!x)return;const o=document.createElement("div");
- o.style.cssText="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
- o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:18px;width:min(94vw,520px);max-height:86vh;overflow:auto"><b>Modifica voce</b>
- <label>Caratteri<textarea id=ez rows=2>${esc(x.zh)}</textarea></label><label>Pinyin<input id=ep value="${esc(x.py||"")}"></label><label>Titolo<input id=et value="${esc(x.tit||"")}"></label><label>Traduzione<textarea id=ei rows=3>${esc(x.it||"")}</textarea></label>
- <div class=btns><button class=pri id=eok>Salva</button><button class=no id=edel>Elimina</button><button class=g id=ecl>Chiudi</button></div></div>`;
- document.body.appendChild(o);
- o.querySelector("#ecl").onclick=()=>o.remove();
- o.querySelector("#eok").onclick=()=>{x.zh=o.querySelector("#ez").value.trim();x.py=o.querySelector("#ep").value.trim();x.tit=o.querySelector("#et").value.trim();x.it=o.querySelector("#ei").value.trim();x.cat=catOf(x.zh);save();o.remove();render()};
- o.querySelector("#edel").onclick=async()=>{if(await askDlg("<b>Eliminare questa voce?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}])){D.dict=D.dict.filter(y=>y.id!=id);save();o.remove();render()}}}
 function dictView(){const L=dictList();const sel=Object.keys(DSEL).filter(k=>DSEL[k]).length;
  return `<div class=row><button class=g onclick="go('home')">←</button><h2>Dizionario personale</h2><span></span></div>
  <div class=box><b>Aggiungi</b>
@@ -667,7 +732,7 @@ function draftView(){const L=drafts(),fd=n=>new Date(n).toLocaleDateString("it",
  ${L.some(x=>x.sent)?`<button class=g onclick="draftUnsent()">Segna tutte come non inviate</button>`:""}
  <div class=box>${L.length?L.map(x=>`<div class=item style="cursor:default"><input type=checkbox aria-label="Seleziona" ${DRSEL[x.id]?"checked":""} onchange="DRSEL['${x.id}']=this.checked" style="width:auto;margin:0"><span class=zh style="min-width:0">${esc(x.zh)}</span><span style="flex:1"><small>${esc(x.py||"pinyin mancante")}<br>${esc(x.it||"traduzione mancante")}</small></span>
   ${x.sent?`<span class=badge>inviata ${fd(x.sent)} <button class=g style="padding:2px 6px" aria-label="Annulla segno di invio" onclick="draftUnsent('${x.id}')">✕</button></span>`:""}
-  <button class=g aria-label="Modifica" onclick="dictEditor('${x.id}')">✎</button><button class=g aria-label="Elimina" onclick="draftDel('${x.id}')">🗑</button></div>`).join(""):"<p class=mu>Nessuna bozza. Le parole nuove senza pinyin o traduzione compaiono qui.</p>"}</div>
+  <button class=g aria-label="Modifica" onclick="sheetOpen('${x.id}','edit')">✎</button><button class=g aria-label="Elimina" onclick="draftDel('${x.id}')">🗑</button></div>`).join(""):"<p class=mu>Nessuna bozza. Le parole nuove senza pinyin o traduzione compaiono qui.</p>"}</div>
  <div class=box><b>Incolla la risposta dell'AI</b><textarea id=drai rows=5 placeholder="学生;xuésheng;HSK1;studente. 我是学生。">${P?esc(P.raw):""}</textarea><button onclick="draftRead()">Leggi la risposta</button></div>${pv}`}
 /* Prompt per impaginare i testi */
 const PROMPT_IMP=`Sei un assistente per un'app di studio del cinese. Riscrivi il testo che ti incollo nel formato seguente.
