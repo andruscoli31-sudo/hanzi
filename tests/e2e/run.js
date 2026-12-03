@@ -166,11 +166,30 @@ async function blockH(b) {
   await p.close();
 }
 
+async function blockI(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.evaluate(() => { go("home"); flip = 1; render() });
+  const id = await p.evaluate(() => cur.id);
+  await p.click("#isl");
+  ok((await p.locator("#note textarea").count()) == 1, "I: il pulsante flottante apre la nota senza lasciare la carta");
+  await p.fill("#nt", "ricordare il tono");
+  await shot(p, "i-nota-rapida");
+  await p.click("text=Salva nota");
+  ok((await p.evaluate(() => [cur.id, flip, D.log.length, D.notes[0].ref && D.notes[0].ref.id].join())) == [id, 1, 0, id].join(), "I: stessa carta, stessa faccia, nessuna valutazione, nota collegata");
+  ok((await p.locator("#card .ntag").count()) == 1, "I: indicatore di nota sulla carta");
+  await p.click("nav >> text=Note");
+  ok((await p.locator("#nlist .box").count()) == 1, "I: la nota compare nella vista Note");
+  await p.selectOption("select[aria-label=Tipo]", "libere");
+  ok((await p.locator("#nlist .box").count()) == 0, "I: filtro Libere");
+  await shot(p, "i-note");
+  await p.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

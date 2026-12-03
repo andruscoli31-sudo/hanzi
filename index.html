@@ -26,6 +26,7 @@ nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav butto
 
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.sktag{border:1px solid var(--bd);border-radius:20px;padding:2px 10px;font-weight:600}
 .segs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:flex-end}.seg{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:12px;padding:6px 8px;background:var(--card);min-width:44px}.seg .zh{font-size:24px}.seg.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.segp{font-size:22px;padding:6px 0}.segst{font-size:10px}.st-known{border-color:var(--ok)}.st-learn{border-color:var(--t2)}.st-unk,.st-draft{border-style:dashed}
+.ntag{margin-left:6px;color:var(--ac);font-weight:600}
 .nb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;line-height:18px}.nb:empty{display:none}
 .shbg{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.sh{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:6px 16px 20px;box-shadow:0 -6px 30px rgba(0,0,0,.25)}.shh{width:48px;height:21px;margin:0 auto 6px;touch-action:none;cursor:grab;background:linear-gradient(var(--bd),var(--bd)) center/48px 5px no-repeat}
 [data-word]{-webkit-touch-callout:none}
@@ -33,9 +34,9 @@ nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}nav butto
 #isl{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:20;border:0;border-radius:24px;padding:10px 16px;background:var(--fg);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);font-weight:500}
 .ghost{position:fixed;z-index:90;pointer-events:none;width:56px;height:56px;border-radius:14px;background:var(--card);border:2px solid var(--ac);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:'PingFang SC','Noto Sans SC',sans-serif}
 </style></head><body><div id="app"><main></main>
-<nav><button data-v="ex" onclick="go('ex')">Allenamento</button><button data-v="home" onclick="go('home')">Home</button><button data-v="drafts" onclick="go('drafts')">Bozze <span id=drn class=nb></span></button><button data-v="stats" onclick="go('stats')">Statistiche</button></nav></div>
-<div id=dp style="position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div><div id=ap style="position:fixed;inset:0;z-index:50;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div>
-<button id=isl onclick="apOpen(true)">✎ Nota</button>
+<nav><button data-v="ex" onclick="go('ex')">Allenamento</button><button data-v="home" onclick="go('home')">Home</button><button data-v="drafts" onclick="go('drafts')">Bozze <span id=drn class=nb></span></button><button data-v="notes" onclick="go('notes')">Note</button><button data-v="stats" onclick="go('stats')">Statistiche</button></nav></div>
+<div id=dp style="position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div>
+<button id=isl onclick="noteQuick()" aria-label="Nuova nota">✎ Nota</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="vendor/pinyin-pro.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -66,12 +67,13 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
 function srsOf(c){const o={};SRS_KEYS.forEach(k=>o[k]=c[k]);return o}
-const SCHEMA=7;
+const SCHEMA=8;
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
    v5: versioni multiple; le schede "id:production" già create dalla vecchia promozione restano lo stato della versione Produzione. 
    v6: Bozze (vedi sotto).
-   v7: scomposizione in parole: campi facoltativi seg su frasi e voci, D.set.ro (difficoltà di Riordina); nessun dato esistente cambia. */
+   v7: scomposizione in parole: campi facoltativi seg su frasi e voci, D.set.ro (difficoltà di Riordina); nessun dato esistente cambia.
+   v8: note collegabili (campo facoltativo ref={tipo,id}); le note esistenti restano libere, con la sezione di provenienza. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -144,7 +146,7 @@ function spaceOut(list,gap,hist){const out=[],rest=list.slice(),g=Math.max(0,gap
  return out}
 function go(v,id){V=v;eid=id||null;render()}
 function render(){const r=document.documentElement;D.set.theme=="auto"?r.removeAttribute("data-theme"):r.dataset.theme=D.set.theme;
- $("main").innerHTML=VIEW[V]();$("main").style.overflow=V=="home"?"hidden":"auto";(AFTER[V]||(()=>{}))();roAttach();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==(["ex","stats","drafts"].includes(V)?V:"home")));const n=drafts().length,bd=$("#drn");if(bd){bd.textContent=n||"";bd.setAttribute("aria-label",n+" bozze")}}
+ $("main").innerHTML=VIEW[V]();$("main").style.overflow=V=="home"?"hidden":"auto";(AFTER[V]||(()=>{}))();roAttach();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==(["ex","stats","drafts","notes"].includes(V)?V:"home")));const n=drafts().length,bd=$("#drn");if(bd){bd.textContent=n||"";bd.setAttribute("aria-label",n+" bozze")}}
 const catOpts=(s)=>`<option value="">Tutte le categorie</option>`+cats().map(c=>`<option ${c==s?"selected":""}>${esc(c)}</option>`).join("");
 /* HOME */
 function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,it=q[0],c=cur=it?it.c:null;CURSK=it?it.sk:"recognition";
@@ -153,7 +155,7 @@ function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length
  <button class=g onclick="selOpen()">Contenuti: ${selLabel()}</button>`;
  if(!D.cards.length)return h+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(!c)return h+`<div class=box>${nextTxt()}</div>`;
- return h+`<div id=card class=card data-sk="${CURSK}" data-word="${c.id}">${cardFace(c,CURSK,flip)}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><div class=btns><button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">🔍 Approfondimento</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca per girare. Trascina in diagonale: sinistra-basso = non la so per niente · sinistra-alto = la so poco · destra-basso = abbastanza bene · destra-alto = facile. Tastiera: ← → spazio Z.</small></p>`}
+ return h+`<div id=card class=card data-sk="${CURSK}" data-word="${c.id}">${cardFace(c,CURSK,flip)}</div><div class=btns><button class=no onclick=ans(1)>✗ Non la so</button><button class=g onclick="flip=1-flip;render()">Gira</button><button class=ok onclick=ans(3)>✓ La so</button></div><div class=btns><button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">🔍 Approfondimento</button></div><button class=g onclick=undo()>↶ Annulla ultima risposta</button><p><small>Tocca per girare. Trascina in diagonale: sinistra-basso = non la so per niente · sinistra-alto = la so poco · destra-basso = abbastanza bene · destra-alto = facile. Tastiera: ← → spazio Z.</small></p>`}
 let CURSK="recognition";
 /* Pinyin con i toni colorati: ogni sillaba in uno span .t1-.t5 */
 function pySplit(w){const n=w.replace(/[üǖǘǚǜÜ]/g,"v").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
@@ -161,7 +163,7 @@ function pySplit(w){const n=w.replace(/[üǖǘǚǜÜ]/g,"v").normalize("NFD").re
  while(i<n.length){let L=Math.min(6,n.length-i);while(L>0&&!PY_SET.has(n.substr(i,L)))L--;if(!L)return[w];out.push(w.substr(i,L));i+=L}return out}
 const pyHtml=py=>String(py||"").split(/(\s+)/).map(w=>/^\s*$/.test(w)?w:pySplit(w).map(s=>`<span class=t${syl(s)[1]}>${esc(s)}</span>`).join("")).join("");
 /* Fronte e retro di ogni versione */
-function cardFace(c,sk,back){const tag=`<small class=sktag>${SKN[sk]}</small>`,cs=`<small>${c.cats.map(esc).join(" · ")}</small>`;
+function cardFace(c,sk,back){const nn=notesOf({tipo:"parola",id:c.id}).length,tag=`<small class=sktag>${SKN[sk]}</small>`+(nn?`<small class=ntag aria-label="${nn} note">✎ ${nn}</small>`:""),cs=`<small>${c.cats.map(esc).join(" · ")}</small>`;
  if(!back){if(sk=="production")return tag+cs+`<div class=it style="font-size:30px">${esc(c.it)}</div><small>Pensa al carattere e al pinyin, poi gira</small>`;
   if(sk=="listening")return tag+`<button class=pri style="font-size:22px;padding:18px 26px" data-say="${esc(c.zh)}" onclick="event.stopPropagation();speak(this.dataset.say)" onpointerdown="event.stopPropagation()">▶ Ascolta</button><small>Cosa hai sentito? Poi gira</small>`;
   return tag+cs+`<div class=zh>${esc(c.zh)}</div>`+(sk=="pinyin"?`<small>Come si legge? Poi gira</small>`:SND(c.zh))}
@@ -198,7 +200,7 @@ function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CUR
   if(g){ans(g);return}
   if(Math.abs(dx)<8&&Math.abs(dy)<8){flip=1-flip;render();return}
   reset()}}
-document.addEventListener("keydown",e=>{if(SHEET||V!="home"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=="ArrowRight")ans(3);else if(e.key=="ArrowLeft")ans(1);else if(e.key==" "){e.preventDefault();flip=1-flip;render()}else if(e.key=="z")undo()});
+document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=="ArrowRight")ans(3);else if(e.key=="ArrowLeft")ans(1);else if(e.key==" "){e.preventDefault();flip=1-flip;render()}else if(e.key=="z")undo()});
 /* ESERCIZI */
 const TM={a:"āáǎà",e:"ēéěè",i:"īíǐì",o:"ōóǒò",u:"ūúǔù","ü":"ǖǘǚǜ"},RV={};for(const[b,s]of Object.entries(TM))[...s].forEach((c,i)=>RV[c]=[b,i+1]);
 function syl(s){let t=5,b="";for(const c of s){if(RV[c]){b+=RV[c][0];t=RV[c][1]}else b+=c}return[b,t]}
@@ -343,7 +345,8 @@ function segView(){const x=segItem(eid);if(!x)return `<div class=box>Frase non t
    return `<div class="seg st-${st}" ${id?`data-word="${id}"`:""}><span class=zh>${esc(w)}</span><small>${pyHtml(p)||"&nbsp;"}</small><small class=mu>${esc(u&&u.it||"")}</small>${st?`<small class=segst>${WST[st]}</small>`:""}${st=="unk"?`<button class=g onclick="segDraft(this.dataset.w)" data-w="${esc(w)}">+ Bozze</button>`:""}</div>`}).join("")}</div>`).join("");
  return head+`<p class=zh style="font-size:20px">${esc(x.zh)} ${SND(x.zh)}</p>${x.it?`<p><small>${esc(x.it)}</small></p>`:""}
  <p><small>${own?"Scomposizione corretta a mano.":"Scomposizione automatica."} Tieni premuta una parola nota per aprirne la scheda. Le parole sconosciute vanno nelle Bozze con un tocco.</small></p>${body}
- <div class=btns><button onclick="SEGED=segOf(segItem(eid));SEGSEL=-1;render()">Correggi la scomposizione</button>${own?`<button class=g onclick="segReset()">Torna all'automatica</button>`:""}</div>`}
+ <div class=btns><button class=g onclick="noteNew(segRef())">✎ Nota</button><button onclick="SEGED=segOf(segItem(eid));SEGSEL=-1;render()">Correggi la scomposizione</button>${own?`<button class=g onclick="segReset()">Torna all'automatica</button>`:""}</div>`}
+const segRef=()=>{const[k,id]=eid.split(/:(.*)/),x=segItem(eid);return k=="s"?{tipo:"frase",id}:{tipo:x&&x.cat=="Testi"?"testo":"voce",id}};
 function segJoin(){if(!SEGED||SEGSEL<0||SEGSEL>=SEGED.length-1)return;SEGED.splice(SEGSEL,2,SEGED[SEGSEL]+SEGED[SEGSEL+1]);render()}
 function segSplit(k){if(!SEGED||SEGSEL<0)return;const w=SEGED[SEGSEL];SEGED.splice(SEGSEL,1,w.slice(0,k),w.slice(k));render()}
 function segSave(){const x=segItem(eid);if(!x||!SEGED||SEGED.join("")!==x.zh)return toast("Scomposizione non valida");x.seg=SEGED.slice();SEGED=null;SEGSEL=-1;save();toast("Scomposizione salvata");render()}
@@ -554,8 +557,9 @@ function sheetOpen(id,mode){if(SHEET)return sheetShow(id,mode);const{c,x}=wordOf
  o.innerHTML=`<div class=sh role=dialog aria-modal=true aria-labelledby=shtit><div class=shh aria-hidden=true></div><div id=shb></div></div>`;
  document.body.appendChild(o);sheetDrag(o.querySelector(".sh"));sheetRender()}
 function sheetShow(id,mode){const{c,x}=wordOf(id);if(!c&&!x)return;SHEET.id=c?c.id:x.id;SHEET.mode=mode||"view";sheetRender()}
-/* Chiusura: il tempo passato nella scheda non conta nei tempi di risposta */
-function sheetClose(){if(!SHEET)return;const d=Date.now()-SHEET.t0;shown+=d;[Q,TXT,RO,FR].forEach(o=>{if(o&&o.ts)o.ts+=d});
+/* Il tempo passato in un pannello (scheda, nota) non conta nei tempi di risposta */
+function resumeTimers(t0){const d=Date.now()-t0;shown+=d;[Q,TXT,RO,FR].forEach(o=>{if(o&&o.ts)o.ts+=d})}
+function sheetClose(){if(!SHEET)return;resumeTimers(SHEET.t0);
  SHEET=null;const o=$("#sheet");if(o)o.remove();if(SHPREV&&SHPREV.focus)SHPREV.focus()}
 function sheetDrag(e){let y0=null,dy=0;const h=e.querySelector(".shh");
  h.onpointerdown=v=>{y0=v.clientY;dy=0;h.setPointerCapture(v.pointerId)};
@@ -573,9 +577,12 @@ function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(
   ${c&&c.cats.length?`<p><small>${c.cats.map(esc).join(" · ")}</small></p>`:""}${c&&c.img?`<img src="${c.img}" alt="">`:""}
   <div class=btns><button class=pri onclick="SHEET.mode='edit';sheetRender()">✎ Modifica</button>${c?`<button onclick="togFav('${c.id}');sheetRender()">${c.fav?"★ Preferita":"☆ Preferita"}</button><button onclick="togArch('${c.id}')">${c.arch?"↩ Ripristina":"Archivia"}</button>`:""}</div>${c&&c.arch?`<p class=mu><small>Archiviata: non compare nel ripasso né negli esercizi. Tutta la storia è conservata.</small></p>`:""}
   ${c?`<div class=box><b>Ripasso per versione</b>${sts}</div>`:`<p class=mu><small>Bozza: diventa una carta quando ha pinyin e traduzione.</small></p>`}
+  <div class=box><b>Note</b>${notesOf(wordRef(id)).map(n=>`<div class=row><span style="white-space:pre-wrap">${esc(n.text)}</span><small class=mu>${fdt(n.ts)}</small></div>`).join("")||"<p class=mu><small>Nessuna nota.</small></p>"}
+   <input id=shnt placeholder="Aggiungi una nota veloce" onkeydown="if(event.key=='Enter')sheetNote()"><button onclick="sheetNote()">Salva nota</button></div>
   ${L.length?`<div class=box><b>Ultime risposte</b>${L.map(l=>`<div class=row><small>${fdt(l.t)} · ${l.k=="s"?SKN[l.sk||"recognition"]:"esercizio"}</small><small style="color:var(--${l.ok?"ok":"no"})">${l.k=="s"?GL[l.g]||"":l.ok?"✓ giusta":"✗ sbagliata"}</small></div>`).join("")}</div>`:""}
   ${x&&x.cat!="Vocaboli"?`<button onclick="const r='d:${x.id}';sheetClose();segOpen(r)">Scomponi in parole</button> `:""}<button class="g no" onclick="sheetDel()">Elimina parola</button>`;
  const cl=b.querySelector("button[aria-label=Chiudi]");if(cl)cl.focus()}
+function sheetNote(){if(noteAdd($("#shnt").value,wordRef(SHEET.id))){sheetRender();if(V=="home"||V=="notes")render()}}
 function sheetSave(){const id=editorSave(SHEET.id);if(!id)return;SHEET.mode="view";sheetShow(id);render()}
 async function sheetDel(){if(!await askDlg("<b>Eliminare questa parola e tutto il suo ripasso?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]))return;
  delWord(SHEET.id);save();sheetClose();render()}
@@ -585,14 +592,14 @@ function exRefresh(old,nw){if(!Q||!Q.c||(Q.c.id!=nw.id&&Q.c.dictId!=nw.id))retur
   if(Q.a===a)Q.a=b;if(Q.o)Q.o=Q.o.map(v=>v===a?b:v);if(Q.p)Q.p=Q.p.split(esc(a)).join(esc(b))})}
 /* Scorciatoie: pressione prolungata o doppio tocco su un elemento con data-word */
 let LP=null;
-document.addEventListener("pointerdown",e=>{const w=e.target.closest&&e.target.closest("[data-word]");LP=null;if(!w||SHEET)return;
+document.addEventListener("pointerdown",e=>{const w=e.target.closest&&e.target.closest("[data-word]");LP=null;if(!w||SHEET||NOTE)return;
  const id=w.dataset.word;LP={x:e.clientX,y:e.clientY,h:setTimeout(()=>{LP.fired=true;sheetOpen(id)},550)}},true);
 document.addEventListener("pointermove",e=>{if(LP&&!LP.fired&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10){clearTimeout(LP.h);LP=null}},true);
 document.addEventListener("pointerup",()=>{if(LP&&!LP.fired){clearTimeout(LP.h);LP=null}},true);
 document.addEventListener("click",e=>{if(LP&&LP.fired){e.stopPropagation();e.preventDefault();LP=null}},true);
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-word]"))e.preventDefault()});
 document.addEventListener("dblclick",e=>{const w=e.target.closest&&e.target.closest("[data-word]");if(w&&w.id!="card"&&!SHEET)sheetOpen(w.dataset.word)});
-document.addEventListener("keydown",e=>{if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();sheetClose();return}
+document.addEventListener("keydown",e=>{if(NOTE&&e.key=="Escape"){e.preventDefault();noteClose();return}if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();sheetClose();return}
  if(e.key=="Tab"){const f=[...document.querySelectorAll("#sheet button,#sheet input,#sheet textarea")];if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}});
 /* STATISTICHE */
@@ -630,7 +637,7 @@ function skillBox(){const s=D.set,v=zhVoice();
  <p><small>I limiti «nuove al giorno» e «ripassi al giorno» contano le carte-versione: la stessa parola in Riconoscimento e in Produzione vale due carte.</small></p></div>`}
 function tgS(k){const a=D.set.skills||[],i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);D.set.skills=SK.filter(x=>a.includes(x));save();render()}
 function tg(k,v){const a=D.set[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);Q=null;save()}
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView},AFTER={home:afterHome,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView},AFTER={home:afterHome,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 const okConfirm=()=>true;
 let DPO=false,DP={w:"",big:{}},PL3=null;
@@ -647,7 +654,7 @@ function matAll(){const out=[];
  return out}
 function matFind(w){return w?matAll().filter(m=>m.zh&&m.zh.includes(w)):[]}
 function dpUpdate(){const w=DP.w,list=matFind(w);
- $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div><small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="apOpen(true)">✎ Nota</button>`;
+ $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div><small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="noteNew()">✎ Nota</button>`;
  $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div class=zh style="font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
  dpAttach()}
 function dpSearch(v){DP.w=v.trim();dpUpdate()}
@@ -881,27 +888,72 @@ if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{if(V=="home"
 function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disponibile su questo dispositivo");
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=D.set.rate||1;
  const v=speechSynthesis.getVoices().find(x=>/^zh/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
-/* Area personale */
-let APO=false,PL=null,PL2=null;
-const SECN={home:"Home",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasi"};
-function apView(){const d=n=>new Date(n.ts).toLocaleString("it",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
- return `<div class=row style="padding:14px 16px 0"><h2 style="margin:0">Area personale</h2><button class=g onclick="apClose()">Chiudi</button></div>
- <p class=mu style="padding:0 16px;margin:4px 0 0"><small>Scorri verso l'alto per tornare alla sezione precedente.</small></p>
- <div style="padding:12px 16px;overflow:auto;flex:1">
- <div class=box><textarea id=nt rows=3 placeholder="Scrivi una nota..."></textarea><button class=pri style="width:100%" onclick="apSave()">Salva nota</button></div>
- ${D.notes.length?D.notes.map(n=>`<div class=box><div class=row><small class=mu>${esc(n.sec)} · ${d(n)}</small><button class=g onclick="apDel('${n.id}')">🗑</button></div><div style="white-space:pre-wrap;margin-top:6px">${esc(n.text)}</div></div>`).join(""):"<p class=mu>Nessuna nota ancora.</p>"}
- </div>`}
-function apOpen(focus){const ap=$("#ap"),prev=(($("#nt")||{}).value)||"";APO=true;ap.innerHTML=apView();const t=$("#nt");if(t&&prev)t.value=prev;
- ap.style.transform="translateY(0)";$("#isl").style.display="none";if(focus&&t)t.focus()}
-function apClose(){APO=false;$("#ap").style.transform="translateY(-100%)";$("#isl").style.display=DPO?"none":""}
-function apSave(){const t=(($("#nt")||{}).value||"").trim();if(!t)return toast("Scrivi qualcosa prima di salvare");
- D.notes.unshift({id:uid(),text:t,ts:Date.now(),sec:DPO?"Approfondimento"+(DP.w?" · "+DP.w:""):(SECN[V]||"")});save();$("#nt").value="";apOpen(false);toast("Nota salvata")}
-function apDel(id){if(!okConfirm("Eliminare questa nota?"))return;D.notes=D.notes.filter(n=>n.id!=id);save();apOpen(false)}
-document.addEventListener("pointerdown",e=>{PL=!APO&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
-document.addEventListener("pointerup",e=>{if(!PL)return;const dy=e.clientY-PL.y,dx=e.clientX-PL.x;PL=null;if(dy>90&&Math.abs(dy)>Math.abs(dx))apOpen(false)});
-const apEl=$("#ap");
-apEl.addEventListener("pointerdown",e=>{PL2=e.target.closest("textarea")?null:{y:e.clientY}});
-apEl.addEventListener("pointerup",e=>{if(PL2&&e.clientY-PL2.y<-90)apClose();PL2=null});
+/* NOTE: un solo sistema. Una nota è libera oppure collegata a un elemento: n.ref={tipo,id}
+   tipo: "parola" (carta), "frase" (Frasario), "testo" (Testo del Dizionario), "voce" (voce del Dizionario o bozza) */
+const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note"};
+const NTIPI={parola:"Parola",frase:"Frase",testo:"Testo",voce:"Voce del dizionario"};
+/* Elemento collegato a una nota: {zh, open} oppure null */
+function noteTarget(r){if(!r)return null;
+ if(r.tipo=="parola"){const c=D.cards.find(x=>x.id==r.id);return c&&{zh:c.zh,open:()=>sheetOpen(c.id)}}
+ if(r.tipo=="frase"){const s=D.sents.find(x=>x.id==r.id);return s&&{zh:s.zh,open:()=>segOpen("s:"+s.id)}}
+ const x=D.dict.find(y=>y.id==r.id);return x&&{zh:r.tipo=="testo"?(x.tit||x.zh.slice(0,12)+"…"):x.zh,open:()=>r.tipo=="testo"?segOpen("d:"+x.id):sheetOpen(x.id)}}
+/* Riferimento di nota per una parola (carta o voce) */
+const wordRef=id=>{const{c,x}=wordOf(id);return c?{tipo:"parola",id:c.id}:x?{tipo:x.cat=="Testi"?"testo":"voce",id:x.id}:null};
+const notesOf=r=>D.notes.filter(n=>n.ref&&n.ref.tipo==r.tipo&&n.ref.id==r.id);
+function noteAdd(text,ref){text=String(text||"").trim();if(!text)return toast("Scrivi qualcosa prima di salvare"),null;
+ const n={id:uid(),text,ts:Date.now(),sec:DPO?"Approfondimento"+(DP.w?" · "+DP.w:""):SECN[V]||""};if(ref)n.ref=ref;D.notes.unshift(n);save();toast("Nota salvata");return n}
+/* Compositore rapido: non cambia la schermata sotto e mette in pausa il cronometro */
+let NOTE=null,SR=null;
+function noteNew(ref){if(NOTE)return;NOTE={ref:ref||null,t0:Date.now()};const t=noteTarget(ref);
+ const o=document.createElement("div");o.id="note";o.className="shbg";o.onclick=e=>{if(e.target===o)noteClose()};
+ const mic=window.SpeechRecognition||window.webkitSpeechRecognition;
+ o.innerHTML=`<div class=sh role=dialog aria-modal=true aria-label="Nuova nota"><div class=row><b>${t?"Nota su «"+esc(t.zh)+"»":"Nota libera"}</b><button class=g aria-label="Chiudi" onclick="noteClose()">✕</button></div>
+  <textarea id=nt rows=4 placeholder="Scrivi una nota..."></textarea>
+  <div class=btns>${mic?`<button id=ntmic onclick="noteMic()" aria-pressed=false>🎤 Detta</button>`:""}<button class=pri onclick="noteSaveNew()">Salva nota</button></div></div>`;
+ document.body.appendChild(o);$("#nt").focus()}
+function noteClose(){if(!NOTE)return;if(SR){SR.stop();SR=null}resumeTimers(NOTE.t0);NOTE=null;const o=$("#note");if(o)o.remove()}
+function noteSaveNew(){if(!NOTE)return;if(noteAdd($("#nt").value,NOTE.ref)){noteClose();if(V=="notes")render();if(SHEET)sheetRender();const k=$("#card");if(V=="home"&&cur&&k)k.innerHTML=cardFace(cur,CURSK,flip)}}
+/* Dettatura (se il browser la offre): il testo riconosciuto si aggiunge alla nota */
+function noteMic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition,b=$("#ntmic");if(!R)return;
+ if(SR){SR.stop();return}SR=new R();SR.lang="it-IT";SR.interimResults=false;
+ SR.onresult=e=>{const t=$("#nt");if(t)t.value=(t.value?t.value+" ":"")+[...e.results].map(r=>r[0].transcript).join(" ")};
+ SR.onerror=e=>toast("Dettatura non riuscita: "+(e.error=="not-allowed"?"microfono non autorizzato":e.error));
+ SR.onend=()=>{SR=null;if(b){b.textContent="🎤 Detta";b.setAttribute("aria-pressed","false")}};
+ SR.start();if(b){b.textContent="■ Ferma";b.setAttribute("aria-pressed","true")}}
+/* Pulsante flottante: sulla carta del ripasso la nota è collegata alla parola, altrove è libera */
+function noteQuick(){noteNew(V=="home"&&cur?{tipo:"parola",id:cur.id}:null)}
+/* VISTA NOTE */
+let NF={q:"",tipo:"",per:"all"};
+function notesList(){const lim={all:0,day:t0(),week:Date.now()-7*DAY,month:Date.now()-30*DAY}[NF.per]||0,q=NF.q.trim().toLowerCase();
+ return D.notes.filter(n=>{const t=noteTarget(n.ref);
+  if(NF.tipo=="libere"&&n.ref)return false;if(NF.tipo=="collegate"&&!n.ref)return false;if(NTIPI[NF.tipo]&&(!n.ref||n.ref.tipo!=NF.tipo))return false;
+  return n.ts>=lim&&(!q||(n.text+" "+(t?t.zh:"")+" "+(n.sec||"")).toLowerCase().includes(q))})}
+function notesView(){const L=notesList();
+ return `<div class=row><h2>Note <small>${D.notes.length}</small></h2><button class=pri onclick="noteNew()">+ Nota</button></div>
+ <input placeholder="Cerca nel testo o per parola" value="${esc(NF.q)}" oninput="NF.q=this.value;notesRefresh()">
+ <div class=row><select aria-label="Tipo" onchange="NF.tipo=this.value;notesRefresh()">${[["","Tutte"],["libere","Libere"],["collegate","Collegate"],...Object.entries(NTIPI)].map(([v,l])=>`<option value="${v}" ${v==NF.tipo?"selected":""}>${l}</option>`).join("")}</select>
+ <select aria-label="Periodo" onchange="NF.per=this.value;notesRefresh()">${[["all","Sempre"],["day","Oggi"],["week","Ultima settimana"],["month","Ultimo mese"]].map(([v,l])=>`<option value=${v} ${v==NF.per?"selected":""}>${l}</option>`).join("")}</select></div>
+ <div id=nlist>${notesRows(L)}</div>`}
+function notesRows(L){const d=n=>new Date(n.ts).toLocaleString("it",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+ return L.length?L.map(n=>{const t=noteTarget(n.ref),wc=n.ref&&n.ref.tipo!="frase"&&n.ref.tipo!="testo";
+  return `<div class=box><div class=row><small class=mu>${n.ref?(t?`<button class=g onclick="noteOpenRef('${n.id}')">${NTIPI[n.ref.tipo]}: <span class=zh>${esc(t.zh)}</span></button>`:"Elemento eliminato"):"Libera"} · ${esc(n.sec||"")} · ${d(n)}</small><button class=g aria-label="Elimina nota" onclick="noteDel('${n.id}')">🗑</button></div>
+  <div style="white-space:pre-wrap;margin-top:6px">${esc(n.text)}</div>
+  ${cjk(n.text)?`<div class=btns><button class=g onclick="noteToDraft('${n.id}')">→ Bozza</button>${wc&&t?`<button class=g onclick="noteToEx('${n.id}')">→ Frase d'esempio</button>`:""}</div>`:""}</div>`}).join(""):"<p class=mu>Nessuna nota con questi filtri.</p>"}
+function notesRefresh(){const e=$("#nlist");if(e)e.innerHTML=notesRows(notesList())}
+function noteOpenRef(id){const n=D.notes.find(x=>x.id==id),t=n&&noteTarget(n.ref);if(t)t.open()}
+async function noteDel(id){if(!await askDlg("<b>Eliminare questa nota?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]))return;D.notes=D.notes.filter(n=>n.id!=id);save();render();if(SHEET)sheetRender()}
+/* Nota -> bozza: ogni parola cinese della nota (fino a 6 caratteri) va nelle Bozze */
+function noteToDraft(id){const n=D.notes.find(x=>x.id==id);if(!n)return;const W=[...new Set(n.text.match(/[㐀-鿿]{1,6}/g)||[])];
+ const ok=W.filter(w=>draftAdd(w)).length;toast(ok?ok+(ok==1?" parola aggiunta":" parole aggiunte")+" alle Bozze":"Nessuna parola nuova da aggiungere");render()}
+/* Nota -> frase d'esempio della parola collegata */
+async function noteToEx(id){const n=D.notes.find(x=>x.id==id);if(!n||!n.ref)return;const{c,x}=wordOf(n.ref.id),o=x||c;if(!o)return;
+ if(o.ex&&!await askDlg(`<b>Sostituire la frase d'esempio?</b><p class=zh>${esc(o.ex)}</p>`,[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"pri"}]))return;
+ o.ex=n.text.trim();LEXV++;save();toast("Frase d'esempio aggiornata");render()}
+/* Trascinamento dall'alto: apre una nota rapida (stesso sistema) */
+let PL=null;
+document.addEventListener("pointerdown",e=>{PL=!NOTE&&!SHEET&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
+document.addEventListener("pointerup",e=>{if(!PL)return;const dy=e.clientY-PL.y,dx=e.clientX-PL.x;PL=null;if(dy>90&&Math.abs(dy)>Math.abs(dx))noteQuick()});
+
 /* Motore FSRS (ts-fsrs 3.5.5) con fallback sul calcolo attuale */
 function fsrsLib(){if(window.__fsrsLib)return window.__fsrsLib;
  if(typeof window.seedrandom!=="function"&&typeof Math.seedrandom==="function")window.seedrandom=Math.seedrandom;
