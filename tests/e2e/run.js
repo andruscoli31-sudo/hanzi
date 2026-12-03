@@ -57,6 +57,8 @@ const shot = (p, n, full) => p.screenshot({ path: path.join(SHOTS, n + ".png"), 
 async function blockA(b) {
   const p = await open(b, seed(Date.now()));
   ok(await p.evaluate(() => fsrsReady()), "FSRS caricato");
+  await shot(p, "a-home");
+  await p.click("text=Inizia ripasso");
   /* le prime 10 carte mostrano più di un tipo di fronte */
   const seen = [];
   for (let i = 0; i < 10; i++) {
@@ -109,7 +111,9 @@ async function blockF(b) {
 
 async function blockG(b) {
   const p = await open(b, seed(Date.now()));
+  await p.click("text=Inizia ripasso");
   await p.keyboard.press("Space");
+  await p.waitForTimeout(400); /* fine della rotazione della carta */
   const id = await p.evaluate(() => cur.id), box = await p.locator("#card").boundingBox();
   await p.mouse.move(box.x + 60, box.y + 40); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
   ok(await p.isVisible("#sheet"), "G: pressione prolungata sulla carta apre la scheda");
@@ -168,7 +172,7 @@ async function blockH(b) {
 
 async function blockI(b) {
   const p = await open(b, seed(Date.now()));
-  await p.evaluate(() => { go("home"); flip = 1; render() });
+  await p.evaluate(() => { REV = 1; go("home"); flip = 1; render() });
   const id = await p.evaluate(() => cur.id);
   await p.click("#isl");
   ok((await p.locator("#note textarea").count()) == 1, "I: il pulsante flottante apre la nota senza lasciare la carta");
@@ -201,7 +205,7 @@ async function blockJ(b) {
   ok((await p.evaluate(() => [D.set.profile, D.set.newPerDay].join())) == "intensivo,20", "J: profilo Intensivo");
   await p.selectOption("#s_accent", "blu");
   const ac = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ac").trim());
-  ok(ac == "#1f5fbf", "J: colore di accento applicato: " + ac);
+  ok(ac == "#1d5fbf", "J: colore di accento applicato: " + ac);
   await p.fill("#s_newPerDay", "7"); await p.press("#s_newPerDay", "Tab");
   ok((await p.evaluate(() => [D.set.profile, D.set.newPerDay].join())) == "custom,7", "J: modifica → Personalizzato");
   ok((await p.locator("button:text-is('Personalizzato')").count()) == 1, "J: pulsante Personalizzato");
@@ -211,7 +215,7 @@ async function blockJ(b) {
   await p.click("text=Esporta impostazioni");
   const f = await (await dl).path();
   ok(JSON.parse(fs.readFileSync(f, "utf8")).set.newPerDay == 7, "J: file delle impostazioni scaricato");
-  await p.evaluate(() => { go("home") });
+  await p.evaluate(() => { REV = 1; go("home") });
   const id = await p.evaluate(() => cur.id);
   await p.keyboard.press("j");
   ok((await p.evaluate(() => D.log.length == 1 && D.log[0].g == 1 && D.log[0].id)) == id, "J: il tasto scelto valuta la carta");
@@ -220,11 +224,64 @@ async function blockJ(b) {
   await p.close();
 }
 
+/* Blocco B+K: screenshot a 390×844 e 1280×800, chiaro e scuro; nessun testo tagliato, nessuno scorrimento orizzontale */
+async function blockB(b) {
+  const now = Date.now(), d = seed(now);
+  for (let i = 0; i < 160; i++) d.log.push({ t: now - Math.floor(i / 6) * DAY - i * 6e4, id: "c" + (i % 10), k: "s", sk: SKS[i % 4], g: i % 5 ? 3 : 1, ok: i % 5 ? 1 : 0, n: 0, ms: 4000 });
+  d.cards[0].ex = "我爱我的家。"; d.cards[0].exIt = "Amo la mia casa.";
+  d.dict = [{ id: "d1", zh: "学校", py: "xuéxiào", it: "scuola", cat: "Vocaboli" }];
+  const bad = [];
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = `${vw}-${scheme}`;
+    const check = async name => {
+      const r = await p.evaluate(() => {
+        const m = document.querySelector("main"), out = [];
+        if (document.documentElement.scrollWidth > innerWidth + 1) out.push("pagina più larga dello schermo");
+        if (m.scrollWidth > m.clientWidth + 1) out.push("scorrimento orizzontale in main");
+        document.querySelectorAll("main button, main h2, main h3, main label, main .chip, main .sktag, nav button, .rate button").forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push("tagliato: " + e.textContent.trim().slice(0, 30)) });
+        return out;
+      });
+      r.forEach(x => bad.push(`${tag} ${name}: ${x}`));
+      await shot(p, `b-${tag}-${name}`);
+    };
+    await check("home");
+    for (const sk of SKS) {
+      await p.evaluate(sk => { D.set.skills = [sk]; REV = 1; flip = 0; go("home") }, sk);
+      await check("carta-" + sk + "-fronte");
+      await p.evaluate(() => { flip = 1; render() });
+      await check("carta-" + sk + "-retro");
+    }
+    await p.evaluate(() => { D.set.skills = SK.slice(); REV = 0; go("ex"); setCat("quiz") }); await check("esercizi");
+    await p.evaluate(() => go("stats")); await check("statistiche");
+    await p.evaluate(() => go("dict")); await check("dizionario");
+    await p.evaluate(() => go("set")); await check("impostazioni");
+    await p.close();
+  }
+  ok(bad.length == 0, "B: nessun testo tagliato né scorrimento orizzontale" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
+  /* K: il cursore segue i valori, tastiera compresa */
+  const p = await open(b, d);
+  await p.evaluate(() => go("set"));
+  const r = p.locator("#s_ret");
+  await r.focus(); await p.keyboard.press("End");
+  ok((await r.getAttribute("aria-valuetext")) == "97%" && (await r.evaluate(e => e.style.getPropertyValue("--p"))) == "100%", "K: tasto Fine → 97%, binario pieno");
+  await p.keyboard.press("Home");
+  ok((await r.getAttribute("aria-valuetext")) == "80%", "K: tasto Inizio → 80%");
+  const box = await r.boundingBox();
+  await p.mouse.move(box.x + 14, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  ok(await p.isVisible("#rgtip"), "K: etichetta del valore durante il trascinamento: " + (await p.locator("#rgtip").textContent().catch(() => "")));
+  await p.mouse.up();
+  ok(!(await p.isVisible("#rgtip")), "K: etichetta nascosta al rilascio");
+  const sty = await p.evaluate(() => { const e = document.querySelector("#s_ret"); return [getComputedStyle(e).touchAction, document.querySelectorAll("input[type=range]").length] });
+  ok(sty[0] == "pan-y", "K: trascinare il cursore non fa scorrere la pagina in orizzontale (touch-action " + sty[0] + ")");
+  await p.close();
+}
+const SKS = ["recognition", "production", "pinyin", "listening"];
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

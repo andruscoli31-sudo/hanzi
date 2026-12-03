@@ -64,7 +64,7 @@ test("budget: newPerDay conta le carte-versione", () => {
 test("valutazione aggiorna solo la versione mostrata; annulla ripristina", () => {
   const c = card(), old = NOW - 3 * DAY, fut = NOW + 5 * DAY;
   const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, fut) }) });
-  app.run("go('home')");
+  app.run("REV=1;go('home')");
   assert.equal(app.run("CURSK"), "production");
   assert.match(app.main(), /data-sk="production"/);
   const before = JSON.stringify(app.D().srs[c.id]);
@@ -82,7 +82,7 @@ test("valutazione aggiorna solo la versione mostrata; annulla ripristina", () =>
 test("annulla su versione già esistente ripristina lo stato precedente", () => {
   const c = card(), old = NOW - 3 * DAY;
   const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, NOW - 1) }) });
-  app.run("go('home');ans(1)");
+  app.run("REV=1;go('home');ans(1)");
   assert.notEqual(app.D().srs[c.id].last, old);
   app.run("undo()");
   assert.equal(app.D().srs[c.id].last, old);
@@ -164,7 +164,7 @@ test("spaziatura anche rispetto alle carte appena valutate", () => {
   const cs = [], S = {}, old = NOW - 9 * DAY;
   for (let i = 0; i < 3; i++) { const c = card(); cs.push(c); S[c.id] = st(old, old, NOW - 1000 - i); S[c.id + ":production"] = st(old, old, NOW - 5000 - i) }
   const app = makeApp({ now: NOW, data: data(cs, S, { set: { spacing: 2 } }) });
-  app.run("go('home')");
+  app.run("REV=1;go('home')");
   const seen = [];
   for (let i = 0; i < 6; i++) { seen.push(app.run("cur.id")); app.run("ans(3)") }
   for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1], seen.join(" "));

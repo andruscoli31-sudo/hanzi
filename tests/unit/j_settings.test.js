@@ -36,7 +36,7 @@ test("mix nuove/ripassi segue mixEvery", () => {
 });
 
 test("ritenzione: più alta = intervallo più corto", () => {
-  const iv = r => { const c = card(), old = NOW - 5 * DAY; const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, NOW - 1) }) }); app.run(`setVal('ret',${r})`); app.run("go('home');ans(3)"); return app.D().srs[c.id].due - NOW };
+  const iv = r => { const c = card(), old = NOW - 5 * DAY; const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, NOW - 1) }) }); app.run(`setVal('ret',${r})`); app.run("REV=1;go('home');ans(3)"); return app.D().srs[c.id].due - NOW };
   assert.ok(iv(.95) < iv(.85));
 });
 
@@ -67,7 +67,7 @@ test("orario di inizio del giorno: alle 2 di notte si è ancora nel giorno prece
 
 test("durata massima della sessione: propone la pausa, si può continuare", () => {
   const app = makeApp({ now: NOW, data: due(10) });
-  app.run("setVal('sessionMax',5);go('home');ans(3)");
+  app.run("setVal('sessionMax',5);REV=1;go('home');ans(3)");
   for (let i = 1; i <= 3; i++) { app.setNow(NOW + i * 2 * 6e4); app.run("ans(3)") }
   app.run("render()");
   assert.match(app.main(), /Pausa\?/);
@@ -130,7 +130,7 @@ test("gesti: mappa e sensibilità; tasti rapidi; vibrazione", () => {
   assert.equal(app.run("swipeRating(70,50)"), 0);
   app.run("setVal('gest.lb',3);setVal('swipe',60)");
   assert.equal(app.run("swipeRating(-70,50)"), 3);
-  app.run("setVal('keys.4','e');go('home')");
+  app.run("setVal('keys.4','e');REV=1;go('home')");
   let vib = 0; app.ctx.navigator.vibrate = () => vib++;
   const keyHandler = app.run("D.set.keys");
   assert.equal(keyHandler[4], "e");
@@ -158,7 +158,7 @@ test("audio: voce scelta, velocità, riproduzione automatica sul retro", () => {
   let last; app.ctx.speechSynthesis.speak = u => { last = u };
   app.run("setVal('voice','Meijia');setVal('rate',0.7);speak('茶')");
   assert.equal(last.voice.name, "Meijia"); assert.equal(last.rate, .7);
-  last = null; app.run("setVal('autoplay','back');go('home')"); assert.equal(last, null, "fronte: niente audio");
+  last = null; app.run("setVal('autoplay','back');REV=1;go('home')"); assert.equal(last, null, "fronte: niente audio");
   app.run("flip=1;render()"); assert.equal(last && last.text, "茶");
 });
 

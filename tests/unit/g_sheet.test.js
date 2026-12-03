@@ -13,7 +13,7 @@ function fill(app, id, over) {
 test("modifica dalla scheda durante il ripasso: stessa carta, carta girata, stato di ripasso intatto", () => {
   const c = card({ zh: "茶", py: "chá", it: "te" }), old = NOW - 3 * DAY;
   const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, NOW - 1), [c.id + ":production"]: st(old, old, NOW + DAY) }) });
-  app.run("go('home');flip=1;render()");
+  app.run("REV=1;go('home');flip=1;render()");
   const srs = JSON.stringify(app.D().srs);
   app.run(`sheetOpen(cur.id,'edit')`);
   fill(app, c.id, { it: "tè", py: "chá" });
@@ -30,7 +30,7 @@ test("modifica dalla scheda durante il ripasso: stessa carta, carta girata, stat
 test("il cronometro del ripasso è in pausa mentre la scheda è aperta", () => {
   const c = card(), old = NOW - 3 * DAY;
   const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, NOW - 1) }) });
-  app.run("go('home');shown=Date.now()");
+  app.run("REV=1;go('home');shown=Date.now()");
   app.setNow(NOW + 5000);
   app.run("sheetOpen(cur.id)");
   app.setNow(NOW + 65000);

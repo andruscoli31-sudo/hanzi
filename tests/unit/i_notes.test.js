@@ -18,7 +18,7 @@ test("migrazione: le note esistenti restano, libere, con la sezione di provenien
 test("nota durante il ripasso: un tocco, stessa carta, cronometro in pausa, indicatore sulla carta", () => {
   const c = card(), old = NOW - 3 * DAY;
   const app = makeApp({ now: NOW, data: data([c], { [c.id]: st(old, old, NOW - 1) }) });
-  app.run("go('home');flip=1;render();shown=Date.now()");
+  app.run("REV=1;go('home');flip=1;render();shown=Date.now()");
   app.run("noteQuick()");
   assert.deepEqual(app.run("NOTE.ref"), { tipo: "parola", id: c.id });
   app.setNow(NOW + 30000);
