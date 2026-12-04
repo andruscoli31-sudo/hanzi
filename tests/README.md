@@ -1,0 +1,45 @@
+# Test di Hanzi SRS
+
+Servono Node.js 20 o più recente. Per i test nel browser serve Playwright con Chromium.
+
+## Test della logica (harness Node)
+
+```sh
+cd tests
+node --test unit/*.test.js
+```
+
+`harness.js` esegue lo `<script>` di `index.html` in un contesto `vm` con stub minimi di `document`, `localStorage`, `speechSynthesis`, un orologio controllabile e, se serve, un server Supabase finto condiviso tra più «dispositivi». Le librerie vengono da `../vendor/`.
+
+| File | Cosa verifica |
+|---|---|
+| `unit/a_versions.test.js` | versioni delle carte, coda, spaziatura, budget, annulla, migrazione v4 con backup |
+| `unit/f_drafts.test.js` | Bozze, messaggio per l'AI, lettura della risposta |
+| `unit/g_sheet.test.js` | scheda parola, modifica sul posto, stato conservato |
+| `unit/h_segment.test.js` | scomposizione in parole, Riordina |
+| `unit/i_notes.test.js` | note collegate, filtri, nota → bozza / frase |
+| `unit/j_settings.test.js` | ogni impostazione cambia il comportamento, profili, ripristino, export/import |
+| `unit/b_design.test.js` | contrasto WCAG AA dei colori, nessun colore fuori dalle variabili |
+| `unit/c_sync.test.js` | fusione per elemento, lapidi, due dispositivi, errori di rete |
+| `unit/e_clean.test.js` | ogni `onclick` richiama una funzione esistente, nessuna funzione inutilizzata, conferme e righe scartate |
+
+## Test nell'interfaccia (Playwright)
+
+```sh
+cd tests
+node e2e/run.js            # tutti i blocchi
+node e2e/run.js ABJ        # solo alcuni blocchi (lettere A F G H I J B D)
+```
+
+Se Playwright è installato globalmente: `NODE_PATH=$(npm root -g) node e2e/run.js`.
+Gli screenshot (telefono 390×844 e desktop 1280×800, chiaro e scuro) finiscono in `tests/shots/` (non versionata). Ogni esecuzione controlla che la console non abbia errori.
+
+## Sintassi
+
+```sh
+sed -n '/<script>/,/<\/script>/p' index.html | sed '1d;$d' > /tmp/app.js && node --check /tmp/app.js
+```
+
+## Dati di prova
+
+`data/frasi_hsk1.txt` e `data/testi.txt`: frasi e testi di esempio per la scomposizione in parole.

@@ -1,27 +1,55 @@
 # Hanzi SRS
 
-App web per la memorizzazione del vocabolario cinese: flashcard con ripetizione dilazionata (FSRS), allenamento, frasario, dizionario personale e note.
+App web (PWA) per studiare il vocabolario cinese del primo anno: flashcard con ripetizione dilazionata FSRS in quattro versioni (riconoscimento, produzione, pinyin, ascolto), esercizi, frasario, dizionario personale, Bozze da completare con l'AI, note e statistiche. Un solo file `index.html`, nessun server, nessuna build.
 
 ## Pubblicazione su GitHub Pages
 
-1. Crea un repository pubblico su GitHub (es. `hanzi-srs`).
-2. Carica tutti i file di questa cartella nella radice del repository.
-3. Vai su **Settings → Pages**, in "Build and deployment" scegli **Deploy from a branch**, branch `main`, cartella `/ (root)`.
-4. Dopo qualche minuto l'app è su `https://TUO-NOME.github.io/hanzi-srs/`.
+1. Carica tutti i file di questa cartella nella radice del repository, branch `main` (cartella `tests/` facoltativa: serve solo per i test).
+2. **Settings → Pages**: «Deploy from a branch», branch `main`, cartella `/ (root)`.
+3. Dopo qualche minuto l'app è su `https://TUO-NOME.github.io/NOME-REPOSITORY/`.
 
-Su telefono: apri il link in Safari o Chrome e scegli "Aggiungi alla schermata Home".
+File necessari: `index.html`, `sw.js`, `manifest.json`, `icon.svg`, `icon-192.png`, `icon-512.png`, `.nojekyll` e tutta la cartella `vendor/`.
 
-## Dati
+## Installazione come app
 
-Tutti i dati (parole, frasi, statistiche, note) sono salvati nel browser del dispositivo. Non si sincronizzano tra dispositivi: usa il backup JSON dalla sezione Vocabolario.
+Su telefono apri il link in Safari (iPhone) o Chrome (Android) e scegli «Aggiungi alla schermata Home». Dopo il primo caricamento l'app funziona anche **offline**: il service worker (`sw.js`) conserva l'app e le librerie di `vendor/`.
+
+## Aggiornamento
+
+1. **Prima di ogni aggiornamento scarica un backup**: Impostazioni → Dati e sincronizzazione → «Scarica backup completo adesso».
+2. Carica i file nuovi su GitHub.
+3. Nell'app: Impostazioni → Avanzate → «Controlla aggiornamenti». Il numero «Versione dell'app» (`APP_VERSION`, anche nella console del browser) deve diventare quello nuovo. Se è uguale, GitHub Pages non ha ancora pubblicato: riprova dopo qualche minuto.
+
+Quando cambia il formato dei dati l'app aggiorna i dati da sola e prima ne salva una copia completa sul dispositivo (Impostazioni → Backup).
+
+## Sincronizzazione tra dispositivi
+
+Impostazioni → Dati e sincronizzazione: scrivi la tua email e apri il link che arriva **sul dispositivo da collegare**. Usa la stessa email ovunque.
+
+Le modifiche si uniscono **parola per parola**: se su un telefono ripassi e sull'altro modifichi una traduzione, si tengono entrambe; per la stessa parola vince la modifica più recente; le parole cancellate non riappaiono; lo storico delle risposte si unisce. Se la rete o il server non rispondono, l'app non modifica nulla e lo dice. Prima della prima unione su ogni dispositivo viene salvata una copia completa dei dati locali.
+
+## Backup
+
+- **Scarica**: Impostazioni → Dati e sincronizzazione → Backup. L'app ricorda quando hai scaricato l'ultimo e ti avvisa dopo 14 giorni.
+- **Copie automatiche** sul dispositivo (prima di aggiornamenti del formato, della prima sincronizzazione e di un ripristino): stesso riquadro, pulsante «Scarica».
+- **Ripristino**: Vocabolario → incolla il backup JSON nel riquadro di importazione → «Leggi testo incollato». L'app chiede conferma e salva prima una copia dei dati attuali.
+- **Impostazioni da sole**: Impostazioni → Dati e sincronizzazione → «Esporta impostazioni» / «Importa impostazioni».
+
+## Importazione
+
+- Dizionario personale: righe `caratteri;pinyin;tag;traduzione. frase_esempio`, oppure CSV/Excel `caratteri, pinyin, tag, traduzione, frase`.
+- Vocabolario: CSV con caratteri, pinyin, traduzione, categorie, tag, frase, pinyin frase, traduzione frase (categorie e tag separati da `|`).
+- Le righe scartate vengono mostrate con il motivo e si possono copiare per correggerle.
 
 ## File
 
-- `index.html`: l'intera applicazione.
-- `manifest.json`: installazione come app (PWA).
-- `icon.svg`, `icon-192.png`, `icon-512.png`: icone.
-- `.nojekyll`: indica a GitHub Pages di non elaborare la cartella con Jekyll.
+- `index.html`: l'intera applicazione (HTML, CSS, JavaScript).
+- `sw.js`: service worker per l'uso offline.
+- `manifest.json`, `icon.svg`, `icon-192.png`, `icon-512.png`: installazione come app.
+- `vendor/`: librerie in locale (ts-fsrs, supabase-js, SheetJS, pinyin-pro) ed elenco di parole CC-CEDICT, con licenze e hash (vedi `vendor/README.md`).
+- `.nojekyll`: GitHub Pages non elabora la cartella.
+- `tests/`: test automatici (vedi `tests/README.md`).
 
-## Note
+## Licenze di terze parti
 
-La lettura dei file Excel usa SheetJS caricato da cdnjs, quindi serve connessione la prima volta.
+ts-fsrs, supabase-js e pinyin-pro (MIT), SheetJS (Apache-2.0), elenco di parole da CC-CEDICT (CC BY-SA 4.0). I testi delle licenze sono in `vendor/`.

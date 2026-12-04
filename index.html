@@ -160,11 +160,15 @@ function init(o){let bk=null,blocked=false;
  if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
  D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};D.del=D.del||{};
  D.set=setDefaults(D.set||{});
- delete D.migrationBlocked;if(bk)D.migrationBackupKey=bk;
+ delete D.migrationBlocked;delete D.migrationBackupKey;
  /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
  if(blocked){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup. Esporta un backup JSON.")}else migrate(D);
  bindAll();syncDictCards();SNAP=snapOf(D)}
-function load(){let o;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}init(o)}
+function load(){const raw=localStorage.getItem(K);let o;try{o=JSON.parse(raw)}catch(e){
+ /* Dati locali illeggibili: se ne conserva una copia prima che un salvataggio li sostituisca */
+ const bk="hanzisrs.backup-illeggibile-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");try{localStorage.setItem(bk,raw)}catch(x){}
+ setTimeout(()=>toast(localStorage.getItem(bk)?"Dati locali illeggibili: copia conservata in Impostazioni → Backup. Ripristina da un backup o sincronizza.":"Dati locali illeggibili e spazio insufficiente per conservarne una copia: esporta subito i dati da un altro dispositivo."),300)}
+ init(o)}
 function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera spazio o esporta un backup JSON");try{bindAll();syncDictCards();D.updatedAt=Date.now();stamp();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(sync,1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
 function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>dayOf(Date.now());
@@ -544,6 +548,7 @@ function exv(){const L=levels();
 function setCat(v){CAT=v;MG=null;Q=null;TXT=null;RO=null;FR=null;render()}
 /* ARCHIVIO FRASI (separato dal vocabolario) */
 let SQ="";
+async function sentsClear(){if(await confirmDlg("Eliminare tutte le "+D.sents.length+" frasi del Frasario?","Elimina")){D.sents=[];save();render()}}
 function sentsView(){const L=levels(),q=SQ.trim(),F=D.sents.filter(x=>!q||(x.zh+" "+x.py+" "+x.it).toLowerCase().includes(q.toLowerCase()));
  const cnt=L.map(l=>`<div class=row><span>HSK ${l}</span><small>${D.sents.filter(x=>x.lv==l).length} frasi</small></div>`).join("")||"<p class=mu>Nessuna frase ancora.</p>";
  return `<div class=row><button class=g onclick="go('lib')">←</button><h2>Frasario</h2><span></span></div>
@@ -551,7 +556,7 @@ function sentsView(){const L=levels(),q=SQ.trim(),F=D.sents.filter(x=>!q||(x.zh+
   ${SIMP.bad.map(b=>`<div><small><b>${esc(b.r)}</b>: ${esc(b.l)}</small></div>`).join("")}${SIMP.warn.map(w=>`<div class=row><small><span class=zh>${esc(w.x.zh)}</span> · ${esc(w.why)}</small><button class=g onclick="segOpen('s:${w.x.id}')">Scomponi</button></div>`).join("")}
   <button class=g onclick="SIMP=null;render()">Chiudi</button></div>`:""}
  <p><small>Archivio separato dal vocabolario: qui si allenano Traduzione e Frasi in Allenamento. Una frase per riga: caratteri, pinyin, traduzione, livello (numero), parola chiave.</small></p>
- <div class=box>${cnt}${D.sents.length?`<button class=no style="margin-top:8px" onclick="if(okConfirm('Eliminare tutte le frasi?')){D.sents=[];save();render()}">Elimina tutte le frasi</button>`:""}</div>
+ <div class=box>${cnt}${D.sents.length?`<button class=no style="margin-top:8px" onclick="sentsClear()">Elimina tutte le frasi</button>`:""}</div>
  ${D.sents.length?`<div class=box><b>Frasi</b><input placeholder="Cerca una frase" value="${esc(SQ)}" onchange="SQ=this.value;render()">${F.slice(0,100).map(x=>`<div class=item onclick="segOpen('s:${x.id}')"><span class=zh style="font-size:18px;min-width:0">${esc(x.zh)}</span><small style="flex:1">${esc(x.it)}</small><span class=badge>${x.lv?"HSK "+x.lv:""}</span></div>`).join("")}<small class=mu>${F.length>100?"Prime 100 di "+F.length+". ":""}Tocca una frase per scomporla in parole.</small></div>`:""}
  <div class=box><b>Importa frasi</b><br><br><input type=file accept=".txt,.csv,.xlsx,.xls" onchange="rf2(this.files[0]);this.value=''"><textarea id=sio rows=5 placeholder="我每天喝咖啡,wǒ měitiān hē kāfēi,Bevo il caffè ogni giorno,1,喝"></textarea><button onclick=impSents()>Importa frasi incollate</button></div>`}
 function rf2(f){if(!f)return toast("Nessun file selezionato");if(isX(f))return readXls(f,t=>impSents(t));const r=new FileReader();r.onload=()=>{impSents(r.result)};r.readAsText(f,"UTF-8")}
@@ -593,15 +598,22 @@ function csv(t){t=t.replace(/^\uFEFF/,'');const d=[";","\t",","].map(x=>[x,t.spl
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=0}else f+=c}else if(c=='"')q=1;else if(c==d){r.push(f);f=""}else if(c=="\n"){r.push(f);R.push(r);r=[];f=""}else if(c!="\r")f+=c}
  if(f||r.length){r.push(f);R.push(r)}return R.filter(r=>r.some(x=>x.trim()))}
 let ROWS=[];
+/* Righe scartate da un'importazione: mostrate con il motivo, copiabili per correggerle */
+function discarded(bad){if(!bad.length)return;askDlg(`<b>${bad.length==1?"1 riga non importata":bad.length+" righe non importate"}</b><div style="max-height:45vh;overflow:auto;text-align:left">${bad.slice(0,200).map(b=>`<p style="margin:8px 0"><span class=zh style="font-size:15px">${esc(b.l)}</span><br><small>${esc(b.r)}</small></p>`).join("")}</div>`,[{t:"Copia le righe",v:true,c:"g"},{t:"OK",v:false,c:"pri"}]).then(v=>{if(v)clip(bad.map(b=>b.l).join("\n"),"Righe copiate: correggile e incollale di nuovo")})}
+/* Ripristino di un backup JSON: conferma, copia dei dati attuali, poi sostituzione */
+async function restoreBackup(o){if(!await confirmDlg("Sostituire tutti i dati attuali ("+D.cards.length+" parole) con il backup ("+o.cards.length+" parole)? Prima viene salvata una copia dei dati attuali.","Ripristina"))return;
+ const bk="hanzisrs.backup-prima-del-ripristino-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
+ try{localStorage.setItem(bk,JSON.stringify(D))}catch(e){}if(!localStorage.getItem(bk))return toast("Spazio locale insufficiente per la copia: ripristino annullato. Scarica prima un backup.");
+ init(o);save();toast("Backup ripristinato");go("home")}
 function imp(){const t=$("#io").value.trim();if(!t)return;
- if(t[0]=="{"){try{const o=JSON.parse(t);if(!Array.isArray(o.cards))throw 0;if(okConfirm("Sostituire tutti i dati attuali con il backup?")){init(o);save();toast("Backup ripristinato");go("home")}}catch(e){toast("Backup non valido")}return}
+ if(t[0]=="{"){let o;try{o=JSON.parse(t);if(!Array.isArray(o.cards))throw 0}catch(e){return toast("Backup non valido: non è un backup JSON di Hanzi SRS")}restoreBackup(o);return}
  ROWS=csv(t);if(ROWS.length<1)return toast("Nessun dato");const H=ROWS[0].map(x=>x.trim());
  $("#imp").innerHTML=`<p><label><input type=checkbox id=hd ${/[\u4e00-\u9fff]/.test(H.join(''))?'':'checked'}>La prima riga è un’intestazione</label></p>`+FD.map(([k,l],i)=>{const g=H.findIndex(h=>[k,l].some(x=>h.toLowerCase()==x.toLowerCase())),s=g>=0?g:(i<H.length?i:-1);
   return `<label>${l}<select id=m_${k}><option value=-1>(nessuna)</option>${H.map((h,j)=>`<option value=${j} ${j==s?"selected":""}>${esc(h||"col "+(j+1))}</option>`).join("")}</select></label>`}).join("")+`<button class=pri onclick=doImp()>Importa (i duplicati vengono saltati)</button>`}
-function doImp(){const M={};FD.forEach(([k])=>M[k]=+$("#m_"+k).value);const ex=new Set(D.cards.map(c=>c.zh));let a=0,d=0,x=0;
- ROWS.slice($("#hd").checked?1:0).forEach(r=>{const g=k=>M[k]>=0?(r[M[k]]||"").trim():"",zh=g("zh"),py=g("py"),it=g("it");if(!zh||!py||!it){x++;return}if(ex.has(zh)){d++;return}ex.add(zh);
+function doImp(){const M={};FD.forEach(([k])=>M[k]=+$("#m_"+k).value);const ex=new Set(D.cards.map(c=>c.zh)),bad=[];let a=0,d=0,x=0;
+ ROWS.slice($("#hd").checked?1:0).forEach(r=>{const g=k=>M[k]>=0?(r[M[k]]||"").trim():"",zh=g("zh"),py=g("py"),it=g("it");if(!zh||!py||!it){x++;bad.push({l:r.join(", "),r:"mancano "+[!zh&&"caratteri",!py&&"pinyin",!it&&"traduzione"].filter(Boolean).join(", ")});return}if(ex.has(zh)){d++;return}ex.add(zh);
   const sp=s=>s.split("|").map(y=>y.trim()).filter(Boolean);D.cards.push({id:uid(),src:"esterno",zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:null,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt"),added:Date.now(),reps:0,lapses:0});a++});
- save();$("#imp").innerHTML=`<p>Importate ${a} parole · duplicati saltati ${d} · righe incomplete ${x}</p>`;list()}
+ save();$("#imp").innerHTML=`<p>Importate ${a} parole · duplicati saltati ${d} · righe incomplete ${x}</p>`;list();discarded(bad)}
 const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
 function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
 /* Scarica un testo come file */
@@ -643,7 +655,7 @@ function edit(){const n=eid=="new";
  return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+editorHtml(eid)
  +`<div class=btns><button class=pri onclick="edSave()">Salva</button>${n?"":`<button class=no onclick=del()>Elimina</button>`}</div>`}
 function edSave(){const id=editorSave(eid);if(!id)return;go(drafts().some(x=>x.id==id)?"drafts":"lib")}
-function del(){if(okConfirm("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.")){delWord(eid);save();go("lib")}}
+async function del(){if(await confirmDlg("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.","Elimina")){delWord(eid);save();go("lib")}}
 /* Elimina una parola (carta o voce del dizionario) */
 function delWord(id){const{c,x}=wordOf(id);if(c)delCard(c.id);else if(x)D.dict=D.dict.filter(y=>y.id!=x.id)}
 /* Elimina la parola, tutte le schede delle sue versioni e l'eventuale voce di dizionario da cui nasce */
@@ -872,7 +884,6 @@ function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
 const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView},AFTER={home:afterHome,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
-const okConfirm=()=>true;
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
 function dpOpen(w){DP={w:w||"",big:{}};DPO=true;const d=$("#dp");
@@ -930,6 +941,8 @@ function parseEntry(l){const tk=l.replace(/^\d+[.)]?\s+/,"").trim().split(/\s+/)
  return{zh:tk[0],py:py.join(" "),pos,it:tk.slice(i).join(" ")}}
 let DSRCH="",DTIME="all",DCAT="Tutti",DSEL={};
 const dnormZ=x=>(x||"").replace(/\s+/g,"");
+/* Conferma sì/no per le azioni che cancellano o sostituiscono dati */
+const confirmDlg=(msg,yes)=>askDlg(`<b>${esc(msg)}</b>`,[{t:"Annulla",v:false,c:"g"},{t:yes||"Sì",v:true,c:"no"}]);
 function askDlg(html,btns){return new Promise(res=>{const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:95;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:16px";
  o.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:20px;width:min(94vw,420px)">${html}<div class=btns></div></div>`;document.body.appendChild(o);
  const bb=o.querySelector(".btns");btns.forEach(b=>{const el=document.createElement("button");el.textContent=b.t;el.className=b.c||"";el.onclick=()=>{o.remove();res(b.v)};bb.appendChild(el)})})}
@@ -950,7 +963,8 @@ function parseSemi(l){if(!l.includes(";"))return null;const f=l.split(";").map(x
  return{zh:f[0],py:f[1]||"",tags:(f[2]||"").split(/[,，、#]+/).map(x=>x.trim()).filter(Boolean),it,ex}}
 async function dictAdd(txt,tit){const t=(txt||"").trim();if(!t)return toast("Incolla qualcosa prima");const T=(tit||"").trim();
  const lines=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
- if(lines.some(l=>l.includes(";"))){await dictInsert(lines.map(parseSemi).filter(Boolean),T);return}
+ if(lines.some(l=>l.includes(";"))){const P=lines.map(l=>({l,e:parseSemi(l)}));await dictInsert(P.filter(p=>p.e).map(p=>p.e),T);
+  discarded(P.filter(p=>!p.e).map(p=>({l:p.l,r:p.l.includes(";")?"il primo campo non contiene caratteri cinesi":"formato atteso: caratteri;pinyin;tag;traduzione. frase"})));return}
  const parsed=lines.map(l=>({l,e:parseEntry(l)}));
  let list;
  if(parsed.some(p=>p.e&&p.e.py)){list=[];parsed.forEach(p=>{if(p.e)list.push(p.e);else if(list.length){const last=list[list.length-1];last.it=(last.it?last.it+" ":"")+p.l}})}
@@ -958,10 +972,12 @@ async function dictAdd(txt,tit){const t=(txt||"").trim();if(!t)return toast("Inc
   const tabled=lines.length>1&&lines.every(l=>{const sp=sepOf(l);if(!sp)return false;const f=l.split(sp);return f.length>=2&&f.length<=4&&!/\s/.test(f[0])&&cjk(f[0])>0&&cjk(f[0])<=6});
   list=tabled?lines.map(l=>{const sp=sepOf(l),f=l.split(sp).map(x=>x.trim());return{zh:f[0],py:f[1]||"",it:f.slice(2).join(", ")}}):[{zh:t,py:"",it:""}]}
  await dictInsert(list,T)}
-async function dictImportTable(text,T){const rows=csv(text).filter(r=>r.length&&/[\u3400-\u9fff]/.test(r[0]||""));
+async function dictImportTable(text,T){const all=csv(text),rows=all.filter(r=>r.length&&/[\u3400-\u9fff]/.test(r[0]||""));
  if(!rows.length)return dictAdd(text,T);
+ /* la prima riga senza cinese è di solito l'intestazione: non è un errore */
+ const bad=all.filter((r,i)=>!rows.includes(r)&&i>0).map(r=>({l:r.join(", "),r:"la prima colonna non contiene caratteri cinesi"}));
  const five=rows.some(r=>r.length>=5);
- await dictInsert(rows.map(r=>five?{zh:r[0].trim(),py:(r[1]||"").trim(),tags:(r[2]||"").split(/[,，、#]+/).map(x=>x.trim()).filter(Boolean),it:(r[3]||"").trim(),ex:(r[4]||"").trim()}:{zh:r[0].trim(),py:(r[1]||"").trim(),it:r.slice(2).join(", ").trim()}),T)}
+ await dictInsert(rows.map(r=>five?{zh:r[0].trim(),py:(r[1]||"").trim(),tags:(r[2]||"").split(/[,，、#]+/).map(x=>x.trim()).filter(Boolean),it:(r[3]||"").trim(),ex:(r[4]||"").trim()}:{zh:r[0].trim(),py:(r[1]||"").trim(),it:r.slice(2).join(", ").trim()}),T);discarded(bad)}
 function dictFile(f,tit){if(!f)return toast("Nessun file selezionato");const T=(tit||"").trim();
  if(isX(f))return readXls(f,t=>dictImportTable(t,T));
  const r=new FileReader();r.onload=()=>dictAdd(r.result,T);r.readAsText(f,"UTF-8")}
