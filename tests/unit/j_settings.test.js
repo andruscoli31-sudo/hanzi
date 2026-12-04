@@ -179,7 +179,7 @@ test("migrazione v8 → v9: nessuna impostazione persa, profilo dedotto", () => 
   assert.equal(s.newPerDay, 25); assert.equal(s.theme, "dark"); assert.equal(s.rate, .7); assert.equal(s.prompt, "mio prompt");
   assert.deepEqual(s.excl, ["HSK 2"]); assert.equal(s.ro.max, 6); assert.equal(s.ro.decoys, 0, "sottovoce mancante = consigliata");
   assert.equal(s.profile, "custom"); assert.equal(s.custom.newPerDay, 25);
-  assert.ok(Object.keys(a.store).some(k => /^hanzisrs\.backup-v9-/.test(k)), "backup prima della migrazione");
+  assert.ok(Object.keys(a.store).some(k => /^hanzisrs\.backup-v\d+-/.test(k)), "backup prima della migrazione");
   const b = makeApp({ now: NOW, data: mk({ newPerDay: 10, revPerDay: 100, ret: .9, mixEvery: 3, skillGap: 1 }) });
   assert.equal(b.D().set.profile, "consigliato");
 });

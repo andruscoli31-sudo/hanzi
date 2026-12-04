@@ -61,6 +61,18 @@ function makeApp(opts = {}) {
   };
   ctx.speechSynthesis = { getVoices: () => ctx.__voices, cancel() {}, speak(u) { ctx.__spoken = (ctx.__spoken || []).concat(u.text) } };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  /* opts.server: Supabase finto condiviso tra più "dispositivi" ({row, fail, writes, session}) */
+  if (opts.server) {
+    const srv = opts.server, cp = o => o == null ? o : JSON.parse(JSON.stringify(o));
+    const client = {
+      auth: { getSession: () => Promise.resolve({ data: { session: srv.session || null } }), onAuthStateChange() {}, signOut: () => Promise.resolve({}) },
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: () => srv.fail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: cp(srv.row), error: null }) }) }),
+        upsert: row => { if (srv.fail) return Promise.resolve({ error: { message: "offline" } }); srv.writes = (srv.writes || 0) + 1; srv.row = cp(row); return Promise.resolve({ error: null }) }
+      })
+    };
+    ctx.supabase = { createClient: () => client };
+  }
   vm.createContext(ctx);
   vm.runInContext(`(()=>{const RD=Date;class FD extends RD{constructor(...a){a.length?super(...a):super(globalThis.__now)}static now(){return globalThis.__now}}globalThis.Date=FD})()`, ctx);
   if (!opts.noFsrs) {
@@ -75,7 +87,9 @@ function makeApp(opts = {}) {
   const run = code => vm.runInContext(code, ctx);
   return {
     ctx, store, run, main: () => cache["main"] ? cache["main"].innerHTML : "",
-    setNow: t => { ctx.__now = t }, D: () => run("D")
+    setNow: t => { ctx.__now = t }, D: () => run("D"),
+    /* attende che le promesse in corso (sincronizzazione) finiscano */
+    idle: async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)) }
   };
 }
 

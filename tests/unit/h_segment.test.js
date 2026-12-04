@@ -104,7 +104,8 @@ test("Riordina: tessere-parola, ordine giusto, variante con il tempo, errore sol
   assert.equal(D1.srs[cs[2].id + ":production"].due, NOW + 9 * DAY, "每天 al posto giusto: invariata");
   assert.equal(D1.srs[cs[0].id].due, NOW + DAY, "riconoscimento invariato");
   app.run("roWasRight()");
-  assert.equal(JSON.stringify(app.D().srs), before, "«era corretto» annulla l'errore");
+  const noU = x => JSON.stringify(x, (k, v) => k == "u" ? undefined : v);
+  assert.equal(noU(app.D().srs), noU(JSON.parse(before)), "«era corretto» annulla l'errore (u = momento del ripristino)");
   assert.equal(app.D().log.at(-1).ok, 1);
 });
 

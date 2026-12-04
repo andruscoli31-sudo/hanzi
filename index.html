@@ -135,14 +135,16 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
 function srsOf(c){const o={};SRS_KEYS.forEach(k=>o[k]=c[k]);return o}
-const SCHEMA=9;
+const SCHEMA=10;
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
    v5: versioni multiple; le schede "id:production" già create dalla vecchia promozione restano lo stato della versione Produzione. 
    v6: Bozze (vedi sotto).
    v7: scomposizione in parole: campi facoltativi seg su frasi e voci, D.set.ro (difficoltà di Riordina); nessun dato esistente cambia.
    v8: note collegabili (campo facoltativo ref={tipo,id}); le note esistenti restano libere, con la sezione di provenienza.
-   v9: impostazioni nel registro SETS: i valori esistenti restano, quelli nuovi prendono il consigliato; profilo dedotto dai valori. */
+   v9: impostazioni nel registro SETS: i valori esistenti restano, quelli nuovi prendono il consigliato; profilo dedotto dai valori.
+   v10: sincronizzazione per elemento: campo facoltativo u (ultima modifica) su carte, frasi, note, voci e schede; D.del (lapidi); D.setU.
+        Gli elementi esistenti restano senza u (vale 0): a parità vince l'archivio salvato più di recente, come prima. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -156,14 +158,14 @@ function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toIS
  try{localStorage.setItem(bk,JSON.stringify(o));return localStorage.getItem(bk)?bk:null}catch(e){return null}}
 function init(o){let bk=null,blocked=false;
  if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
- D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};
+ D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};D.del=D.del||{};
  D.set=setDefaults(D.set||{});
  delete D.migrationBlocked;if(bk)D.migrationBackupKey=bk;
  /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
  if(blocked){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup. Esporta un backup JSON.")}else migrate(D);
- bindAll();syncDictCards()}
+ bindAll();syncDictCards();SNAP=snapOf(D)}
 function load(){let o;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}init(o)}
-function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera spazio o esporta un backup JSON");try{bindAll();syncDictCards();D.updatedAt=Date.now();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(()=>syncPush(),1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
+function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera spazio o esporta un backup JSON");try{bindAll();syncDictCards();D.updatedAt=Date.now();stamp();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(sync,1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
 function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>dayOf(Date.now());
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
@@ -611,10 +613,12 @@ const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
 function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
 /* Scarica un testo come file */
 function dlFile(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));toast("Backup scaricato")}
+function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));localStorage.setItem("hanzisrs.lastBackup",String(Date.now()));toast("Backup scaricato")}
+/* Promemoria: giorni dall'ultimo backup scaricato su questo dispositivo (null = mai) */
+const bkAge=()=>{const t=+localStorage.getItem("hanzisrs.lastBackup");return t?Math.floor((Date.now()-t)/DAY):null};
 /* Backup automatici fatti prima delle migrazioni, scaricabili come JSON */
 const bkKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith("hanzisrs.backup-")).sort();
-function bkBox(){const L=bkKeys();return `<div><b class=sl>Backup</b><small class=h>Prima di ogni aggiornamento del formato dati l'app salva una copia completa sul dispositivo. Consigliato: scarica un backup prima di ogni aggiornamento dell'app.</small><button onclick="expJson()">Scarica backup completo adesso</button>${L.map(k=>`<div class=row><small>${esc(k)}</small><button class=g onclick="dlFile('${esc(k)}.json',localStorage.getItem('${esc(k)}'))">Scarica</button></div>`).join("")}</div>`}
+function bkBox(){const L=bkKeys(),a=bkAge(),t=+localStorage.getItem("hanzisrs.lastBackup");return `<div><b class=sl>Backup</b><p id=bkage style="margin:0 0 6px;color:var(--${a===null||a>14?"no":"ok"})"><b>${a===null?"Nessun backup scaricato da questo dispositivo.":"Ultimo backup scaricato: "+new Date(t).toLocaleDateString("it",{day:"numeric",month:"long",year:"numeric"})+(a?" ("+a+(a==1?" giorno fa)":" giorni fa)"):" (oggi)")}</b>${a===null||a>14?" Scaricane uno adesso.":""}</p><small class=h>Prima di ogni aggiornamento del formato dati l'app salva una copia completa sul dispositivo. Consigliato: scarica un backup prima di ogni aggiornamento dell'app.</small><button onclick="expJson()">Scarica backup completo adesso</button>${L.map(k=>`<div class=row><small>${esc(k)}</small><button class=g onclick="dlFile('${esc(k)}.json',localStorage.getItem('${esc(k)}'))">Scarica</button></div>`).join("")}</div>`}
 /* SCHEDA PAROLA */
 /* EDITOR UNICO DELLA PAROLA: serve la pagina di modifica del Vocabolario e la scheda (bottom sheet).
    Una carta nata dal dizionario si modifica nella sua voce di dizionario (syncDictCards la ricopia nella carta). */
@@ -855,7 +859,7 @@ function setRow(x){const v=gp(D.set,x.k),j=JSON.stringify(x.k).replace(/"/g,"'")
  return `<div class=srow data-q="${esc((x.l+" "+x.h+" "+SEZ[x.s]).toLowerCase())}">${["num","range","sel","voice","key","text"].includes(x.t)?`<label for=${id}>${lab}</label>`:`<b class=sl>${lab}</b>`}${c}<small class=h>${esc(x.h)} Consigliato: ${esc(x.c||setFmt(x,x.def))}.</small></div>`}
 /* Parti delle sezioni che non sono singole impostazioni */
 const SEXTRA={
- dati:()=>`<div class=srow data-q="sincronizzazione email accesso supabase dispositivi"><b class=sl>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}"><div class=btns><button class=pri onclick="synLogin()">Accedi con email</button><button onclick="synCheck()">Verifica accesso</button><button onclick="syncPull()">Sincronizza ora</button><button class=g onclick="synLogout()">Esci</button></div><small class=h>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi.</small></div>
+ dati:()=>`<div class=srow data-q="sincronizzazione email accesso supabase dispositivi"><b class=sl>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}"><div class=btns><button class=pri onclick="synLogin()">Accedi con email</button><button onclick="synCheck()">Verifica accesso</button><button onclick="sync()">Sincronizza ora</button><button class=g onclick="synLogout()">Esci</button></div><small class=h>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi. Le modifiche fatte su dispositivi diversi si uniscono parola per parola; le cancellazioni non riappaiono.</small></div>
   <div class=srow data-q="backup scarica copia dati">${bkBox()}</div>
   <div class=srow data-q="esporta importa impostazioni file json"><b class=sl>Impostazioni su file</b><div class=btns><button onclick="dlFile('hanzi-impostazioni-'+new Date().toISOString().slice(0,10)+'.json',setExport())">Esporta impostazioni</button><label class=btnf>Importa impostazioni<input type=file accept=".json,application/json" onchange="setImportFile(this.files[0]);this.value=''"></label></div><small class=h>Un file JSON con le sole impostazioni, separato dai dati: utile per portarle su un altro dispositivo.</small></div>`,
  adv:()=>`<div class=srow data-q="confronto programmazione fsrs"><b class=sl>Confronto programmazione (risposta «Bene»)</b><small class=h>Ultime 5 schede ripassate: data prevista con il calcolo attuale e con FSRS.</small>${schedCompare()}</div>
@@ -1030,13 +1034,17 @@ function dictView(){const L=dictList();const sel=Object.keys(DSEL).filter(k=>DSE
    finché manca qualcosa è una Bozza. Una carta già studiata non viene mai tolta, anche se la voce torna incompleta. */
 const isDraft=x=>x.cat!=="Testi"&&!(String(x.py||"").trim()&&String(x.it||"").trim());
 const drafts=()=>D.dict.filter(isDraft);
-function syncDictCards(){const byDict=new Map();D.cards.forEach(c=>{if(c.dictId)byDict.set(c.dictId,c)});
+/* Carte nate dal dizionario: id "d_"+voce (uguale su ogni dispositivo). Se dopo una fusione due carte rispecchiano la
+   stessa voce, resta quella con più ripassi e l'altra se ne va con le sue schede. */
+function syncDictCards(){const byDict=new Map(),reps=id=>Object.keys(D.srs).filter(k=>k.split(":")[0]==id).reduce((a,k)=>a+(D.srs[k].reps||0),0),dup=[];
+ D.cards.forEach(c=>{if(!c.dictId)return;const o=byDict.get(c.dictId);if(!o){byDict.set(c.dictId,c);return}const lose=reps(c.id)>reps(o.id)?o:c;dup.push(lose.id);byDict.set(c.dictId,lose===o?c:o)});
+ if(dup.length){D.cards=D.cards.filter(c=>!dup.includes(c.id));Object.keys(D.srs).forEach(k=>{if(dup.includes(k.split(":")[0]))delete D.srs[k]})}
  const prog=new Set();Object.keys(D.srs).forEach(k=>{if(D.srs[k].reps>0)prog.add(k.split(":")[0])});
  const keep=new Set();
  D.dict.forEach(x=>{if(x.cat==="Testi")return;let c=byDict.get(x.id);
   if(isDraft(x)&&!(c&&prog.has(c.id)))return;keep.add(x.id);
   const cats=[...new Set([x.cat||"Vocaboli",...(x.tags||[])])],tags=x.tit?[x.tit]:[];
-  if(!c){D.cards.push(c={id:uid(),src:"percorso",dictId:x.id,zh:"",py:"",it:"",cats,tags,ex:"",exPy:"",exIt:"",added:x.ts||Date.now()});bindSrs(c)}
+  if(!c){D.cards.push(c={id:"d_"+x.id,src:"percorso",dictId:x.id,zh:"",py:"",it:"",cats,tags,ex:"",exPy:"",exIt:"",added:x.ts||Date.now()});bindSrs(c)}
   c.zh=x.zh;c.py=x.py||"";c.it=x.it||"";c.cats=cats;c.tags=tags;c.ex=x.ex||"";c.exPy="";c.exIt=""});
  const gone=D.cards.filter(c=>c.dictId&&!keep.has(c.dictId)).map(c=>c.id);
  if(gone.length){D.cards=D.cards.filter(c=>!c.dictId||keep.has(c.dictId));Object.keys(D.srs).forEach(k=>{if(gone.includes(k.split(":")[0]))delete D.srs[k]})}}
@@ -1218,24 +1226,68 @@ function schedCompare(){const L=D.cards.filter(c=>c.reps).sort((a,b)=>(b.last||0
   return `<div class=row><span class=zh style="font-size:20px">${esc(c.zh)}</span><small>attuale: ${f(a.due)} · FSRS: ${f(b.due)}</small></div>`}).join("")}
 /* Sincronizzazione Supabase */
 const SB_URL="https://efbbdrjjtebllokjvvxb.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmYmJkcmpqdGVibGxva2p2dnhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjIxMDAsImV4cCI6MjExMTY5ODEwMH0.HXk7dN-SObYz4SueViDAF20ExlT6RYs2eNDgZ9ATsvM";
-let SB=null,SESS=null,PUSHT=null,SYN="";
+/* SINCRONIZZAZIONE PER ELEMENTO (Supabase, tabella user_data invariata: una riga per utente, payload jsonb).
+   Ogni carta, frase, nota, voce del dizionario e scheda di ripasso ha u = momento dell'ultima modifica: lo assegna save()
+   confrontando con l'ultimo stato salvato (SNAP). Le cancellazioni lasciano una lapide in D.del ("tipo:id" -> momento),
+   così non riappaiono dall'altro dispositivo. Le impostazioni sono un solo elemento (D.setU). Il registro si unisce. */
+const COLL={cards:"card",sents:"sent",notes:"note",dict:"dict"};
+let SNAP=null;
+const noU=o=>{const{u,...r}=o;return JSON.stringify(r)};
+function snapOf(d){const m=new Map();Object.entries(COLL).forEach(([k,t])=>(d[k]||[]).forEach(x=>m.set(t+":"+x.id,noU(x))));Object.keys(d.srs||{}).forEach(k=>m.set("srs:"+k,noU(d.srs[k])));m.set("set",JSON.stringify(d.set));return m}
+function stamp(){const n=Date.now(),now=snapOf(D);
+ if(SNAP){const ch=(key,o)=>{if(SNAP.get(key)!==now.get(key))o.u=n};
+  Object.entries(COLL).forEach(([k,t])=>D[k].forEach(x=>ch(t+":"+x.id,x)));Object.keys(D.srs).forEach(k=>ch("srs:"+k,D.srs[k]));
+  if(SNAP.get("set")!==now.get("set"))D.setU=n;
+  SNAP.forEach((_,key)=>{if(key!="set"&&!now.has(key))D.del[key]=n})}
+ SNAP=now}
+/* Fusione di due archivi (non modifica gli originali). Per ogni elemento vince u più recente; a parità vince l'archivio
+   salvato più di recente. Un elemento con lapide più recente della sua ultima modifica resta cancellato. */
+function mergeData(L,R){L=clone(L);R=clone(R);const del=Object.assign({},L.del);Object.entries(R.del||{}).forEach(([k,t])=>{if(!(del[k]>=t))del[k]=t});
+ const newer=(R.updatedAt||0)>(L.updatedAt||0),pick=(a,b)=>!a?b:!b?a:(b.u||0)>(a.u||0)||(b.u||0)==(a.u||0)&&newer?b:a,alive=(key,o)=>!(del[key]>=(o.u||0));
+ const out=Object.assign({},newer?R:L,{del,undo:L.undo||null});
+ Object.entries(COLL).forEach(([k,t])=>{const B=new Map((R[k]||[]).map(x=>[x.id,x])),seen=new Set(),res=[];
+  (L[k]||[]).forEach(a=>{seen.add(a.id);const w=pick(a,B.get(a.id));if(alive(t+":"+a.id,w))res.push(w)});
+  (R[k]||[]).forEach(b=>{if(!seen.has(b.id)&&alive(t+":"+b.id,b))res.push(b)});out[k]=res});
+ out.notes.sort((a,b)=>(b.ts||0)-(a.ts||0));
+ out.srs={};new Set([...Object.keys(L.srs||{}),...Object.keys(R.srs||{})]).forEach(k=>{const w=pick((L.srs||{})[k],(R.srs||{})[k]);if(alive("srs:"+k,w))out.srs[k]=w});
+ const seenL=new Set();out.log=[...(L.log||[]),...(R.log||[])].filter(l=>{const k=l.t+"|"+l.id+"|"+(l.sk||"");return seenL.has(k)?false:seenL.add(k)}).sort((a,b)=>a.t-b.t);
+ const sw=(R.setU||0)>(L.setU||0)||(R.setU||0)==(L.setU||0)&&newer;out.set=sw?R.set:L.set;out.setU=Math.max(L.setU||0,R.setU||0);
+ out.updatedAt=Math.max(L.updatedAt||0,R.updatedAt||0);out.schemaVersion=SCHEMA;return out}
+/* Archivio remoto portato al formato attuale (senza toccare quello locale) */
+function syncRemote(p){const o=clone(p);if((o.schemaVersion||0)>SCHEMA)throw new Error("Sul cloud ci sono dati di una versione più nuova dell'app: ricarica la pagina per aggiornarla, poi sincronizza. Nessun dato modificato.");
+ ["cards","log","sents","notes","dict"].forEach(k=>o[k]=o[k]||[]);o.srs=o.srs||{};o.del=o.del||{};o.set=setDefaults(o.set||{});migrate(o);return o}
+const dataSig=d=>JSON.stringify([d.cards,d.sents,d.notes,d.dict,d.srs,d.log.length,d.set]);
+let SB=null,SESS=null,PUSHT=null,SYN="",SYNCING=false,AGAIN=false;
 function synInit(){try{if(!SB&&window.supabase)SB=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}return SB}
 function synMsg(m){SYN=m;const e=$("#syn");if(e)e.textContent=m}
 async function syncStart(){if(!synInit()){synMsg("Sincronizzazione non disponibile qui");return}
  const r=await SB.auth.getSession();SESS=r.data.session;
- SB.auth.onAuthStateChange((_e,x)=>{SESS=x;if(x)syncPull()});
- if(SESS)syncPull()}
+ SB.auth.onAuthStateChange((_e,x)=>{SESS=x;if(x)sync()});
+ if(SESS)return sync()}
 async function synCheck(){if(!synInit())return synMsg("Sincronizzazione non disponibile qui");const r=await SB.auth.getSession();SESS=r.data.session;
- synMsg(SESS?"Connesso come "+SESS.user.email:"Non connesso su questo dispositivo: apri il link della posta qui");if(SESS)syncPull()}
-async function syncPull(){if(!synInit())return synMsg("Sincronizzazione non disponibile qui");if(!SESS){const r=await SB.auth.getSession();SESS=r.data.session}if(!SESS)return synMsg("Non connesso su questo dispositivo: apri il link della posta qui");synMsg("Sincronizzo...");
- const r=await SB.from("user_data").select("payload,updated_at").eq("user_id",SESS.user.id).maybeSingle();
- if(r.error)return synMsg("Errore: "+r.error.message);
- const remote=r.data?Date.parse(r.data.updated_at):0;
- if(r.data&&remote>(D.updatedAt||0)){init(r.data.payload);D.updatedAt=remote;localStorage.setItem(K,JSON.stringify(D));render();synMsg("Dati aggiornati dal cloud")}
- else{await syncPush();synMsg("Sincronizzato")}}
-async function syncPush(){if(!synInit()||!SESS)return;
- const r=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:D,updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
- if(r.error)synMsg("Errore salvataggio: "+r.error.message)}
+ synMsg(SESS?"Connesso come "+SESS.user.email:"Non connesso su questo dispositivo: apri il link della posta qui");if(SESS)return sync()}
+/* Un ciclo: scarica, fonde, salva in locale, carica l'unione. Se qualcosa va storto non scrive nulla. */
+async function sync(){if(!synInit())return synMsg("Sincronizzazione non disponibile qui");
+ if(!SESS){const r=await SB.auth.getSession();SESS=r.data.session}if(!SESS)return synMsg("Non connesso su questo dispositivo: apri il link della posta qui");
+ if(D.migrationBlocked)return synMsg("Sincronizzazione sospesa finché l'aggiornamento dei dati non è completato");
+ if(SYNCING){AGAIN=true;return}SYNCING=true;synMsg("Sincronizzo...");
+ try{let r;try{r=await SB.from("user_data").select("payload,updated_at").eq("user_id",SESS.user.id).maybeSingle()}catch(e){r={error:e}}
+  if(r.error)return synMsg("Sincronizzazione non riuscita (rete o server): nessun dato modificato. "+(r.error.message||""));
+  if(r.data&&r.data.payload){let R,M;
+   try{R=syncRemote(r.data.payload)}catch(e){return synMsg(e.message)}
+   /* Prima della prima fusione su questo dispositivo: backup completo */
+   if(!localStorage.getItem("hanzisrs.synced")){const bk="hanzisrs.backup-sync-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
+    try{localStorage.setItem(bk,JSON.stringify(D))}catch(e){}if(!localStorage.getItem(bk))return synMsg("Backup locale non riuscito: sincronizzazione sospesa, nessun dato modificato. Esporta un backup JSON.")}
+   try{M=mergeData(D,R)}catch(e){return synMsg("Fusione non riuscita: nessun dato modificato. "+e.message)}
+   const before=dataSig(D);M.updatedAt=Date.now();
+   try{localStorage.setItem(K,JSON.stringify(M))}catch(e){return synMsg("Memoria locale piena: sincronizzazione sospesa, nessun dato modificato")}
+   D=M;bindAll();syncDictCards();SNAP=snapOf(D);LEXV++;
+   if(dataSig(D)!=before&&!SHEET&&!NOTE)render()}
+  const w=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:D,updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
+  if(w.error)return synMsg("Invio al cloud non riuscito: "+w.error.message+". I dati di questo dispositivo sono al sicuro.");
+  localStorage.setItem("hanzisrs.synced",String(Date.now()));synMsg("Sincronizzato alle "+new Date().toLocaleTimeString("it",{hour:"2-digit",minute:"2-digit"}))}
+ catch(e){synMsg("Sincronizzazione non riuscita: "+e.message)}
+ finally{SYNCING=false;if(AGAIN){AGAIN=false;clearTimeout(PUSHT);PUSHT=setTimeout(sync,1500)}}}
 async function synLogin(){if(!synInit())return toast("Non disponibile qui");const em=($("#semail").value||"").trim();if(!em)return toast("Scrivi la tua email");localStorage.setItem("hanzi_email",em);
  const r=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
  synMsg(r.error?"Errore: "+r.error.message:"Link inviato: aprilo dalla posta su questo dispositivo")}
