@@ -1,0 +1,317 @@
+/* Test Playwright: apre index.html in Chromium headless, controlla la console e il comportamento.
+   Uso: node e2e/run.js  (dalla cartella tests/) */
+const { chromium } = require("playwright");
+const path = require("path"), fs = require("fs");
+const ROOT = path.resolve(__dirname, "../.."), SHOTS = path.join(__dirname, "..", "shots");
+fs.mkdirSync(SHOTS, { recursive: true });
+const DAY = 864e5;
+
+/* Le librerie sono in vendor/: nessuna CDN. Supabase non è raggiungibile nei test. */
+async function routeCdn(page) { await page.route(/supabase\.co/, r => r.abort()) }
+/* Voce cinese finta, così la versione Ascolto è attiva */
+const FAKE_VOICE = `(()=>{const s=window.speechSynthesis;if(!s)return;s.getVoices=()=>[{lang:"zh-CN",name:"finta"}];s.speak=()=>{};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}})()`;
+
+function seed(now) {
+  const cards = [], srs = {}, W = "我 你 他 好 是 不 人 大 中 学 生 吃 喝 水 茶".split(" "), P = "wǒ nǐ tā hǎo shì bù rén dà zhōng xué shēng chī hē shuǐ chá".split(" ");
+  W.forEach((zh, i) => {
+    const id = "c" + i;
+    cards.push({ id, src: "esterno", zh, py: P[i], it: "parola " + i, cats: ["HSK 1"], tags: [], img: null, ex: "", exPy: "", exIt: "", added: 1e12 + i });
+    const old = now - (5 + i) * DAY;
+    if (i < 10) srs[id] = { reps: 3, lapses: 0, S: 4, D: 5, due: now - (i + 1) * 6e4, last: old, first: old, lg: 3, cons: 0, eerr: 0 };
+    if (i < 6) srs[id + ":production"] = { reps: 2, lapses: 0, S: 3, D: 5, due: now - (i + 1) * 6e4 - 3e4, last: old, first: old, lg: 3, cons: 0, eerr: 0 };
+    if (i < 3) srs[id + ":pinyin"] = { reps: 1, lapses: 0, S: 2, D: 5, due: now - 9e4, last: old, first: old, lg: 3, cons: 0, eerr: 0 };
+  });
+  return { schemaVersion: 5, cards, srs, log: [], sents: [], notes: [], dict: [], set: {} };
+}
+
+const checks = [];
+const ok = (c, m) => { checks.push((c ? "OK   " : "FAIL ") + m); if (!c) process.exitCode = 1 };
+
+const errs = [];
+/* Nuova pagina con dati iniziali. opts.clipboard: concede gli appunti; opts.noClipboard: li toglie */
+async function open(b, d, opts = {}) {
+  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light" });
+  if (opts.clipboard) await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const p = await ctx.newPage();
+  p.on("console", m => { if (m.type() == "error" || m.type() == "warning") errs.push(m.type() + ": " + m.text()) });
+  p.on("pageerror", e => errs.push("pageerror: " + e.message));
+  await routeCdn(p);
+  await p.addInitScript(FAKE_VOICE);
+  if (opts.noClipboard) await p.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: undefined }) });
+  await p.addInitScript(d => { if (!localStorage.getItem("hanzisrs.v1")) localStorage.setItem("hanzisrs.v1", d) }, JSON.stringify(d));
+  await p.goto("file://" + path.join(ROOT, "index.html"));
+  await p.waitForTimeout(600);
+  return p;
+}
+const shot = (p, n, full) => p.screenshot({ path: path.join(SHOTS, n + ".png"), fullPage: !!full });
+
+async function blockA(b) {
+  const p = await open(b, seed(Date.now()));
+  ok(await p.evaluate(() => typeof FSRS == "object" && typeof FSRS.fsrs == "function"), "FSRS caricato da vendor/");
+  await shot(p, "a-home");
+  await p.click("text=Inizia ripasso");
+  /* le prime 10 carte mostrano più di un tipo di fronte */
+  const seen = [];
+  for (let i = 0; i < 10; i++) {
+    const sk = await p.getAttribute("#card", "data-sk");
+    const id = await p.evaluate(() => cur && cur.id);
+    seen.push(id + ":" + sk);
+    await p.keyboard.press("ArrowRight");
+    await p.waitForTimeout(50);
+  }
+  const kinds = new Set(seen.map(x => x.split(":")[1]));
+  ok(kinds.size > 1, "A: prime 10 carte, tipi di fronte: " + [...kinds].join(", "));
+  const ids = seen.map(x => x.split(":")[0]);
+  ok(ids.every((x, i) => ids.slice(Math.max(0, i - 3), i).indexOf(x) < 0), "A: stessa parola mai a meno di 4 voci: " + ids.join(" "));
+  ok((await p.evaluate(() => D.log.length)) == 10, "A: 10 valutazioni registrate");
+  for (const v of ["home", "ex", "stats", "lib", "set", "dict", "sents", "drafts"]) { await p.evaluate(v => go(v), v); await p.waitForTimeout(100) }
+  await p.evaluate(() => { go("ex"); setCat("quiz") });
+  ok(await p.evaluate(() => !!Q), "A: Quiz raggiungibile da Allenamento");
+  await p.close();
+}
+
+async function blockF(b) {
+  const d = seed(Date.now());
+  d.dict = [{ id: "d1", zh: "老师", py: "", pos: "", it: "", tags: [], ex: "", tit: "", cat: "Vocaboli", ts: 1 }];
+  let p = await open(b, d, { clipboard: true });
+  ok((await p.textContent("#drn")) == "1", "F: badge Bozze = 1");
+  await p.click("nav button[data-v=drafts]");
+  await p.fill("#dradd", "朋友");
+  await p.click("text=+ Aggiungi alle Bozze");
+  ok((await p.textContent("#drn")) == "2", "F: parola aggiunta, badge = 2");
+  await p.click("text=Copia tutto per l'AI");
+  await p.waitForTimeout(200);
+  const cb = await p.evaluate(() => navigator.clipboard.readText());
+  ok(cb.endsWith("\n\n老师\n朋友") && cb.startsWith("Sei un assistente"), "F: un clic copia prompt + elenco negli appunti");
+  ok((await p.locator("text=inviata").count()) == 2, "F: bozze segnate come inviate");
+  await p.fill("#drai", "老师;lǎoshī;HSK1;insegnante. 他是老师。\n朋友;péngyou;HSK1;amico\nriga sbagliata");
+  await p.click("text=Leggi la risposta");
+  await shot(p, "f-anteprima");
+  ok((await p.evaluate(() => DRPV.bad.length)) == 1 && (await p.inputValue("#drai")).includes("riga sbagliata"), "F: anteprima segnala le righe scartate, testo incollato conservato");
+  await p.click("text=Conferma e crea le carte");
+  ok((await p.evaluate(() => drafts().length)) == 0 && (await p.evaluate(() => D.cards.some(c => c.zh == "老师" && c.it == "insegnante"))), "F: risposta dell'AI crea le carte e svuota le bozze");
+  await p.close();
+  p = await open(b, d, { noClipboard: true });
+  await p.evaluate(() => go("drafts"));
+  await p.click("text=Copia tutto per l'AI");
+  const sel = await p.evaluate(() => { const t = document.querySelector("#clipm textarea"); return t && t.selectionEnd - t.selectionStart == t.value.length && t.value.length > 0 });
+  await shot(p, "f-senza-clipboard");
+  ok(sel, "F: senza clipboard, riquadro con testo già selezionato");
+  await p.close();
+}
+
+async function blockG(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.click("text=Inizia ripasso");
+  await p.keyboard.press("Space");
+  await p.waitForTimeout(400); /* fine della rotazione della carta */
+  const id = await p.evaluate(() => cur.id), box = await p.locator("#card").boundingBox();
+  await p.mouse.move(box.x + 60, box.y + 40); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
+  ok(await p.isVisible("#sheet"), "G: pressione prolungata sulla carta apre la scheda");
+  ok((await p.evaluate(() => flip)) == 1, "G: la carta resta girata (la pressione non la gira)");
+  await p.keyboard.press("ArrowRight");
+  ok((await p.evaluate(() => D.log.length)) == 0, "G: con la scheda aperta la tastiera non valuta la carta");
+  await shot(p, "g-scheda");
+  await p.click("#sheet >> text=✎ Modifica");
+  await p.fill("#f_it", "traduzione corretta");
+  await p.click("#sheet button:text-is(\"Salva\")");
+  await p.keyboard.press("Escape");
+  ok(!(await p.isVisible("#sheet")), "G: Esc chiude la scheda");
+  const st = await p.evaluate(() => [cur.id, flip, D.cards.find(c => c.id == cur.id).it]);
+  ok(st.join() == id + ",1,traduzione corretta" && (await p.textContent("#card")).includes("traduzione corretta"), "G: stessa carta, girata, con il testo nuovo " + st.join() + " atteso " + id);
+  await p.evaluate(() => { go("ex"); setCat("speedy") });
+  const tb = await p.locator("[data-word] >> nth=0").boundingBox();
+  await p.mouse.move(tb.x + 10, tb.y + 10); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
+  ok(await p.isVisible("#sheet"), "G: pressione prolungata su una tessera di Accoppia apre la scheda");
+  ok((await p.evaluate(() => MG.sl)) == null, "G: la pressione prolungata non seleziona la tessera");
+  await p.click("#sheet button[aria-label=Chiudi]");
+  await p.evaluate(() => setCat("quiz"));
+  await p.click(".opt >> nth=0");
+  await p.click("text=ⓘ Scheda");
+  await p.click("#sheet button[aria-label=Chiudi]");
+  ok((await p.evaluate(() => Q.done)) == 1 && (await p.locator("text=Avanti").count()) == 1, "G: dopo la scheda il quiz mostra ancora l'esito");
+  await p.close();
+}
+
+async function blockH(b) {
+  const d = seed(Date.now());
+  d.sents = [{ id: "s1", src: "esterno", zh: "我们坐出租车去火车站。", py: "wǒmen zuò chūzūchē qù huǒchēzhàn", it: "Andiamo alla stazione in taxi", lv: 1, tg: "" }];
+  const p = await open(b, d);
+  await p.waitForFunction(() => CEDW && window.pinyinPro);
+  const EXP = { "我是中国人。": "我|是|中国人|。", "我想去商店买东西。": "我|想|去|商店|买东西|。", "桌子上有一本书。": "桌子|上|有|一|本|书|。", "我们坐出租车去火车站。": "我们|坐|出租车|去|火车站|。", "星期六我们去飞机场。": "星期六|我们|去|飞机场|。" };
+  const got = await p.evaluate(E => Object.keys(E).map(t => segWords(t).join("|")), EXP);
+  ok(got.join() == Object.values(EXP).join(), "H: Chromium, scomposizioni attese: " + got.join("  "));
+  await p.evaluate(() => { go("ex"); setCat("frasi"); FM = "ro"; RO = null; render() });
+  const n = await p.locator("#reb [data-rs]").count();
+  ok(n == 5, "H: Riordina usa 5 tessere-parola (non 10 caratteri): " + n);
+  for (const w of ["我们", "坐", "出租车", "去", "火车站"]) await p.click(`#reb [data-rs]:has(.zh:text-is("${w}"))`);
+  ok((await p.locator("text=Corretta!").count()) == 1, "H: ordine giusto riconosciuto");
+  await shot(p, "h-riordina");
+  await p.click("text=Correggi la scomposizione");
+  ok((await p.evaluate(() => V)) == "seg", "H: dalla soluzione si apre Scomponi");
+  await shot(p, "h-scomponi");
+  const before = await p.evaluate(() => drafts().length);
+  await p.click(".st-unk >> text=+ Bozze >> nth=0");
+  ok((await p.evaluate(() => drafts().length)) == before + 1, "H: parola sconosciuta mandata alle Bozze con un tocco");
+  await p.evaluate(() => go("sents"));
+  await p.fill("#sio", "我很高兴认识你,wǒ hěn gāoxìng rènshi nǐ,Piacere di conoscerti,1,认识");
+  await p.click("text=Importa frasi incollate");
+  await p.waitForTimeout(200);
+  ok((await p.evaluate(() => D.sents.at(-1).seg.join("|"))) == "我|很|高兴|认识|你", "H: frase importata già scomposta");
+  await p.close();
+}
+
+async function blockI(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.evaluate(() => { REV = 1; go("home"); flip = 1; render() });
+  const id = await p.evaluate(() => cur.id);
+  await p.click("#isl");
+  ok((await p.locator("#note textarea").count()) == 1, "I: il pulsante flottante apre la nota senza lasciare la carta");
+  await p.fill("#nt", "ricordare il tono");
+  await shot(p, "i-nota-rapida");
+  await p.click("text=Salva nota");
+  ok((await p.evaluate(() => [cur.id, flip, D.log.length, D.notes[0].ref && D.notes[0].ref.id].join())) == [id, 1, 0, id].join(), "I: stessa carta, stessa faccia, nessuna valutazione, nota collegata");
+  ok((await p.locator("#card .ntag").count()) == 1, "I: indicatore di nota sulla carta");
+  await p.click("nav >> text=Note");
+  ok((await p.locator("#nlist .box").count()) == 1, "I: la nota compare nella vista Note");
+  await p.selectOption("select[aria-label=Tipo]", "libere");
+  ok((await p.locator("#nlist .box").count()) == 0, "I: filtro Libere");
+  await shot(p, "i-note");
+  await p.close();
+}
+
+async function blockJ(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.evaluate(() => go("set"));
+  const secs = await p.locator("section[data-sec] h3").allTextContents();
+  ok(secs.join("|") == "Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
+  const noHelp = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => !r.querySelector("small.h")).length);
+  ok(noHelp == 0, "J: ogni impostazione ha la sua spiegazione");
+  await shot(p, "j-impostazioni", true);
+  await p.fill("#setq", "vibra");
+  const vis = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => r.offsetParent).map(r => r.dataset.q.slice(0, 20)));
+  ok(vis.length == 1 && vis[0].startsWith("vibrazione"), "J: la ricerca trova l'impostazione: " + vis.join(","));
+  await p.fill("#setq", "");
+  await p.click("button:text-is('Intensivo')");
+  ok((await p.evaluate(() => [D.set.profile, D.set.newPerDay].join())) == "intensivo,20", "J: profilo Intensivo");
+  await p.selectOption("#s_accent", "blu");
+  const ac = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ac").trim());
+  ok(ac == "#1d5fbf", "J: colore di accento applicato: " + ac);
+  await p.fill("#s_newPerDay", "7"); await p.press("#s_newPerDay", "Tab");
+  ok((await p.evaluate(() => [D.set.profile, D.set.newPerDay].join())) == "custom,7", "J: modifica → Personalizzato");
+  ok((await p.locator("button:text-is('Personalizzato')").count()) == 1, "J: pulsante Personalizzato");
+  await p.focus("#s_keys_1"); await p.keyboard.press("j");
+  ok((await p.evaluate(() => D.set.keys[1])) == "j", "J: tasto rapido catturato");
+  const dl = p.waitForEvent("download");
+  await p.click("text=Esporta impostazioni");
+  const f = await (await dl).path();
+  ok(JSON.parse(fs.readFileSync(f, "utf8")).set.newPerDay == 7, "J: file delle impostazioni scaricato");
+  await p.evaluate(() => { REV = 1; go("home") });
+  const id = await p.evaluate(() => cur.id);
+  await p.keyboard.press("j");
+  ok((await p.evaluate(() => D.log.length == 1 && D.log[0].g == 1 && D.log[0].id)) == id, "J: il tasto scelto valuta la carta");
+  await p.evaluate(() => { D.set.theme = "dark"; save(); go("set") });
+  await shot(p, "j-impostazioni-scuro");
+  await p.close();
+}
+
+/* Blocco B+K: screenshot a 390×844 e 1280×800, chiaro e scuro; nessun testo tagliato, nessuno scorrimento orizzontale */
+async function blockB(b) {
+  const now = Date.now(), d = seed(now);
+  for (let i = 0; i < 160; i++) d.log.push({ t: now - Math.floor(i / 6) * DAY - i * 6e4, id: "c" + (i % 10), k: "s", sk: SKS[i % 4], g: i % 5 ? 3 : 1, ok: i % 5 ? 1 : 0, n: 0, ms: 4000 });
+  d.cards[0].ex = "我爱我的家。"; d.cards[0].exIt = "Amo la mia casa.";
+  d.dict = [{ id: "d1", zh: "学校", py: "xuéxiào", it: "scuola", cat: "Vocaboli" }];
+  const bad = [];
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = `${vw}-${scheme}`;
+    const check = async name => {
+      const r = await p.evaluate(() => {
+        const m = document.querySelector("main"), out = [];
+        if (document.documentElement.scrollWidth > innerWidth + 1) out.push("pagina più larga dello schermo");
+        if (m.scrollWidth > m.clientWidth + 1) out.push("scorrimento orizzontale in main");
+        document.querySelectorAll("main button, main h2, main h3, main label, main .chip, main .sktag, nav button, .rate button").forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push("tagliato: " + e.textContent.trim().slice(0, 30)) });
+        return out;
+      });
+      r.forEach(x => bad.push(`${tag} ${name}: ${x}`));
+      await shot(p, `b-${tag}-${name}`);
+    };
+    await check("home");
+    for (const sk of SKS) {
+      await p.evaluate(sk => { D.set.skills = [sk]; REV = 1; flip = 0; go("home") }, sk);
+      await check("carta-" + sk + "-fronte");
+      await p.evaluate(() => { flip = 1; render() });
+      await check("carta-" + sk + "-retro");
+    }
+    await p.evaluate(() => { D.set.skills = SK.slice(); REV = 0; go("ex"); setCat("quiz") }); await check("esercizi");
+    await p.evaluate(() => go("stats")); await check("statistiche");
+    await p.evaluate(() => go("dict")); await check("dizionario");
+    await p.evaluate(() => go("set")); await check("impostazioni");
+    await p.close();
+  }
+  ok(bad.length == 0, "B: nessun testo tagliato né scorrimento orizzontale" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
+  /* K: il cursore segue i valori, tastiera compresa */
+  const p = await open(b, d);
+  await p.evaluate(() => go("set"));
+  const r = p.locator("#s_ret");
+  await r.focus(); await p.keyboard.press("End");
+  ok((await r.getAttribute("aria-valuetext")) == "97%" && (await r.evaluate(e => e.style.getPropertyValue("--p"))) == "100%", "K: tasto Fine → 97%, binario pieno");
+  await p.keyboard.press("Home");
+  ok((await r.getAttribute("aria-valuetext")) == "80%", "K: tasto Inizio → 80%");
+  const box = await r.boundingBox();
+  await p.mouse.move(box.x + 14, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  ok(await p.isVisible("#rgtip"), "K: etichetta del valore durante il trascinamento: " + (await p.locator("#rgtip").textContent().catch(() => "")));
+  await p.mouse.up();
+  ok(!(await p.isVisible("#rgtip")), "K: etichetta nascosta al rilascio");
+  const sty = await p.evaluate(() => { const e = document.querySelector("#s_ret"); return [getComputedStyle(e).touchAction, document.querySelectorAll("input[type=range]").length] });
+  ok(sty[0] == "pan-y", "K: trascinare il cursore non fa scorrere la pagina in orizzontale (touch-action " + sty[0] + ")");
+  await p.close();
+}
+const SKS = ["recognition", "production", "pinyin", "listening"];
+
+/* Blocco D: da un server HTTP locale l'app si installa, poi si apre offline e mostra APP_VERSION */
+async function blockD(b) {
+  const http = require("http"), MIME = { ".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
+  const srv = http.createServer((q, r) => {
+    const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/$/, "/index.html"));
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end() }
+    r.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+  });
+  await new Promise(r => srv.listen(0, r));
+  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), logs = [];
+  p.on("console", m => { logs.push(m.text()); if (m.type() == "error") errs.push("D: " + m.text()) });
+  p.on("pageerror", e => errs.push("D pageerror: " + e.message));
+  await routeCdn(p);
+  await p.goto(url);
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload(); await p.waitForTimeout(500);
+  const ver = await p.evaluate(() => APP_VERSION);
+  ok(logs.some(l => l == "Hanzi SRS " + ver), "D: APP_VERSION in console: " + ver);
+  ok(await p.evaluate(() => !!navigator.serviceWorker.controller), "D: pagina controllata dal service worker");
+  const keys = await p.evaluate(() => caches.keys());
+  ok(keys.includes("hanzisrs-" + ver), "D: cache con il numero di versione: " + keys.join(","));
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForTimeout(800);
+  const st = await p.evaluate(() => [typeof FSRS, typeof pinyinPro, typeof XLSX, typeof supabase, !!document.querySelector("main").innerHTML]);
+  ok(st.join() == "object,object,object,object,true", "D: offline l'app si apre con tutte le librerie: " + st.join());
+  await p.evaluate(() => go("set"));
+  ok((await p.textContent("#appv")) == ver, "D: versione visibile in Impostazioni");
+  await p.click("text=Controlla aggiornamenti");
+  ok(/non raggiungibile/.test(await p.textContent("#toast")), "D: offline il controllo aggiornamenti lo dice senza cancellare la cache");
+  ok((await p.evaluate(() => caches.keys())).length == 1, "D: cache intatta");
+  await ctx.setOffline(false);
+  await p.click("text=Controlla aggiornamenti"); await p.waitForTimeout(300);
+  ok(/già l'ultima versione/.test(await p.textContent("#toast")), "D: online, stessa versione: «Hai già l'ultima versione»");
+  await shot(p, "d-versione");
+  await ctx.close(); srv.close();
+}
+
+(async () => {
+  const b = await chromium.launch();
+  const only = process.argv[2];
+  process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD })) if (!only || only.includes(k)) await f(b);
+  ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
+  console.log(checks.join("\n"));
+  await b.close();
+})();

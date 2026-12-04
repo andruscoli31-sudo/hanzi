@@ -16,24 +16,29 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 ## File
 
 - `index.html`: l'intera applicazione (HTML, CSS, JavaScript). Resta un unico file per semplicità di pubblicazione, salvo diversa indicazione nel piano.
+- `sw.js`: service worker (uso offline). La versione della cache viene da `APP_VERSION` in `index.html` (`sw.js?v=...`).
+- `vendor/`: librerie in locale con licenze e hash (`vendor/README.md`, `vendor/SHA256SUMS`).
 - `manifest.json`, `icon.svg`, `icon-192.png`, `icon-512.png`: installazione come PWA.
 - `.nojekyll`: GitHub Pages non elabora la cartella.
 - `README.md`: istruzioni di pubblicazione e uso.
+- `tests/`: harness Node (`unit/`) e Playwright (`e2e/run.js`), comandi in `tests/README.md`.
 
 ## Modello dati (`D`, salvato in `localStorage` e sincronizzato su Supabase)
 
-- `D.cards[]`: contenuto delle parole (`id`, `zh`, `py`, `it`, `cats`, `img`, `ex`, ecc.). Nessuno stato di ripasso dentro la carta.
+- `D.cards[]`: contenuto delle parole (`id`, `zh`, `py`, `it`, `cats`, `img`, `ex`, `arch`, ecc.). Nessuno stato di ripasso dentro la carta. Le carte nate dal dizionario hanno `dictId` e id `d_<voce>`.
 - `D.srs[id]`: stato di ripasso FSRS della parola (`reps, lapses, S, D, due, last, first, lg, cons, eerr`). Le proprietà sono collegate alle carte con `bindSrs`/`Object.defineProperty`.
 - `D.srs["id:competenza"]`: stato di ripasso di una competenza diversa dal riconoscimento.
 - `D.log[]`: storico. Eventi `k:"s"` (flashcard) con `g` (1-4), `sk` (competenza), `ok`, `n` (nuova); eventi `k:"e"` (esercizi) con `sk`, `ok`, `ms`.
-- `D.sents`, `D.dict` (dizionario personale: dopo il Blocco F le voci non ancora carte sono le «Bozze»), `D.notes`, `D.set` (impostazioni), `D.undo`.
-- `schemaVersion` attuale: 4.
+- `D.sents`, `D.dict` (dizionario personale: le voci senza pinyin o traduzione sono le «Bozze»; campo facoltativo `seg` = scomposizione in parole), `D.notes` (`ref={tipo,id}` se collegata), `D.set` (impostazioni: un solo registro `SETS` in `index.html` con default consigliati; `profile`, `custom`), `D.undo`.
+- Sincronizzazione per elemento: `u` (ultima modifica) su carte, frasi, note, voci e schede, assegnato da `save()`; `D.del` = lapidi delle cancellazioni (`"tipo:id"` → momento); `D.setU` per le impostazioni.
+- `schemaVersion` attuale: 10.
 
 ## Regole di ripasso
 
 - Valutazione FSRS a 4 livelli: 1 Again, 2 Hard, 3 Good, 4 Easy. Gesti diagonali: sinistra-basso 1, sinistra-alto 2, destra-basso 3, destra-alto 4. Tastiera: frecce, spazio, Z.
 - Sessione mista: `mixOrder` alterna ripassi e nuove parole (ogni `D.set.mixEvery`, default 3). `spaceOut` evita ripetizioni ravvicinate della stessa parola.
-- Librerie esterne: `ts-fsrs@5.4.1` (nome globale `FSRS`), `seedrandom@3.0.5`, `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5.
+- Valutazione dai pulsanti (quattro livelli) o dai gesti; mappa dei gesti e tasti configurabili in Impostazioni (consigliato: frecce ← ↓ → ↑, spazio, Z).
+- Librerie in `vendor/`: `ts-fsrs@5.4.1` (nome globale `FSRS`), `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5, `pinyin-pro@3.29.5`, elenco di parole CC-CEDICT. `seedrandom` non è più usato.
 
 ## Come si verifica
 

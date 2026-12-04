@@ -1,0 +1,9 @@
+{
+  "name": "hanzisrs-tests",
+  "private": true,
+  "description": "Test di Hanzi SRS: harness Node (vm) e Playwright",
+  "scripts": {
+    "test": "node --test unit/*.test.js",
+    "e2e": "node e2e/run.js"
+  }
+}
