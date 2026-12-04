@@ -4,11 +4,6 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const DAY = 864e5;
 
-/* Libreria: prima vendor/ (Blocco D), altrimenti node_modules dei test */
-function lib(vendorName, modPath) {
-  const v = path.join(ROOT, "vendor", vendorName);
-  return fs.existsSync(v) ? v : path.join(__dirname, "node_modules", modPath);
-}
 
 function appScript() {
   const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -75,10 +70,7 @@ function makeApp(opts = {}) {
   }
   vm.createContext(ctx);
   vm.runInContext(`(()=>{const RD=Date;class FD extends RD{constructor(...a){a.length?super(...a):super(globalThis.__now)}static now(){return globalThis.__now}}globalThis.Date=FD})()`, ctx);
-  if (!opts.noFsrs) {
-    vm.runInContext(fs.readFileSync(lib("seedrandom.min.js", "seedrandom/seedrandom.min.js"), "utf8"), ctx);
-    vm.runInContext(fs.readFileSync(lib("ts-fsrs.umd.js", "ts-fsrs/dist/index.umd.js"), "utf8"), ctx);
-  }
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "vendor", "ts-fsrs.umd.js"), "utf8"), ctx);
   /* pinyin-pro e la lista di parole CC-CEDICT, come nel browser (opts.noWords: senza lista) */
   vm.runInContext(fs.readFileSync(path.join(ROOT, "vendor", "pinyin-pro.js"), "utf8"), ctx);
   if (!opts.noWords) vm.runInContext(fs.readFileSync(path.join(ROOT, "vendor", "cedict-words.js"), "utf8"), ctx);

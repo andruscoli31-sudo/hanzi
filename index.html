@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Hanzi SRS</title>
-<meta name="theme-color" content="#faf9f7"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hanzi SRS">
+<meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hanzi SRS">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 /* SISTEMA DI DESIGN: tutti i colori, gli spazi, i raggi, le ombre e i caratteri sono variabili qui.
@@ -105,14 +105,12 @@ input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-w
 <nav aria-label="Sezioni"><button data-v="ex" onclick="go('ex')"></button><button data-v="home" onclick="go('home')"></button><button data-v="drafts" onclick="go('drafts')"></button><button data-v="notes" onclick="go('notes')"></button><button data-v="stats" onclick="go('stats')"></button></nav></div>
 <div id=dp style="position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateY(-100%);transition:transform .3s ease;display:flex;flex-direction:column"></div>
 <button id=isl onclick="noteQuick()" aria-label="Nuova nota" title="Nuova nota"></button>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/pinyin-pro.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/seedrandom@3.0.5/seedrandom.min.js" onerror="window.__fsrsErr=(window.__fsrsErr||'')+' seedrandom'"></script>
-<script src="https://cdn.jsdelivr.net/npm/ts-fsrs@5.4.1/dist/index.umd.js" onerror="window.__fsrsErr=(window.__fsrsErr||'')+' ts-fsrs'"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/ts-fsrs.umd.js"></script>
 <script>
-const K="hanzisrs.v1",DAY=864e5,F=19/81,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const W=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
+const K="hanzisrs.v1",DAY=864e5,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese"};
 const LB={new:"Nuova",learn:"In apprendimento",cons:"Consolidata",rec:"Da recuperare"};
 let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:""};
@@ -134,8 +132,10 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-function srsOf(c){const o={};SRS_KEYS.forEach(k=>o[k]=c[k]);return o}
 const SCHEMA=10;
+/* Versione dell'app: mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
+const APP_VERSION="2026.12.4";
+console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
    v5: versioni multiple; le schede "id:production" già create dalla vecchia promozione restano lo stato della versione Produzione. 
@@ -174,14 +174,7 @@ const inCat=(c,x)=>(c.cats||[]).some(k=>k===x||k.startsWith(x+"/")),cats=()=>[..
 const okc=c=>!c.arch&&!D.set.excl.some(x=>inCat(c,x))&&selOk(c);
 const selOk=c=>{const S=D.set.sel||[];if(!S.length)return true;const src=c.src||"esterno";return S.some(k=>k.startsWith("src:")?src==k.slice(4):inCat(c,k.slice(4)))};
 const stOf=c=>!c.reps?"new":c.lg==1?"rec":c.S>=21?"cons":"learn";
-/* FSRS-4.5 (parametri predefiniti), risposte: 1 = Again, 3 = Good */
-const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),Rt=(t,s)=>Math.pow(1+F*t/s,-.5),ivl=(s,r)=>Math.max(1,Math.round(s/F*(Math.pow(r,-2)-1)));
-function reviewOld(c,g,now){
- if(!c.reps){c.S=W[g-1];c.D=cl(W[4]-(g-3)*W[5],1,10);c.first=now}
- else{const r=Rt(Math.max(0,(now-c.last)/DAY),c.S);c.D=cl(W[7]*W[4]+(1-W[7])*(c.D-W[6]*(g-3)),1,10);
-  if(g>1)c.S=c.S*(1+Math.exp(W[8])*(11-c.D)*Math.pow(c.S,-W[9])*(Math.exp((1-r)*W[10])-1));
-  else{c.S=Math.min(c.S,W[11]*Math.pow(c.D,-W[12])*(Math.pow(c.S+1,W[13])-1)*Math.exp((1-r)*W[14]));c.lapses=(c.lapses||0)+1}}
- c.S=Math.max(.1,c.S);c.reps=(c.reps||0)+1;c.last=now;c.lg=g;c.due=g>1?now+ivl(c.S,D.set.ret)*DAY:now+6e5;if(c.S>=21&&!c.cons)c.cons=now}
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 /* Sessione mista: fino a `mix` ripassi, poi una nuova parola; se finiscono i ripassi restano le nuove */
 function mixOrder(rv,nw,mix){const m=Math.max(1,mix||3),out=[];let i=0,j=0;
  while(i<rv.length||j<nw.length){for(let k=0;k<m&&i<rv.length;k++)out.push(rv[i++]);if(j<nw.length)out.push(nw[j++])}
@@ -862,7 +855,7 @@ const SEXTRA={
  dati:()=>`<div class=srow data-q="sincronizzazione email accesso supabase dispositivi"><b class=sl>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}"><div class=btns><button class=pri onclick="synLogin()">Accedi con email</button><button onclick="synCheck()">Verifica accesso</button><button onclick="sync()">Sincronizza ora</button><button class=g onclick="synLogout()">Esci</button></div><small class=h>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi. Le modifiche fatte su dispositivi diversi si uniscono parola per parola; le cancellazioni non riappaiono.</small></div>
   <div class=srow data-q="backup scarica copia dati">${bkBox()}</div>
   <div class=srow data-q="esporta importa impostazioni file json"><b class=sl>Impostazioni su file</b><div class=btns><button onclick="dlFile('hanzi-impostazioni-'+new Date().toISOString().slice(0,10)+'.json',setExport())">Esporta impostazioni</button><label class=btnf>Importa impostazioni<input type=file accept=".json,application/json" onchange="setImportFile(this.files[0]);this.value=''"></label></div><small class=h>Un file JSON con le sole impostazioni, separato dai dati: utile per portarle su un altro dispositivo.</small></div>`,
- adv:()=>`<div class=srow data-q="confronto programmazione fsrs"><b class=sl>Confronto programmazione (risposta «Bene»)</b><small class=h>Ultime 5 schede ripassate: data prevista con il calcolo attuale e con FSRS.</small>${schedCompare()}</div>
+ adv:()=>`<div class=srow data-q="versione aggiornamenti app aggiorna"><b class=sl>Versione dell'app: <span id=appv>${APP_VERSION}</span></b><button onclick="appUpdate()">Controlla aggiornamenti</button><small class=h>Dopo aver caricato una nuova versione su GitHub, premi qui: se il numero cambia, l'aggiornamento è arrivato. L'app funziona anche offline dopo il primo caricamento.</small></div>
   <div class=srow data-q="ripristina tutte impostazioni consigliate reset"><b class=sl>Tutte le impostazioni</b><button onclick="setResetAll()">Ripristina tutte le impostazioni consigliate</button><small class=h>Riporta ogni impostazione al valore consigliato. Parole, note e progressi non cambiano.</small></div>`};
 function profBox(){const p=D.set.profile,L=[...Object.keys(PROF),...(D.set.custom?["custom"]:[])];
  return `<div class="box srow" data-q="profilo consigliato intensivo rilassato solo ripasso personalizzato"><b class=sl>Profilo</b><div class=btns>${L.map(k=>`<button class="${p==k?"pri":"g"}" aria-pressed=${p==k} onclick="setProfile('${k}')">${k=="custom"?"Personalizzato":PROF[k].l}</button>`).join("")}</div>
@@ -1198,32 +1191,16 @@ let PL=null;
 document.addEventListener("pointerdown",e=>{PL=!NOTE&&!SHEET&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
 document.addEventListener("pointerup",e=>{if(!PL)return;const dy=e.clientY-PL.y,dx=e.clientX-PL.x;PL=null;if(dy>90&&Math.abs(dy)>Math.abs(dx))noteQuick()});
 
-/* Motore FSRS (ts-fsrs 3.5.5) con fallback sul calcolo attuale */
-function fsrsLib(){if(window.__fsrsLib)return window.__fsrsLib;
- if(typeof window.seedrandom!=="function"&&typeof Math.seedrandom==="function")window.seedrandom=Math.seedrandom;
- const ok=o=>o&&typeof o==="object"&&typeof o.fsrs==="function"&&typeof o.createEmptyCard==="function"&&typeof o.generatorParameters==="function";
- let L=null;if(ok(window.FSRS))L=window.FSRS;else if(ok(window.tsfsrs))L=window.tsfsrs;
- else{for(const k of Object.keys(window)){try{if(ok(window[k])){L=window[k];break}}catch(e){}}}
- if(L)window.__fsrsLib=L;return L}
-function fsrsReady(){return !!fsrsLib()}
-function review(c,g,now){return fsrsReady()?reviewFsrs(c,g,now):reviewOld(c,g,now)}
-function toFsrsCard(c,now){const F=fsrsLib();if(!c.reps)return F.createEmptyCard(new Date(now));
+/* Motore FSRS: ts-fsrs 5.4.1 (vendor/ts-fsrs.umd.js, globale FSRS), sempre disponibile anche offline */
+function toFsrsCard(c,now){if(!c.reps)return FSRS.createEmptyCard(new Date(now));
  const last=new Date(c.last||now),due=new Date(c.due||now);
  return{due,stability:c.S||1,difficulty:c.D||5,elapsed_days:Math.max(0,Math.round((now-last)/DAY)),scheduled_days:Math.max(0,Math.round((due-last)/DAY)),learning_steps:0,reps:c.reps,lapses:c.lapses||0,state:c.lg==1?3:2,last_review:last}}
-function reviewFsrs(c,g,now){const F=fsrsLib();if(!c.reps)c.first=now;
- const sch=F.fsrs(F.generatorParameters({enable_fuzz:true,request_retention:D.set.ret}));
+/* Valutazione g (1-4) di una scheda al momento now */
+function review(c,g,now){if(!c.reps)c.first=now;
+ const sch=FSRS.fsrs(FSRS.generatorParameters({enable_fuzz:true,request_retention:D.set.ret}));
  const n=sch.repeat(toFsrsCard(c,now),new Date(now))[g].card;
  c.S=n.stability;c.D=n.difficulty;c.due=n.due.getTime();c.last=now;c.lg=g;c.reps=n.reps;c.lapses=n.lapses;
  if(c.S>=21&&!c.cons)c.cons=now}
-function schedCompare(){const L=D.cards.filter(c=>c.reps).sort((a,b)=>(b.last||0)-(a.last||0)).slice(0,5);
- if(fsrsReady()&&!L.length)return "<p class=mu>Libreria FSRS attiva. Fai almeno un ripasso in Home: qui compariranno le date a confronto.</p>";
- if(!L.length)return "<p class=mu>Nessuna scheda ancora ripassata.</p>";
- if(!fsrsReady()){const ks=window.FSRS?Object.keys(window.FSRS).slice(0,12).join(", "):"-";
-  const cand=Object.keys(window).filter(k=>/fsrs|seed/i.test(k)).join(", ")||"-";
-  return `<p class=mu>Libreria FSRS non caricata: l'app usa il calcolo attuale.</p><small class=mu>Diagnostica — errori caricamento: ${esc(window.__fsrsErr||"nessuno")} · FSRS: ${typeof window.FSRS} · esportazioni: ${esc(ks)} · nomi globali: ${esc(cand)} · Math.seedrandom: ${typeof Math.seedrandom} · seedrandom: ${typeof window.seedrandom}</small>`}
- const f=d=>new Date(d).toLocaleDateString("it");
- return L.map(c=>{const a=Object.assign({},c,srsOf(c)),b=Object.assign({},c,srsOf(c));reviewOld(a,3,Date.now());reviewFsrs(b,3,Date.now());
-  return `<div class=row><span class=zh style="font-size:20px">${esc(c.zh)}</span><small>attuale: ${f(a.due)} · FSRS: ${f(b.due)}</small></div>`}).join("")}
 /* Sincronizzazione Supabase */
 const SB_URL="https://efbbdrjjtebllokjvvxb.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmYmJkcmpqdGVibGxva2p2dnhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjIxMDAsImV4cCI6MjExMTY5ODEwMH0.HXk7dN-SObYz4SueViDAF20ExlT6RYs2eNDgZ9ATsvM";
 /* SINCRONIZZAZIONE PER ELEMENTO (Supabase, tabella user_data invariata: una riga per utente, payload jsonb).
@@ -1292,5 +1269,11 @@ async function synLogin(){if(!synInit())return toast("Non disponibile qui");cons
  const r=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
  synMsg(r.error?"Errore: "+r.error.message:"Link inviato: aprilo dalla posta su questo dispositivo")}
 async function synLogout(){if(SB)await SB.auth.signOut();SESS=null;synMsg("Disconnesso")}
+/* Aggiornamento: confronta la versione pubblicata con questa; se è diversa svuota la cache e ricarica */
+async function appUpdate(){let v;try{if(navigator.onLine===false)throw 0;v=((await (await fetch("index.html?check="+Date.now(),{cache:"no-store"})).text()).match(/APP_VERSION="([^"]+)"/)||[])[1]}catch(e){return toast("Server non raggiungibile: controlla la connessione e riprova")}
+ if(!v)return toast("Versione pubblicata non leggibile");if(v==APP_VERSION)return toast("Hai già l'ultima versione ("+v+")");
+ toast("Nuova versione "+v+": aggiorno...");const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.unregister();
+ if(window.caches)for(const k of await caches.keys())await caches.delete(k);location.reload()}
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(e=>console.warn("Service worker non registrato: "+e.message));
 load();render();syncStart();loadWords();
 </script></body></html>

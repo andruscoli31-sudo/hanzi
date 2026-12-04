@@ -3,11 +3,7 @@
   "private": true,
   "description": "Test di Hanzi SRS: harness Node (vm) e Playwright",
   "scripts": {
-    "test": "node --test unit/",
+    "test": "node --test unit/*.test.js",
     "e2e": "node e2e/run.js"
-  },
-  "devDependencies": {
-    "ts-fsrs": "5.4.1",
-    "seedrandom": "3.0.5"
   }
 }

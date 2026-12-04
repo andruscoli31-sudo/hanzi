@@ -6,17 +6,8 @@ const ROOT = path.resolve(__dirname, "../.."), SHOTS = path.join(__dirname, ".."
 fs.mkdirSync(SHOTS, { recursive: true });
 const DAY = 864e5;
 
-/* Le librerie da CDN vengono servite dalle copie locali (vendor/ o node_modules dei test) */
-const NM = path.join(__dirname, "..", "node_modules");
-const LIBS = [[/ts-fsrs/, "ts-fsrs/dist/index.umd.js"], [/seedrandom/, "seedrandom/seedrandom.min.js"]];
-async function routeCdn(page) {
-  await page.route(/^https?:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//, r => {
-    const m = LIBS.find(x => x[0].test(r.request().url()));
-    if (m) return r.fulfill({ path: path.join(NM, m[1]), contentType: "application/javascript" });
-    r.fulfill({ body: "", contentType: "application/javascript" });
-  });
-  await page.route(/supabase\.co/, r => r.abort());
-}
+/* Le librerie sono in vendor/: nessuna CDN. Supabase non è raggiungibile nei test. */
+async function routeCdn(page) { await page.route(/supabase\.co/, r => r.abort()) }
 /* Voce cinese finta, così la versione Ascolto è attiva */
 const FAKE_VOICE = `(()=>{const s=window.speechSynthesis;if(!s)return;s.getVoices=()=>[{lang:"zh-CN",name:"finta"}];s.speak=()=>{};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}})()`;
 
@@ -56,7 +47,7 @@ const shot = (p, n, full) => p.screenshot({ path: path.join(SHOTS, n + ".png"), 
 
 async function blockA(b) {
   const p = await open(b, seed(Date.now()));
-  ok(await p.evaluate(() => fsrsReady()), "FSRS caricato");
+  ok(await p.evaluate(() => typeof FSRS == "object" && typeof FSRS.fsrs == "function"), "FSRS caricato da vendor/");
   await shot(p, "a-home");
   await p.click("text=Inizia ripasso");
   /* le prime 10 carte mostrano più di un tipo di fronte */
@@ -277,11 +268,49 @@ async function blockB(b) {
 }
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
+/* Blocco D: da un server HTTP locale l'app si installa, poi si apre offline e mostra APP_VERSION */
+async function blockD(b) {
+  const http = require("http"), MIME = { ".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
+  const srv = http.createServer((q, r) => {
+    const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/$/, "/index.html"));
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end() }
+    r.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+  });
+  await new Promise(r => srv.listen(0, r));
+  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), logs = [];
+  p.on("console", m => { logs.push(m.text()); if (m.type() == "error") errs.push("D: " + m.text()) });
+  p.on("pageerror", e => errs.push("D pageerror: " + e.message));
+  await routeCdn(p);
+  await p.goto(url);
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload(); await p.waitForTimeout(500);
+  const ver = await p.evaluate(() => APP_VERSION);
+  ok(logs.some(l => l == "Hanzi SRS " + ver), "D: APP_VERSION in console: " + ver);
+  ok(await p.evaluate(() => !!navigator.serviceWorker.controller), "D: pagina controllata dal service worker");
+  const keys = await p.evaluate(() => caches.keys());
+  ok(keys.includes("hanzisrs-" + ver), "D: cache con il numero di versione: " + keys.join(","));
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForTimeout(800);
+  const st = await p.evaluate(() => [typeof FSRS, typeof pinyinPro, typeof XLSX, typeof supabase, !!document.querySelector("main").innerHTML]);
+  ok(st.join() == "object,object,object,object,true", "D: offline l'app si apre con tutte le librerie: " + st.join());
+  await p.evaluate(() => go("set"));
+  ok((await p.textContent("#appv")) == ver, "D: versione visibile in Impostazioni");
+  await p.click("text=Controlla aggiornamenti");
+  ok(/non raggiungibile/.test(await p.textContent("#toast")), "D: offline il controllo aggiornamenti lo dice senza cancellare la cache");
+  ok((await p.evaluate(() => caches.keys())).length == 1, "D: cache intatta");
+  await ctx.setOffline(false);
+  await p.click("text=Controlla aggiornamenti"); await p.waitForTimeout(300);
+  ok(/già l'ultima versione/.test(await p.textContent("#toast")), "D: online, stessa versione: «Hai già l'ultima versione»");
+  await shot(p, "d-versione");
+  await ctx.close(); srv.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
