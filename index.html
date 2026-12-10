@@ -40,6 +40,7 @@ h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{fon
 .box{background:var(--card);border-radius:var(--r2);padding:var(--sp3) var(--sp4);margin:10px 0;box-shadow:var(--sh1);border:1px solid var(--bd)}
 .zh{font-size:64px;line-height:1.15;font-family:var(--fzh)}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
 img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
+.imgb{margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}.imgb figcaption{font-size:11px;line-height:1.3;color:var(--mu);max-width:240px;text-align:center;overflow-wrap:anywhere}.imgb figcaption a{color:inherit}
 .btns{display:flex;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
 .card{position:relative;background:var(--card);border:2px solid var(--bd);border-top:6px solid var(--vc,var(--bd));border-radius:var(--r3);min-height:min(52vh,420px);padding:var(--sp5) var(--sp4);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--sp2);touch-action:none;user-select:none;margin:var(--sp3) 0;box-shadow:var(--sh2)}
@@ -173,31 +174,68 @@ function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera 
 function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>dayOf(Date.now());
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-/* Immagine automatica sul retro: primo risultato di Wikimedia Commons (API pubblica, CORS aperto, nessuna chiave).
-   Rielaborato da una proposta di un altro assistente (provenienza dichiarata ad Andrea). Salva solo l'URL in c.autoImg;
-   c.imgNoMatch segna le parole senza risultati; c._imgOff tiene la posizione per il pulsante ↻. */
-const IMG_PEND=new Map();
-const imgQueryOf=c=>[c.zh,String(c.it||"").split(/[;,/()]/)[0].trim()].filter(Boolean).join(" ").trim();
-async function searchFirstImageUrl(query,offset=0){if(!query)return null;
- const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=5&gsroffset="+offset
-  +"&gsrsearch="+encodeURIComponent(query+" filetype:bitmap")+"&prop=imageinfo&iiprop=url|thumbmime&iiurlwidth=320";
- const r=await fetch(url);if(!r.ok)return null;const j=await r.json();
+/* Immagini automatiche da Wikimedia Commons (API pubblica, CORS aperto, nessuna chiave).
+   searchFirstImageUrl, resolveCardBackImg e cycleBackImg sono rielaborati da una proposta di un altro assistente (provenienza dichiarata ad Andrea).
+   Campi della carta che restano solo su questo dispositivo (IMGF, mai sincronizzati): autoImg = URL trovato; imgPref = URL tenuto con «Tieni»;
+   imgBlock = URL scartati; imgQuery = parole di ricerca scritte a mano; imgMeta = autore e licenza per URL; imgNoMatch = nessuna immagine
+   (nessun risultato oppure tolta); _imgOff = pagina dei risultati in cui si è trovata l'immagine attuale. */
+const IMGF=["autoImg","imgPref","imgBlock","imgQuery","imgMeta","imgNoMatch","_imgOff"],IMG_PEND=new Map();
+const imgQueryOf=c=>c.imgQuery||[c.zh,String(c.it||"").split(/[;,/()]/)[0].trim()].filter(Boolean).join(" ").trim();
+/* Immagine da mostrare: quella caricata a mano, poi quella tenuta, poi quella automatica */
+const imgShown=c=>c&&(c.img||c.imgPref||c.autoImg)||null;
+const noTags=s=>String(s||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+/* Salvataggio solo locale: i campi immagine non cambiano u e non vanno al cloud, quindi niente sincronizzazione */
+function imgSave(){if(D.migrationBlocked)return;try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
+/* Una pagina di 10 risultati: il primo file bitmap non troppo piccolo e non scartato. {hit, end}; errore di rete o server = eccezione */
+async function searchFirstImageUrl(query,offset=0,skip=[]){if(!query)return{hit:null,end:true};
+ const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&gsroffset="+offset
+  +"&gsrsearch="+encodeURIComponent(query+" filetype:bitmap")+"&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiurlwidth=480";
+ const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();
  const pages=j&&j.query&&j.query.pages?Object.values(j.query.pages):[];pages.sort((a,b)=>(a.index||99)-(b.index||99));
- for(const p of pages){const info=p.imageinfo&&p.imageinfo[0],src=info&&(info.thumburl||info.url);if(src&&!/\.svg(\?|$)/i.test(src))return src}
- return null}
-async function resolveCardBackImg(c,forceNext=false){
- if(!c)return null;if(c.img)return c.img;if(!forceNext&&c.autoImg)return c.autoImg;if(!forceNext&&c.imgNoMatch)return null;
+ for(const p of pages){const i=p.imageinfo&&p.imageinfo[0],src=i&&(i.thumburl||i.url);
+  if(!src||/svg/i.test(i.mime||"")||/\.svg(\?|$)/i.test(i.url||src)||(i.width||0)<200||(i.height||0)<150||skip.includes(src))continue;
+  const m=i.extmetadata||{};return{hit:{src,a:noTags(m.Artist&&m.Artist.value)||"autore sconosciuto",l:noTags(m.LicenseShortName&&m.LicenseShortName.value),d:i.descriptionurl||""},end:false}}
+ return{hit:null,end:!j.continue}}
+/* Cerca l'immagine. next = «Cambia»: riparte dalla pagina dell'immagine attuale e salta quelle scartate e quella attuale.
+   Pagine 0-2: cinese + prima parola italiana (o imgQuery); pagine 3-5: solo cinese. Restituisce l'URL, oppure null se non c'è. */
+async function resolveCardBackImg(c,next=false){
+ if(!c)return null;if(c.img)return c.img;if(!next&&(c.imgPref||c.autoImg))return c.imgPref||c.autoImg;if(!next&&c.imgNoMatch)return null;
  if(IMG_PEND.has(c.id))return IMG_PEND.get(c.id);
- const prom=(async()=>{const q=imgQueryOf(c),off=forceNext?((c._imgOff||0)+1)%10:0;
-  let src=await searchFirstImageUrl(q,off);if(!src&&c.zh&&q!==c.zh)src=await searchFirstImageUrl(c.zh,off);
-  c._imgOff=off;
-  if(src){c.autoImg=src;delete c.imgNoMatch}else if(!c.autoImg)c.imgNoMatch=1;
-  save();return src||null})();
+ const prom=(async()=>{const shown=imgShown(c),skip=(c.imgBlock||[]).concat(next&&shown?[shown]:[]),q=imgQueryOf(c),qs=[q];
+  if(!c.imgQuery&&c.zh&&q!==c.zh)qs.push(c.zh);
+  let hit=null,p=next?c._imgOff||0:0;
+  while(!hit&&p<qs.length*3){const r=await searchFirstImageUrl(qs[p/3|0],p%3*10,skip);hit=r.hit;if(!hit)p=r.end?(p/3|0)*3+3:p+1}
+  if(hit){if(next&&shown){c.imgBlock=(c.imgBlock||[]).concat(shown).slice(-50);if(c.imgPref===shown)delete c.imgPref}
+   const m={},o=c.imgMeta||{};if(c.imgPref&&o[c.imgPref])m[c.imgPref]=o[c.imgPref];m[hit.src]={a:hit.a,l:hit.l,d:hit.d};
+   Object.assign(c,{autoImg:hit.src,_imgOff:p,imgMeta:m});delete c.imgNoMatch}
+  else if(!next&&!shown)c.imgNoMatch=1;
+  imgSave();return hit?hit.src:null})();
  IMG_PEND.set(c.id,prom);
  try{return await prom}finally{IMG_PEND.delete(c.id)}}
-async function cycleBackImg(id){const c=D.cards.find(x=>x.id===id);if(!c)return;toast("Cerco un'altra immagine...");
- try{await resolveCardBackImg(c,true)}catch(e){return toast("Ricerca immagine non riuscita: controlla la connessione")}
- if(V==="home"&&cur&&cur.id===id&&flip)render()}
+/* Ridisegna le viste che mostrano l'immagine di questa parola */
+function imgRefresh(id){if(SHEET&&SHEET.mode!="edit"&&wordOf(SHEET.id).c===D.cards.find(x=>x.id===id))sheetRender();if(DPO)dpUpdate();if(V=="home"&&cur&&cur.id===id&&flip)render()}
+/* Prima ricerca automatica, quando l'immagine serve e non c'è ancora */
+function imgEnsure(c){if(!c||c.img||c.imgPref||c.autoImg||c.imgNoMatch||IMG_PEND.has(c.id))return;
+ resolveCardBackImg(c).then(s=>{if(s)imgRefresh(c.id)}).catch(()=>{})}
+/* «Cambia»: un'altra immagine; la carta non gira */
+async function cycleBackImg(id,btn){const c=D.cards.find(x=>x.id===id);if(!c||IMG_PEND.has(id))return;if(btn)btn.disabled=true;
+ try{if(!await resolveCardBackImg(c,true))toast("Non ci sono altre immagini per questa parola")}catch(e){toast("Ricerca immagine non riuscita: controlla la connessione")}
+ imgRefresh(id)}
+/* «Tieni»: l'immagine mostrata diventa la preferita (di nuovo: la preferenza si toglie) */
+function imgKeep(id){const c=D.cards.find(x=>x.id===id);if(!c)return;
+ if(c.imgPref){delete c.imgPref;toast("Preferenza tolta")}else if(c.autoImg){c.imgPref=c.autoImg;toast("Immagine tenuta")}imgSave();imgRefresh(id)}
+/* «Togli»: nessuna immagine automatica per questa parola (si riattiva scrivendo le parole di ricerca nella scheda) */
+function imgDrop(id){const c=D.cards.find(x=>x.id===id),s=c&&imgShown(c);if(!s||c.img)return;
+ c.imgBlock=(c.imgBlock||[]).concat(s).slice(-50);delete c.autoImg;delete c.imgPref;delete c.imgMeta;c.imgNoMatch=1;imgSave();imgRefresh(id);
+ toast("Immagine tolta. Per cercarne un'altra scrivi le parole di ricerca nella scheda della parola")}
+/* Se l'immagine tenuta non si carica si mostra quella automatica (la preferenza resta); senza alternative l'immagine si nasconde */
+function imgFail(e){const a=e.dataset.alt;if(a){e.removeAttribute("data-alt");e.src=a;const f=e.parentNode.querySelector("figcaption");if(f)f.innerHTML=e.dataset.altcap||""}else{e.style.display="none";const f=e.parentNode.querySelector("figcaption");if(f)f.style.display="none"}}
+const imgCap=m=>m?`${esc(m.a)}${m.l?" · "+esc(m.l):""} · ${m.d?`<a href="${esc(m.d)}" target=_blank rel=noopener onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Wikimedia Commons</a>`:"Wikimedia Commons"}`:"";
+/* Un solo componente immagine: retro della carta, approfondimento, scheda. tools = pulsanti Cambia, Tieni, Togli */
+function imgBox(c,tools){const src=imgShown(c);if(!src)return"";const man=!!c.img,M=c.imgMeta||{},alt=!man&&c.imgPref&&c.autoImg&&c.autoImg!==c.imgPref?c.autoImg:"";
+ const b=(js,icon,t,x="")=>`<button type=button class=g ${x} onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();${js}">${ic(icon)}${t}</button>`;
+ return `<figure class=imgb><img src="${esc(src)}" alt=""${alt?` data-alt="${esc(alt)}" data-altcap="${esc(imgCap(M[alt]))}"`:""} onerror="imgFail(this)">${!man&&M[src]?`<figcaption>${imgCap(M[src])}</figcaption>`:""}`
+  +(tools&&!man?`<div class=imgt>${b(`cycleBackImg('${c.id}',this)`,"refresh","Cambia",IMG_PEND.has(c.id)?"disabled":"")}${b(`imgKeep('${c.id}')`,"star","Tieni",`aria-pressed=${!!c.imgPref}`)}${b(`imgDrop('${c.id}')`,"x","Togli")}</div>`:"")+`</figure>`}
 const inCat=(c,x)=>(c.cats||[]).some(k=>k===x||k.startsWith(x+"/")),cats=()=>[...new Set(D.cards.flatMap(c=>c.cats))].sort();
 /* Parola usabile in coda ed esercizi: non archiviata, non esclusa, nei contenuti scelti */
 const okc=c=>!c.arch&&!D.set.excl.some(x=>inCat(c,x))&&selOk(c);
@@ -282,7 +320,7 @@ document.addEventListener("pointerdown",e=>{if(e.target.type=="range"){RGA=e.tar
 document.addEventListener("pointerup",()=>{if(!RGA)return;RGA=null;const t=$("#rgtip");if(t)t.remove()});
 document.addEventListener("pointercancel",()=>{RGA=null;const t=$("#rgtip");if(t)t.remove()});
 /* Icone SVG inline (tratti, colore del testo) */
-const ICP={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',ex:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',drafts:'<path d="M4 4h16v12H15l-3 4-3-4H4z"/><path d="M8 9h8M8 12h5"/>',notes:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',plus:'<path d="M12 5v14M5 12h14"/>',book:'<path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4z"/><path d="M20 4h-6a3 3 0 00-3 3"/><path d="M20 4v14h-7"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',flame:'<path d="M12 3s5 4.5 5 9.5a5 5 0 01-10 0C7 10 9 8 9 8s.5 2.5 2 3c0-3 1-6 1-8z"/>'};
+const ICP={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',ex:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',drafts:'<path d="M4 4h16v12H15l-3 4-3-4H4z"/><path d="M8 9h8M8 12h5"/>',notes:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',plus:'<path d="M12 5v14M5 12h14"/>',book:'<path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4z"/><path d="M20 4h-6a3 3 0 00-3 3"/><path d="M20 4v14h-7"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',refresh:'<path d="M20 12a8 8 0 11-2.4-5.7L20 8.7"/><path d="M20 3v5.7h-5.7"/>',star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',flame:'<path d="M12 3s5 4.5 5 9.5a5 5 0 01-10 0C7 10 9 8 9 8s.5 2.5 2 3c0-3 1-6 1-8z"/>'};
 const ic=(n,l)=>`<svg class=ic viewBox="0 0 24 24" aria-hidden="true">${ICP[n]}</svg>`+(l?`<span>${l}</span>`:"");
 let CURSK="recognition";
 /* Sessione continua (pause sotto i 30 minuti): serve per la durata massima della sessione */
@@ -297,7 +335,7 @@ const pyHtml=py=>String(py||"").split(/(\s+)/).map(w=>/^\s*$/.test(w)?w:pySplit(
 function cardFace(c,sk,back){const nn=notesOf({tipo:"parola",id:c.id}),tag=`<small class=sktag>${SKN[sk]}</small>`+(nn.length?`<small class=ntag aria-label="${nn.length} note">✎ ${nn.length}</small>`:""),cs=`<small>${c.cats.map(esc).join(" · ")}</small>`;
  const f=(D.set.faces[sk]||FACEDEF[sk])[back?"back":"front"];
  const P={snd:()=>SND(c.zh),py:()=>c.py?`<div class=py${sk=="pinyin"?' style="font-size:34px"':""}>${pyHtml(c.py)}</div>`:"",it:()=>c.it?`<div class=it>${esc(c.it)}</div>`:"",
-  ex:()=>c.ex?`<small class=zh style="font-size:18px">${esc(c.ex)}</small>`:"",img:()=>{const src=c.img||c.autoImg;if(!src)return"";return`<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><img src="${esc(src)}" alt="" onerror="this.style.display='none'">${c.img?"":`<button type="button" class="g" style="min-height:32px;padding:2px 8px;font-size:12px" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();cycleBackImg('${c.id}')">↻ Cambia immagine</button>`}</div>`},note:()=>nn.slice(0,2).map(n=>`<small class=mu>✎ ${esc(n.text)}</small>`).join("")};
+  ex:()=>c.ex?`<small class=zh style="font-size:18px">${esc(c.ex)}</small>`:"",img:()=>imgBox(c,true),note:()=>nn.slice(0,2).map(n=>`<small class=mu>✎ ${esc(n.text)}</small>`).join("")};
  const more=Object.keys(FACEF).filter(k=>f.includes(k)).map(k=>P[k]()).join("");
  if(!back){if(sk=="production")return tag+cs+`<div class=it style="font-size:30px">${esc(c.it)}</div>${more}<small>Pensa al carattere e al pinyin, poi gira</small>`;
   if(sk=="listening")return tag+`<button class=pri style="font-size:22px;padding:18px 26px" data-say="${esc(c.zh)}" onclick="event.stopPropagation();speak(this.dataset.say)" onpointerdown="event.stopPropagation()">▶ Ascolta</button>${more}<small>Cosa hai sentito? Poi gira</small>`;
@@ -319,7 +357,7 @@ function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n
    D.set.swipe = distanza orizzontale minima in pixel (quella verticale è 2/3) */
 function swipeRating(dx,dy){const t=D.set.swipe;if(Math.abs(dx)<t||Math.abs(dy)<t*2/3)return 0;return D.set.gest[(dx<0?"l":"r")+(dy>0?"b":"t")]}
 let SAID="";
-function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&!cur.img&&!cur.autoImg&&!cur.imgNoMatch&&!IMG_PEND.has(cur.id)){const cc=cur;resolveCardBackImg(cc).then(s=>{if(s&&V==="home"&&cur&&cur.id===cc.id&&flip)render()}).catch(()=>{})}
+function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&(D.set.faces[CURSK]||FACEDEF[CURSK]).back.includes("img"))imgEnsure(cur)
  let x0=null,y0=null,dx=0,dy=0;
  const reset=()=>{e.style.transform="";e.style.background="";e.style.borderColor=""};
  e.onpointerdown=v=>{x0=v.clientX;y0=v.clientY;dx=0;dy=0;e.setPointerCapture(v.pointerId)};
@@ -663,7 +701,8 @@ function wordOf(id){let c=D.cards.find(y=>y.id==id)||null,x=null;
 function editorHtml(id){const{c,x}=id=="new"?{}:wordOf(id),o=x||c||{cats:[],tags:[]},F=x?EDF.dict:EDF.card,big=x&&x.cat!="Vocaboli";imgT=c?c.img||null:null;
  return F.map(([k,l])=>{const v=Array.isArray(o[k])?o[k].join(", "):o[k]||"";
   return k=="zh"&&big?`<label>${l}<textarea id=f_zh rows=4>${esc(v)}</textarea></label>`:`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`}).join("")
- +(x&&!c?"":`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${imgT?`<img src="${imgT}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`)}
+ +(x&&!c?"":`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${imgT?`<img src="${imgT}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`)
+ +(c?`<label>Parole per cercare l'immagine automatica (facoltativo)<input id=f_imgQuery value="${esc(c.imgQuery||"")}" placeholder="${esc(imgQueryOf(Object.assign({},c,{imgQuery:""})))}"></label>`:"")}
 function pimg(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgT=c.toDataURL("image/jpeg",.75);$("#ip").innerHTML=`<img src="${imgT}">`};im.src=r.result};r.readAsDataURL(f)}
 /* Salva i campi dell'editor. Restituisce l'id della parola salvata, oppure null. */
 function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||"").trim():""},sp=s=>s.split(",").map(x=>x.trim()).filter(Boolean),zh=g("zh"),py=g("py"),it=g("it");
@@ -675,6 +714,8 @@ function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||
  if(x){Object.assign(x,{zh,py,it,tags:sp(g("tags")),ex:g("ex"),tit:g("tit")});x.cat=catOf(zh);if(c)c.img=imgT}
  else{if(!py||!it)return toast("Pinyin e traduzione sono obbligatori per una carta"),null;
   Object.assign(c,{zh,py,it,cats:sp(g("cats")),tags:sp(g("tags")),img:imgT,ex:g("ex"),exPy:g("exPy"),exIt:g("exIt")})}
+ /* Nuove parole di ricerca: si riparte con una ricerca nuova (le immagini scartate restano scartate) */
+ const iq=$("#f_imgQuery");if(c&&iq&&iq.value.trim()!==(c.imgQuery||"")){const q=iq.value.trim();q?c.imgQuery=q:delete c.imgQuery;["autoImg","imgPref","imgMeta","imgNoMatch","_imgOff"].forEach(k=>delete c[k])}
  LEXV++;save();exRefresh(old,x||c);return id}
 /* Pagina di modifica del Vocabolario */
 function edit(){const n=eid=="new";

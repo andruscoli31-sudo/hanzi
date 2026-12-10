@@ -1,44 +1,135 @@
-/* Blocco K: immagine automatica sul retro (Wikimedia Commons) */
+/* Immagini automatiche (Wikimedia Commons): retro, approfondimento, scheda, precaricamento, sincronizzazione */
 const test = require("node:test"), assert = require("node:assert");
-const { makeApp, card, data } = require("../harness");
+const { makeApp, card, data, st, DAY } = require("../harness");
 const NOW = Date.UTC(2026, 11, 3, 10);
 
-test("query immagine: cinese + prima parola italiana, senza parentesi", () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto (animale); felino" })]) });
-  assert.equal(app.run('imgQueryOf(D.cards[0])'), "猫 gatto");
+/* Risposta finta di Commons: elenco di file {src, w, h, mime, a, l} */
+const page = (files, more) => JSON.stringify({
+  ...(more ? { continue: { gsroffset: 10 } } : {}),
+  query: { pages: Object.fromEntries(files.map((f, i) => [i + 1, { index: i + 1, imageinfo: [{
+    url: f.url || f.src, thumburl: f.src, mime: f.mime || "image/jpeg", width: f.w ?? 800, height: f.h ?? 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:" + i,
+    extmetadata: { Artist: { value: f.a || "<a href='x'>Mario Rossi</a>" }, LicenseShortName: { value: f.l || "CC BY-SA 4.0" } } }] }])) }
+});
+/* fetch finto: per ogni query e offset la pagina indicata; registra le richieste */
+function fakeFetch(app, table) {
+  app.ctx.__table = table; app.ctx.__req = [];
+  app.run(`fetch=async u=>{const q=new Map(u.split("?")[1].split("&").map(s=>s.split("=").map(decodeURIComponent))),k=q.get("gsrsearch").replace(" filetype:bitmap","")+"@"+q.get("gsroffset");__req.push(k);
+    const v=__table[k];if(v===undefined)return{ok:true,json:async()=>({})};if(v==="err")throw new Error("offline");if(v===500)return{ok:false,status:500};return{ok:true,json:async()=>JSON.parse(v)}}`);
+}
+
+test("query: cinese + prima parola italiana; le parole scritte a mano hanno la precedenza", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto (animale); felino" }), card({ id: "k2", zh: "猫", it: "gatto", imgQuery: "gatto nero" })]) });
+  assert.equal(app.run("imgQueryOf(D.cards[0])"), "猫 gatto");
+  assert.equal(app.run("imgQueryOf(D.cards[1])"), "gatto nero");
 });
 
-test("retro: mostra l'immagine automatica, il fronte mai", () => {
+test("ricerca: SVG e file troppo piccoli scartati, autore e licenza salvati", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" })]) });
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/a.svg.png", url: "https://u/a.svg" }, { src: "https://u/b.png", mime: "image/svg+xml" }, { src: "https://u/piccola.jpg", w: 120, h: 90 }, { src: "https://u/cat.jpg" }]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/cat.jpg");
+  const c = app.run("D.cards[0]");
+  assert.equal(c.autoImg, "https://u/cat.jpg");
+  assert.deepEqual(JSON.parse(JSON.stringify(c.imgMeta["https://u/cat.jpg"])), { a: "Mario Rossi", l: "CC BY-SA 4.0", d: "https://commons.wikimedia.org/wiki/File:3" });
+  assert.equal(c.zh, "猫");
+  const back = app.run('cardFace(D.cards[0],"recognition",true)');
+  assert.match(back, /<figcaption>Mario Rossi · CC BY-SA 4\.0 · <a href="https:\/\/commons/);
+});
+
+test("ricerca: senza risultati con cinese + italiano si prova il solo cinese", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" })]) });
+  fakeFetch(app, { "猫 gatto@0": page([]), "猫@0": page([{ src: "https://u/solo.jpg" }]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/solo.jpg");
+  assert.deepEqual(app.ctx.__req, ["猫 gatto@0", "猫@0"]);
+  assert.equal(app.run("D.cards[0]._imgOff"), 3);
+});
+
+test("retro: immagine automatica con Cambia, Tieni e Togli; il fronte non la mostra", () => {
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", py: "māo", it: "gatto", autoImg: "https://upload.example/cat.jpg" })]) });
   const back = app.run('cardFace(D.cards[0],"recognition",true)');
-  const front = app.run('cardFace(D.cards[0],"recognition",false)');
   assert.match(back, /src="https:\/\/upload\.example\/cat\.jpg"/);
-  assert.match(back, /↻ Cambia immagine/);
-  assert.doesNotMatch(front, /upload\.example/);
+  assert.match(back, /Cambia<\/button>.*Tieni<\/button>.*Togli<\/button>/);
+  assert.doesNotMatch(app.run('cardFace(D.cards[0],"recognition",false)'), /upload\.example/);
 });
 
-test("immagine caricata a mano: ha la precedenza, nessun pulsante ↻", () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", img: "data:image/png;base64,AAAA", autoImg: "https://upload.example/cat.jpg" })]) });
+test("Cambia: salta gli URL scartati, scarta quello attuale, non gira la carta", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg", _imgOff: 0, imgBlock: ["https://u/2.jpg"] })]) });
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/1.jpg" }, { src: "https://u/2.jpg" }, { src: "https://u/3.jpg" }]) });
+  app.run("flip=1");
+  await app.run("cycleBackImg('k1')");
+  const c = app.run("D.cards[0]");
+  assert.equal(c.autoImg, "https://u/3.jpg");
+  assert.deepEqual([...c.imgBlock], ["https://u/2.jpg", "https://u/1.jpg"]);
+  assert.equal(app.run("flip"), 1);
+});
+
+test("Cambia: finiti i risultati resta l'immagine attuale e compare un messaggio", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg" })]) });
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/1.jpg" }]), "猫@0": page([{ src: "https://u/1.jpg" }]) });
+  await app.run("cycleBackImg('k1')");
+  assert.equal(app.run("D.cards[0].autoImg"), "https://u/1.jpg");
+  assert.equal(app.run("D.cards[0].imgBlock"), undefined);
+  assert.match(app.run('document.querySelector("#toast").textContent'), /Non ci sono altre immagini/);
+});
+
+test("Cambia: pulsante disattivato durante la ricerca", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg" })]) });
+  app.run("let __go;const __gate=new Promise(r=>__go=r);fetch=async()=>{await __gate;return{ok:true,json:async()=>({})}}");
+  const btn = { disabled: false }; app.ctx.__btn = btn;
+  const p = app.run("cycleBackImg('k1',__btn)");
+  assert.equal(btn.disabled, true);
+  assert.match(app.run('cardFace(D.cards[0],"recognition",true)'), /disabled onpointerdown[^>]*cycleBackImg/);
+  app.run("__go()"); await p;
+});
+
+test("Tieni: l'immagine diventa preferita; se non si carica si ricade su quella automatica", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg", imgMeta: { "https://u/1.jpg": { a: "A", l: "CC0", d: "" } } })]) });
+  app.run("imgKeep('k1')");
+  assert.equal(app.run("D.cards[0].imgPref"), "https://u/1.jpg");
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/1.jpg" }, { src: "https://u/2.jpg" }]) });
+  /* un'altra immagine automatica, ma la preferita resta quella mostrata, con la ricaduta pronta */
+  app.run("D.cards[0].autoImg='https://u/2.jpg'");
+  const back = app.run('cardFace(D.cards[0],"recognition",true)');
+  assert.match(back, /src="https:\/\/u\/1\.jpg" alt="" data-alt="https:\/\/u\/2\.jpg"/);
+  assert.match(back, /aria-pressed=true/);
+  /* errore di caricamento: si mostra la ricaduta, la preferenza resta */
+  const img = { dataset: { alt: "https://u/2.jpg", altcap: "" }, src: "https://u/1.jpg", style: {}, removeAttribute(k) { delete this.dataset.alt }, parentNode: { querySelector: () => null } };
+  app.ctx.__img = img; app.run("imgFail(__img)");
+  assert.equal(img.src, "https://u/2.jpg");
+  assert.equal(app.run("D.cards[0].imgPref"), "https://u/1.jpg");
+});
+
+test("Togli: nessuna immagine automatica e nessuna nuova ricerca", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg" })]) });
+  app.run("imgDrop('k1')");
+  const c = app.run("D.cards[0]");
+  assert.equal(c.autoImg, undefined); assert.equal(c.imgNoMatch, 1); assert.deepEqual([...c.imgBlock], ["https://u/1.jpg"]);
+  fakeFetch(app, {});
+  assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), null);
+  assert.equal(app.ctx.__req.length, 0);
+});
+
+test("immagine caricata a mano: ha la precedenza, nessun pulsante", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", img: "data:image/png;base64,AAAA", autoImg: "https://upload.example/cat.jpg", imgPref: "https://upload.example/cat.jpg" })]) });
   const back = app.run('cardFace(D.cards[0],"recognition",true)');
   assert.match(back, /data:image\/png;base64,AAAA/);
-  assert.doesNotMatch(back, /Cambia immagine/);
+  assert.doesNotMatch(back, /Cambia|upload\.example/);
 });
 
-test("ricerca: primo risultato valido, SVG scartati, nessun dato perso", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" })]) });
-  app.run(`fetch=async()=>({ok:true,json:async()=>({query:{pages:{
-    1:{index:1,imageinfo:[{url:"https://u/x.svg"}]},
-    2:{index:2,imageinfo:[{thumburl:"https://u/cat.jpg"}]}}}})})`);
-  const src = await app.run('resolveCardBackImg(D.cards[0])');
-  assert.equal(src, "https://u/cat.jpg");
-  assert.equal(app.run('D.cards[0].autoImg'), "https://u/cat.jpg");
-  assert.equal(app.run('D.cards[0].zh'), "猫");
+test("errore di rete o del server: nessun imgNoMatch, si riprova alla prossima apertura", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" }), card({ id: "k2", zh: "狗", it: "cane" })]) });
+  fakeFetch(app, { "猫 gatto@0": "err", "狗 cane@0": 500 });
+  await assert.rejects(app.run("resolveCardBackImg(D.cards[0])"));
+  await assert.rejects(app.run("resolveCardBackImg(D.cards[1])"));
+  for (const i of [0, 1]) { assert.equal(app.run(`D.cards[${i}].imgNoMatch`), undefined); assert.equal(app.run(`D.cards[${i}].autoImg`), undefined) }
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/cat.jpg" }]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/cat.jpg");
 });
 
-test("errore di rete: nessun imgNoMatch, si riprova più tardi", async () => {
+test("nessun risultato: imgNoMatch, e nessuna nuova richiesta alla prossima apertura", async () => {
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" })]) });
-  app.run('fetch=async()=>{throw new Error("offline")}');
-  await assert.rejects(app.run('resolveCardBackImg(D.cards[0])'));
-  assert.equal(app.run('D.cards[0].imgNoMatch'), undefined);
-  assert.equal(app.run('D.cards[0].autoImg'), undefined);
+  fakeFetch(app, { "猫 gatto@0": page([]), "猫@0": page([]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), null);
+  assert.equal(app.run("D.cards[0].imgNoMatch"), 1);
+  await app.run("resolveCardBackImg(D.cards[0])");
+  assert.equal(app.ctx.__req.length, 2);
 });

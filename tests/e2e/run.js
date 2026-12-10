@@ -7,7 +7,15 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const DAY = 864e5;
 
 /* Le librerie sono in vendor/: nessuna CDN. Supabase non è raggiungibile nei test. */
-async function routeCdn(page) { await page.route(/supabase\.co/, r => r.abort()) }
+/* Wikimedia finto: ogni ricerca restituisce tre file (uno per pagina di Cambia), le immagini sono icon-512.png */
+const PNG = fs.readFileSync(path.join(ROOT, "icon-512.png"));
+const commons = q => ({ query: { pages: Object.fromEntries([1, 2, 3].map(i => [i, { index: i, imageinfo: [{ url: `https://upload.wikimedia.org/w/${encodeURIComponent(q)}-${i}.png`, thumburl: `https://upload.wikimedia.org/w/thumb/${encodeURIComponent(q)}-${i}.png`, mime: "image/png", width: 800, height: 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:x" + i + ".png", extmetadata: { Artist: { value: "<b>Autore " + i + "</b>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }])) } });
+const IMGLOG = [];
+async function routeCdn(page) {
+  await page.route(/supabase\.co/, r => r.abort());
+  await page.route(/commons\.wikimedia\.org/, r => { const q = new URL(r.request().url()).searchParams; IMGLOG.push(q.get("gsrsearch") + "@" + q.get("gsroffset")); r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify(q.get("gsroffset") == "0" ? commons(q.get("gsrsearch")) : {}) }) });
+  await page.route(/upload\.wikimedia\.org/, r => r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "image/png", body: PNG }));
+}
 /* Voce cinese finta, così la versione Ascolto è attiva */
 const FAKE_VOICE = `(()=>{const s=window.speechSynthesis;if(!s)return;s.getVoices=()=>[{lang:"zh-CN",name:"finta"}];s.speak=()=>{};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}})()`;
 
