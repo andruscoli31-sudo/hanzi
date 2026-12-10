@@ -142,3 +142,22 @@ test("pulsanti delle immagini piccoli e in secondo piano: 28 px, testo 12 px, ic
   assert.match(rule(".imgt svg.ic"), /width:14px;height:14px/);
   for (const s of [".imgb", ".imgb figcaption", ".imgt", ".imgt button", ".imgt button[aria-pressed=true]"]) assert.doesNotMatch(rule(s), /#[0-9a-f]{3,6}|rgb/i, s);
 });
+
+test("approfondimento: immagine sotto la parola grande, miniature con segnaposto nella lista", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/cat.jpg", imgMeta: { "https://u/cat.jpg": { a: "Mario", l: "CC0", d: "" } } })], {}, { sents: [{ id: "s1", zh: "我的猫很好。", py: "", it: "" }] }) });
+  app.run("dpOpen('猫')");
+  const big = app.run('$("#dpbig").innerHTML'), list = app.run('$("#dplist").innerHTML');
+  assert.match(big, /class=zh[^>]*>猫<\/div><figure class=imgb><img src="https:\/\/u\/cat\.jpg"/);
+  assert.match(big, /Mario · CC0/);
+  assert.doesNotMatch(big, /Cambia/);
+  assert.match(list, /<img class=thumb src="https:\/\/u\/cat\.jpg"/);
+  assert.match(list, /<span class=thumb aria-hidden=true>我<\/span>/);
+});
+
+test("scheda parola: stessa immagine, stessa attribuzione, stessi pulsanti", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/cat.jpg", imgMeta: { "https://u/cat.jpg": { a: "Mario", l: "CC0", d: "" } } })]) });
+  app.run("sheetOpen('k1')");
+  const html = app.run('$("#shb").innerHTML');
+  assert.ok(html.includes(app.run('imgBox(D.cards[0],true)')));
+  assert.match(html, /Mario · CC0/);
+});

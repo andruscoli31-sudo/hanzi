@@ -41,6 +41,7 @@ h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{fon
 .zh{font-size:64px;line-height:1.15;font-family:var(--fzh)}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
 img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .imgb{margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}.imgb figcaption{font-size:11px;line-height:1.3;color:var(--mu);max-width:240px;text-align:center;overflow-wrap:anywhere}.imgb figcaption a{color:inherit}
+.thumb{flex:none;width:44px;height:44px;max-width:none;border-radius:var(--r1);object-fit:cover;background:var(--bg2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:20px;font-family:var(--fzh)}
 .imgt{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp1)}.imgt button{flex:none;min-height:28px;height:28px;padding:0 10px;font-size:12px;color:var(--mu);border-radius:var(--rp);display:inline-flex;align-items:center;gap:4px}.imgt svg.ic{width:14px;height:14px}.imgt button[aria-pressed=true]{color:var(--ac);border-color:var(--ac)}.imgt button:disabled{opacity:.5;cursor:default}
 .btns{display:flex;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
@@ -754,14 +755,14 @@ function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(
   return `<div class=row><span class=sktag>${SKN[sk]}</span><small>${r?(s.lg==1?"da recuperare":s.S>=21?"consolidata":"in apprendimento")+" · prossimo "+fdt(s.due)+" · "+s.reps+" ripassi, "+(s.lapses||0)+" errori":"non ancora studiata"}</small></div>`}).join(""):"";
  b.innerHTML=top+`<div class=py>${pyHtml(o.py)||"<span class=mu>pinyin mancante</span>"}</div><div class=it>${esc(o.it)||"<span class=mu>traduzione mancante</span>"}</div>
   ${o.ex?`<p><span class=zh style="font-size:20px">${esc(o.ex)}</span>${SND(o.ex)}${o.exPy?`<br><small>${esc(o.exPy)}</small>`:""}${o.exIt?`<br><small>${esc(o.exIt)}</small>`:""}</p>`:""}
-  ${c&&c.cats.length?`<p><small>${c.cats.map(esc).join(" · ")}</small></p>`:""}${c&&c.img?`<img src="${c.img}" alt="">`:""}
+  ${c&&c.cats.length?`<p><small>${c.cats.map(esc).join(" · ")}</small></p>`:""}${c?imgBox(c,true):""}
   <div class=btns><button class=pri onclick="SHEET.mode='edit';sheetRender()">✎ Modifica</button>${c?`<button onclick="togFav('${c.id}');sheetRender()">${c.fav?"★ Preferita":"☆ Preferita"}</button><button onclick="togArch('${c.id}')">${c.arch?"↩ Ripristina":"Archivia"}</button>`:""}</div>${c&&c.arch?`<p class=mu><small>Archiviata: non compare nel ripasso né negli esercizi. Tutta la storia è conservata.</small></p>`:""}
   ${c?`<div class=box><b>Ripasso per versione</b>${sts}</div>`:`<p class=mu><small>Bozza: diventa una carta quando ha pinyin e traduzione.</small></p>`}
   <div class=box><b>Note</b>${notesOf(wordRef(id)).map(n=>`<div class=row><span style="white-space:pre-wrap">${esc(n.text)}</span><small class=mu>${fdt(n.ts)}</small></div>`).join("")||"<p class=mu><small>Nessuna nota.</small></p>"}
    <input id=shnt placeholder="Aggiungi una nota veloce" onkeydown="if(event.key=='Enter')sheetNote()"><button onclick="sheetNote()">Salva nota</button></div>
   ${L.length?`<div class=box><b>Ultime risposte</b>${L.map(l=>`<div class=row><small>${fdt(l.t)} · ${l.k=="s"?SKN[l.sk||"recognition"]:"esercizio"}</small><small style="color:var(--${l.ok?"ok":"no"})">${l.k=="s"?GL[l.g]||"":l.ok?"✓ giusta":"✗ sbagliata"}</small></div>`).join("")}</div>`:""}
   ${x&&x.cat!="Vocaboli"?`<button onclick="const r='d:${x.id}';sheetClose();segOpen(r)">Scomponi in parole</button> `:""}<button class="g no" onclick="sheetDel()">Elimina parola</button>`;
- const cl=b.querySelector("button[aria-label=Chiudi]");if(cl)cl.focus()}
+ const cl=b.querySelector("button[aria-label=Chiudi]");if(cl)cl.focus();imgEnsure(c)}
 function sheetNote(){if(noteAdd($("#shnt").value,wordRef(SHEET.id))){sheetRender();if(V=="home"||V=="notes")render()}}
 function sheetSave(){const id=editorSave(SHEET.id);if(!id)return;SHEET.mode="view";sheetShow(id);render()}
 async function sheetDel(){if(!await askDlg("<b>Eliminare questa parola e tutto il suo ripasso?</b>",[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]))return;
@@ -965,10 +966,14 @@ function matAll(){const out=[];
  D.dict.forEach(x=>out.push({k:"d:"+x.id,o:x,zh:x.zh,py:x.py,it:x.it,from:"Dizionario"}));
  return out}
 function matFind(w){return w?matAll().filter(m=>m.zh&&m.zh.includes(w)):[]}
-function dpUpdate(){const w=DP.w,list=matFind(w);
- $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div><small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="noteNew()">✎ Nota</button>`;
- $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div class=zh style="font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
- dpAttach()}
+/* Carta collegata a un risultato del materiale (le frasi non ne hanno) */
+const matCard=x=>x.k[0]=="d"?D.cards.find(c=>c.dictId==x.o.id)||null:x.k[0]=="s"?null:x.o;
+/* Miniatura nella lista: l'immagine della parola o un segnaposto con il primo carattere */
+function imgThumb(x){const s=imgShown(matCard(x));return s?`<img class=thumb src="${esc(s)}" alt="" onerror="this.style.visibility='hidden'">`:`<span class=thumb aria-hidden=true>${esc([...(x.zh||"")][0]||"")}</span>`}
+function dpUpdate(){const w=DP.w,list=matFind(w),wc=w&&D.cards.find(c=>c.zh==w);
+ $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div>${wc?imgBox(wc):""}<small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="noteNew()">✎ Nota</button>`;
+ $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${imgThumb(x)}<div class=zh style="flex:1;font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
+ dpAttach();imgEnsure(wc)}
 function dpSearch(v){DP.w=v.trim();dpUpdate()}
 function dpBig(k){dpZoom(k)}
 function dpZoom(k){const x=matAll().find(m=>m.k==k);if(!x)return;const o=document.createElement("div");

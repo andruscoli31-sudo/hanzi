@@ -297,6 +297,14 @@ async function blockImg(b) {
   ok((await p.locator("#card figure.imgb img").getAttribute("src")) != before, "Img: Cambia mostra un'altra immagine");
   await p.click(".imgt button:has-text('Tieni')"); await p.waitForTimeout(100);
   ok(await p.evaluate(() => !!cur.imgPref) && (await p.getAttribute(".imgt button:has-text('Tieni')", "aria-pressed")) == "true", "Img: Tieni segna la preferita");
+  /* C: approfondimento e scheda usano lo stesso componente */
+  const zh = await p.evaluate(() => cur.zh);
+  await p.evaluate(w => dpOpen(w), zh); await p.waitForTimeout(400);
+  ok(await p.locator("#dpbig figure.imgb img").count() == 1, "Img: immagine sotto la parola grande nell'approfondimento");
+  ok(await p.locator("#dplist .thumb").count() > 0, "Img: miniature nella lista dei risultati");
+  await p.evaluate(() => dpClose());
+  await p.evaluate(() => sheetOpen(cur.id)); await p.waitForTimeout(300);
+  ok(await p.locator("#shb figure.imgb img").count() == 1 && /CC BY-SA/.test(await p.textContent("#shb figcaption")), "Img: immagine e attribuzione nella scheda parola");
   await p.close();
 }
 
