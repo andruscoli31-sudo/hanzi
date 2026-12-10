@@ -173,6 +173,31 @@ function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera 
 function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>dayOf(Date.now());
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+/* Immagine automatica sul retro: primo risultato di Wikimedia Commons (API pubblica, CORS aperto, nessuna chiave).
+   Rielaborato da una proposta di un altro assistente (provenienza dichiarata ad Andrea). Salva solo l'URL in c.autoImg;
+   c.imgNoMatch segna le parole senza risultati; c._imgOff tiene la posizione per il pulsante ↻. */
+const IMG_PEND=new Map();
+const imgQueryOf=c=>[c.zh,String(c.it||"").split(/[;,/()]/)[0].trim()].filter(Boolean).join(" ").trim();
+async function searchFirstImageUrl(query,offset=0){if(!query)return null;
+ const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=5&gsroffset="+offset
+  +"&gsrsearch="+encodeURIComponent(query+" filetype:bitmap")+"&prop=imageinfo&iiprop=url|thumbmime&iiurlwidth=320";
+ const r=await fetch(url);if(!r.ok)return null;const j=await r.json();
+ const pages=j&&j.query&&j.query.pages?Object.values(j.query.pages):[];pages.sort((a,b)=>(a.index||99)-(b.index||99));
+ for(const p of pages){const info=p.imageinfo&&p.imageinfo[0],src=info&&(info.thumburl||info.url);if(src&&!/\.svg(\?|$)/i.test(src))return src}
+ return null}
+async function resolveCardBackImg(c,forceNext=false){
+ if(!c)return null;if(c.img)return c.img;if(!forceNext&&c.autoImg)return c.autoImg;if(!forceNext&&c.imgNoMatch)return null;
+ if(IMG_PEND.has(c.id))return IMG_PEND.get(c.id);
+ const prom=(async()=>{const q=imgQueryOf(c),off=forceNext?((c._imgOff||0)+1)%10:0;
+  let src=await searchFirstImageUrl(q,off);if(!src&&c.zh&&q!==c.zh)src=await searchFirstImageUrl(c.zh,off);
+  c._imgOff=off;
+  if(src){c.autoImg=src;delete c.imgNoMatch}else if(!c.autoImg)c.imgNoMatch=1;
+  save();return src||null})();
+ IMG_PEND.set(c.id,prom);
+ try{return await prom}finally{IMG_PEND.delete(c.id)}}
+async function cycleBackImg(id){const c=D.cards.find(x=>x.id===id);if(!c)return;toast("Cerco un'altra immagine...");
+ try{await resolveCardBackImg(c,true)}catch(e){return toast("Ricerca immagine non riuscita: controlla la connessione")}
+ if(V==="home"&&cur&&cur.id===id&&flip)render()}
 const inCat=(c,x)=>(c.cats||[]).some(k=>k===x||k.startsWith(x+"/")),cats=()=>[...new Set(D.cards.flatMap(c=>c.cats))].sort();
 /* Parola usabile in coda ed esercizi: non archiviata, non esclusa, nei contenuti scelti */
 const okc=c=>!c.arch&&!D.set.excl.some(x=>inCat(c,x))&&selOk(c);
@@ -272,7 +297,7 @@ const pyHtml=py=>String(py||"").split(/(\s+)/).map(w=>/^\s*$/.test(w)?w:pySplit(
 function cardFace(c,sk,back){const nn=notesOf({tipo:"parola",id:c.id}),tag=`<small class=sktag>${SKN[sk]}</small>`+(nn.length?`<small class=ntag aria-label="${nn.length} note">✎ ${nn.length}</small>`:""),cs=`<small>${c.cats.map(esc).join(" · ")}</small>`;
  const f=(D.set.faces[sk]||FACEDEF[sk])[back?"back":"front"];
  const P={snd:()=>SND(c.zh),py:()=>c.py?`<div class=py${sk=="pinyin"?' style="font-size:34px"':""}>${pyHtml(c.py)}</div>`:"",it:()=>c.it?`<div class=it>${esc(c.it)}</div>`:"",
-  ex:()=>c.ex?`<small class=zh style="font-size:18px">${esc(c.ex)}</small>`:"",img:()=>c.img?`<img src="${c.img}" alt="">`:"",note:()=>nn.slice(0,2).map(n=>`<small class=mu>✎ ${esc(n.text)}</small>`).join("")};
+  ex:()=>c.ex?`<small class=zh style="font-size:18px">${esc(c.ex)}</small>`:"",img:()=>{const src=c.img||c.autoImg;if(!src)return"";return`<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><img src="${esc(src)}" alt="" onerror="this.style.display='none'">${c.img?"":`<button type="button" class="g" style="min-height:32px;padding:2px 8px;font-size:12px" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();cycleBackImg('${c.id}')">↻ Cambia immagine</button>`}</div>`},note:()=>nn.slice(0,2).map(n=>`<small class=mu>✎ ${esc(n.text)}</small>`).join("")};
  const more=Object.keys(FACEF).filter(k=>f.includes(k)).map(k=>P[k]()).join("");
  if(!back){if(sk=="production")return tag+cs+`<div class=it style="font-size:30px">${esc(c.it)}</div>${more}<small>Pensa al carattere e al pinyin, poi gira</small>`;
   if(sk=="listening")return tag+`<button class=pri style="font-size:22px;padding:18px 26px" data-say="${esc(c.zh)}" onclick="event.stopPropagation();speak(this.dataset.say)" onpointerdown="event.stopPropagation()">▶ Ascolta</button>${more}<small>Cosa hai sentito? Poi gira</small>`;
@@ -294,7 +319,8 @@ function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n
    D.set.swipe = distanza orizzontale minima in pixel (quella verticale è 2/3) */
 function swipeRating(dx,dy){const t=D.set.swipe;if(Math.abs(dx)<t||Math.abs(dy)<t*2/3)return 0;return D.set.gest[(dx<0?"l":"r")+(dy>0?"b":"t")]}
 let SAID="";
-function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}let x0=null,y0=null,dx=0,dy=0;
+function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&!cur.img&&!cur.autoImg&&!cur.imgNoMatch&&!IMG_PEND.has(cur.id)){const cc=cur;resolveCardBackImg(cc).then(s=>{if(s&&V==="home"&&cur&&cur.id===cc.id&&flip)render()}).catch(()=>{})}
+ let x0=null,y0=null,dx=0,dy=0;
  const reset=()=>{e.style.transform="";e.style.background="";e.style.borderColor=""};
  e.onpointerdown=v=>{x0=v.clientX;y0=v.clientY;dx=0;dy=0;e.setPointerCapture(v.pointerId)};
  e.onpointermove=v=>{if(x0==null)return;dx=v.clientX-x0;dy=v.clientY-y0;
