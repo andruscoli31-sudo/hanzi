@@ -412,11 +412,20 @@ function nextTxt(){const n=Date.now(),A=activeSkills(),P=D.cards.filter(okc).fla
 function newMatch(){const L=shuf(level());if(L.length<3)return null;const pairs=L.slice(0,Math.min(10,L.length)),board=pairs.slice(0,Math.min(5,pairs.length));
  MG={all:pairs.length,done:0,err:0,todo:pairs.slice(board.length).map(c=>c.id),left:shuf(board.map(c=>c.id)),right:shuf(board.map(c=>c.id)),sl:null,sr:null,flash:null,ids:{}};
  pairs.forEach(c=>MG.ids[c.id]=c);return MG}
+/* Suoni giusto/sbagliato generati con Web Audio: nessun file audio. Giusto: arpeggio breve che sale; sbagliato: due toni morbidi che scendono.
+   Il contesto audio nasce solo al primo tocco o tasto (regola dei browser); un errore audio non ferma nulla. */
+let AC=null;
+function sfxInit(){if(AC||!D.set.sounds)return;try{const A=window.AudioContext||window.webkitAudioContext;if(A)AC=new A()}catch(e){}}
+document.addEventListener("pointerdown",sfxInit,true);document.addEventListener("keydown",sfxInit,true);
+function sfx(ok){if(!D.set.sounds||!AC)return;try{if(AC.state=="suspended")AC.resume();const t=AC.currentTime+.01,len=ok?.12:.22;
+ (ok?[[523.25,0],[659.25,.07],[783.99,.14]]:[[392,0],[311.13,.16]]).forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain(),s=t+d;
+  o.type=ok?"sine":"triangle";o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(ok?.15:.12,s+.015);g.gain.exponentialRampToValueAtTime(.001,s+len);
+  o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+len+.02)})}catch(e){}}
 function mgL(id){if(!MG||MG.flash)return;MG.sl=id;speak(MG.ids[id].zh);mgCheck()}
 function mgR(id){if(!MG||MG.flash)return;MG.sr=id;mgCheck()}
 function mgCheck(){if(MG.sl==null||MG.sr==null)return render();
  const ok=MG.sl==MG.sr,c=MG.ids[MG.sl],l=MG.sl,r=MG.sr;
- exResult(c,"recognition",ok,0);
+ exResult(c,"recognition",ok,0);sfx(ok);
  if(!ok)MG.err++;
  MG.sl=null;MG.sr=null;MG.flash={ok,l,r};save();render();
  setTimeout(()=>{if(!MG)return;MG.flash=null;
@@ -450,7 +459,7 @@ function quizView(){if(!Q)Q=mkEx();if(!Q)return `<div class=box>Nessun esercizio
 const QSK={py:"pinyin",tone:"pinyin",tr:"recognition",sent:"production"};
 /* Tempo per rispondere (D.set.exTime): allo scadere conta come sbagliata. Q.ts si sposta quando la scheda o una nota mettono in pausa */
 function qTimer(){const q=Q;if(q.tm)return;const chk=()=>{if(Q!==q||q.done)return;const r=q.ts+D.set.exTime*1e3-Date.now();if(r>0)q.tm=setTimeout(chk,SHEET||NOTE?500:r);else pick(-1)};q.tm=setTimeout(chk,D.set.exTime*1e3)}
-function pick(i){if(!Q||Q.done)return;Q.done=1;Q.pick=i;exResult(Q.c,QSK[Q.t],Q.o[i]==Q.a,Math.min(6e4,Date.now()-Q.ts));save();render()}
+function pick(i){if(!Q||Q.done)return;Q.done=1;Q.pick=i;exResult(Q.c,QSK[Q.t],Q.o[i]==Q.a,Math.min(6e4,Date.now()-Q.ts));sfx(Q.o[i]==Q.a);save();render()}
 let CAT="speedy",TXT=null,RO=null,FR=null,LV=1,FM="ro";
 /* Testi del dizionario divisi in frasi, ciascuna con la sua parte della scomposizione salvata */
 const textSents=()=>D.dict.filter(x=>x.cat==="Testi").flatMap(x=>splitSents(segOf(x)).filter(t=>/[\u3400-\u9fff]/.test(t.join(""))).map((seg,i)=>({id:x.id+"_"+i,zh:seg.join(""),seg,py:"",it:"",lv:0,src:"percorso",dictId:x.id})));
@@ -858,6 +867,7 @@ const SETS=[
  {k:"imgAuto",s:"ver",l:"Immagini automatiche",h:"Sul retro, nell'approfondimento e nella scheda compare una foto da Wikimedia Commons. Le immagini restano solo su questo dispositivo e non vanno nel cloud.",t:"bool",def:1},
  {k:"imgOffline",s:"ver",l:"Immagini da preparare offline",h:"Più immagini restano pronte offline, ma occupano più spazio e più dati sulla prima sincronizzazione.",t:"range",min:5,max:30,step:5,def:10,f:v=>v+" immagini"},
  {k:"types",s:"es",l:"Tipi di esercizio attivi",h:"Gli esercizi a scelta usano solo i tipi spuntati.",t:"multi",o:Object.entries(EX),def:Object.keys(EX),c:"tutti"},
+ {k:"sounds",s:"es",l:"Suoni",h:"Un breve suono per la risposta giusta e uno per quella sbagliata, in Speedy match e nel Quiz.",t:"bool",def:1},
  {k:"choices",s:"es",l:"Risposte sbagliate nelle domande a scelta",h:"Quante alternative sbagliate (esche) accanto a quella giusta.",t:"num",min:1,max:5,def:3},
  {k:"exTime",s:"es",l:"Tempo per rispondere (secondi)",h:"Nelle domande a scelta, allo scadere la risposta conta come sbagliata. 0 = senza tempo.",t:"num",min:0,max:120,def:0},
  {k:"flashMs",s:"es",l:"Durata del riscontro in Accoppia (millisecondi)",h:"Per quanto restano colorate le due tessere dopo un tentativo.",t:"num",min:200,max:3000,def:600},

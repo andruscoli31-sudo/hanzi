@@ -298,6 +298,25 @@ async function blockCat(b) {
   ok(await p.locator(".catl li", { hasText: "Inutile" }).count() == 0, "B2: sparita dall'elenco");
   await p.close();
 }
+/* Fase 2 C: suoni in Speedy match (Web Audio vero di Chromium) */
+async function blockSnd(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.evaluate(() => { CAT = "speedy"; go("ex") }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => AC === null), "C2: nessun contesto audio prima di un tocco");
+  const L = await p.evaluate(() => MG.left[0]), R = await p.evaluate(() => MG.right.find(x => x != MG.left[0]));
+  await p.click(`button[data-word="${L}"] >> nth=0`);
+  await p.evaluate(() => { window.__osc = 0; const f = AC.createOscillator.bind(AC); AC.createOscillator = () => (window.__osc++, f()) });
+  await p.click(`[onclick="mgR('${R}')"]`); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => AC && __osc == 2), "C2: risposta sbagliata, due toni (" + await p.evaluate(() => window.__osc) + ")");
+  await p.waitForTimeout(800);
+  await p.click(`[onclick="mgL('${L}')"]`); await p.click(`[onclick="mgR('${L}')"]`); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => __osc == 5), "C2: risposta giusta, tre note");
+  await p.evaluate(() => { D.set.sounds = 0 }); await p.waitForTimeout(800);
+  const L2 = await p.evaluate(() => MG.left[0]);
+  await p.click(`[onclick="mgL('${L2}')"]`); await p.click(`[onclick="mgR('${L2}')"]`); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => __osc == 5), "C2: con i suoni spenti nessun suono");
+  await p.close();
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
@@ -446,7 +465,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ C: blockCat, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

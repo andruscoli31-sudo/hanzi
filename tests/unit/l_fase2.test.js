@@ -34,3 +34,39 @@ test("categorie: senza conferma non cambia nulla; quelle delle voci del dizionar
   assert.equal(app.run('catCount("Vocaboli")'), 1, "il tipo automatico resta");
   assert.match(app.run('document.querySelector("#toast").textContent'), /tipo automatico/);
 });
+
+/* Web Audio finto: registra le note suonate */
+function fakeAudio(app) {
+  app.ctx.__notes = []; app.ctx.__made = 0;
+  app.run(`AudioContext=function(){__made++;this.state="running";this.currentTime=0;this.destination={};
+    this.createGain=()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}});
+    this.createOscillator=()=>{const o={frequency:{},connect(){},start(){__notes.push(o.type+":"+Math.round(o.frequency.value))},stop(){}};return o}}`);
+}
+test("suoni: predefiniti a sì su dati vecchi senza la voce; giusto sale, sbagliato scende; niente prima di un tocco", () => {
+  const app = makeApp({ now: NOW, data: data([card()], {}, { schemaVersion: 10, set: { newPerDay: 7 } }) });
+  assert.equal(app.run("D.set.sounds"), 1); assert.equal(app.run("D.set.newPerDay"), 7);
+  fakeAudio(app);
+  app.run("sfx(true)");
+  assert.equal(app.ctx.__made, 0, "nessun contesto audio prima di un gesto");
+  app.run("sfxInit()"); app.run("sfx(true)"); app.run("sfx(false)");
+  assert.deepEqual([...app.ctx.__notes], ["sine:523", "sine:659", "sine:784", "triangle:392", "triangle:311"]);
+  app.run("sfxInit()"); assert.equal(app.ctx.__made, 1, "un solo contesto");
+});
+
+test("suoni: spenti non suonano; un errore audio non blocca l'esercizio", () => {
+  const app = makeApp({ now: NOW, data: data([card()], {}, { schemaVersion: 10, set: { sounds: 0 } }) });
+  fakeAudio(app); app.run("sfxInit()"); app.run("sfx(true)");
+  assert.equal(app.ctx.__made + app.ctx.__notes.length, 0);
+  app.run("D.set.sounds=1;sfxInit();AC.createOscillator=()=>{throw new Error('rotto')}");
+  assert.doesNotThrow(() => app.run("sfx(false)"));
+});
+
+test("suoni: Quiz e Speedy match suonano a ogni risposta", () => {
+  const cs = ["猫", "狗", "鱼", "鸟", "马"].map((zh, i) => card({ id: "q" + i, zh, py: "p" + i, it: "it" + i }));
+  const app = makeApp({ now: NOW, data: data(cs, {}, { schemaVersion: 10, set: { types: ["tr"] } }) });
+  fakeAudio(app); app.run("sfxInit()");
+  app.run("Q=mkEx();pick(Q.o.indexOf(Q.a))");
+  assert.equal(app.ctx.__notes.length, 3, "giusto: tre note");
+  app.run("newMatch();const L=MG.left[0];mgL(L);mgR(MG.right.find(x=>x!=L))");
+  assert.equal(app.ctx.__notes.slice(3).join(), "triangle:392,triangle:311", "Speedy match sbagliato");
+});
