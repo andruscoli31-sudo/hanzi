@@ -34,6 +34,10 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 - Sincronizzazione per elemento: `u` (ultima modifica) su carte, frasi, note, voci e schede, assegnato da `save()`; `D.del` = lapidi delle cancellazioni (`"tipo:id"` → momento); `D.setU` per le impostazioni.
 - `schemaVersion` attuale: 11 (v11: tolte le immagini automatiche senza scelta a mano).
 
+## Colori delle icone
+
+Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo.
+
 ## Regole di ripasso
 
 - Valutazione FSRS a 4 livelli: 1 Again, 2 Hard, 3 Good, 4 Easy. Gesti diagonali: sinistra-basso 1, sinistra-alto 2, destra-basso 3, destra-alto 4. Tastiera: frecce, spazio, Z.

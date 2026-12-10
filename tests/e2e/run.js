@@ -351,6 +351,44 @@ async function blockDup(b) {
   ok(items.length == 1 && /Vocabolario/.test(items[0]) && /Frasario/.test(items[0]) && /Dizionario/.test(items[0]), "E2: una voce con tre origini: " + items.join(" | "));
   await p.close();
 }
+/* Fase 2 G: icone colorate, Annulla dopo una valutazione, screenshot delle parti cambiate (telefono e computer, chiaro e scuro) */
+async function blockZ(b) {
+  {
+    const p = await open(b, seed(Date.now()));
+    const col = await p.evaluate(() => { const c = s => getComputedStyle(document.querySelector(s)).color, v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(),
+      rgb = h => "rgb(" + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(", ") + ")";
+      return { ex: c("nav button[data-v=ex] svg") == rgb(v("--ic-rosso")), drafts: c("nav button[data-v=drafts] svg") == rgb(v("--ic-ocra")), notes: c("nav button[data-v=notes] svg") == rgb(v("--ic-blu")),
+        stats: c("nav button[data-v=stats] svg") == rgb(v("--ic-verde")), gear: c("button[aria-label=Impostazioni] svg") == rgb(v("--ic-ardesia")), libro: c("button[aria-label=Vocabolario] svg") == rgb(v("--ic-blu")),
+        nota: getComputedStyle(document.querySelector("#isl")).backgroundColor == rgb(v("--ic-blu")) } });
+    ok(Object.values(col).every(Boolean), "G2: icone nei colori di sezione, ingranaggio ardesia: " + JSON.stringify(col));
+    ok((await p.evaluate(() => [...document.querySelectorAll("nav button")].map(b => b.dataset.v).join())) == "ex,home,drafts,notes,stats", "G2: navigazione invariata");
+    await p.click("button[aria-label=Impostazioni]"); await p.waitForTimeout(150);
+    ok(await p.evaluate(() => V) == "set", "G2: l'ingranaggio apre le Impostazioni");
+    /* Annulla: la valutazione si toglie, progressi e registro tornano come prima */
+    await p.evaluate(() => go("home")); await p.click("text=Inizia ripasso");
+    const before = await p.evaluate(() => JSON.stringify([D.srs, D.log, cur.id], (k, v) => k == "u" ? undefined : v));
+    await p.keyboard.press("Space"); await p.click(".rate .g3"); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => D.log.length) == 1, "G2: valutazione registrata");
+    await p.click("button:has-text('Annulla')"); await p.waitForTimeout(200);
+    ok((await p.evaluate(() => JSON.stringify([D.srs, D.log, cur.id], (k, v) => k == "u" ? undefined : v))) == before && await p.evaluate(() => V) == "home", "G2: Annulla riporta la carta, i progressi e il registro come prima (cambia solo u, per la sincronizzazione)");
+    await p.close();
+  }
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const d = concrete(seed(Date.now())); d.set = { skills: ["recognition"] };
+    d.sents = [{ id: "s1", zh: "茶", py: "chá", it: "banana", lv: 1 }]; d.dict = [{ id: "x1", zh: "茶", py: "chá", it: "banana", cat: "Frasi", ts: 1 }];
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = vw + "-" + scheme;
+    await p.waitForTimeout(400); await shot(p, "f2-home-" + tag);
+    await p.evaluate(() => { CAT = "speedy"; go("ex") }); await p.waitForTimeout(400); await shot(p, "f2-speedy-" + tag);
+    await p.evaluate(() => go("home")); await p.evaluate(() => dpOpen("茶")); await p.waitForTimeout(500); await shot(p, "f2-approfondimento-" + tag);
+    ok(await p.locator("#dplist .item").count() == 1, "G2: approfondimento con una sola voce " + tag);
+    await p.evaluate(() => dpClose()); await p.evaluate(() => { sessionStorage.clear(); go("set") }); await p.waitForTimeout(300); await shot(p, "f2-impostazioni-" + tag);
+    ok((await p.evaluate(() => [...document.querySelectorAll("details[data-sec]")].filter(d => d.open).map(d => d.dataset.sec).join())) == "cat", "G2: impostazioni a fisarmonica, aperta solo Gestione categorie " + tag);
+    await p.evaluate(() => go("home")); await p.waitForTimeout(3600); /* immagine pronta */
+    await p.evaluate(() => sheetOpen(D.cards[0].id)); await p.waitForTimeout(500); await shot(p, "f2-scheda-" + tag);
+    ok(await p.locator("#shb figure.imgb img").count() == 1, "G2: scheda parola con immagine " + tag);
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
@@ -518,7 +556,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

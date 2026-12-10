@@ -9,16 +9,18 @@
  --g1:#c0392b;--g2:#a35200;--g3:#2b7a4b;--g4:#1d5fbf;
  --v-recognition:#1d5fbf;--v-production:#7b2fbe;--v-pinyin:#b34700;--v-listening:#0d7470;
  --t1:#c62828;--t2:#a35200;--t3:#2e7d32;--t4:#1565c0;--t5:#5f5f5f;
+ /* Colori delle icone per sezione: blu dizionario e note, ocra approfondimento e bozze, verde statistiche, ardesia impostazioni, rosso allenamento */
+ --ic-blu:#2b5b84;--ic-ocra:#b7791f;--ic-verde:#2e7d4f;--ic-ardesia:#5a626a;--ic-rosso:#b4332b;
  --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--r1:10px;--r2:14px;--r3:22px;--rp:999px;
  --sh1:0 1px 2px rgba(20,18,16,.06),0 2px 10px rgba(20,18,16,.05);--sh2:0 8px 28px rgba(20,18,16,.14);--sh3:0 -8px 32px rgba(20,18,16,.22);
  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--fzh:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
  --navh:60px;--zhs:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121211;--bg2:#1c1b1a;--fg:#efede9;--mu:#a9a59e;--card:#1e1d1c;--bd:#363431;--onac:#121211;--scrim:rgba(0,0,0,.6);--ac:var(--acd);--ok:#5cc28a;--no:#f07a70;
  --g1:#f07a70;--g2:#f0a24b;--g3:#5cc28a;--g4:#7aa7ff;--v-recognition:#7aa7ff;--v-production:#c79bff;--v-pinyin:#ff9a62;--v-listening:#4fd1c5;
- --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}}
+ --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--ic-blu:#7fb0dc;--ic-ocra:#e0a64a;--ic-verde:#5cc28a;--ic-ardesia:#a3abb3;--ic-rosso:#f07a70;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121211;--bg2:#1c1b1a;--fg:#efede9;--mu:#a9a59e;--card:#1e1d1c;--bd:#363431;--onac:#121211;--scrim:rgba(0,0,0,.6);--ac:var(--acd);--ok:#5cc28a;--no:#f07a70;
  --g1:#f07a70;--g2:#f0a24b;--g3:#5cc28a;--g4:#7aa7ff;--v-recognition:#7aa7ff;--v-production:#c79bff;--v-pinyin:#ff9a62;--v-listening:#4fd1c5;
- --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}
+ --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--ic-blu:#7fb0dc;--ic-ocra:#e0a64a;--ic-verde:#5cc28a;--ic-ardesia:#a3abb3;--ic-rosso:#f07a70;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}
 /* Colore di accento (Impostazioni → Aspetto): [chiaro, scuro] */
 [data-accent=blu]{--acl:#1d5fbf;--acd:#7aa7ff}[data-accent=verde]{--acl:#2b7a4b;--acd:#5cc28a}[data-accent=viola]{--acl:#6d3fb5;--acd:#b49cf0}[data-accent=arancio]{--acl:#a34a00;--acd:#f0a24b}[data-accent=ardesia]{--acl:#3d4f63;--acd:#a9bdd2}
 /* Colori dei toni: contrasto alto o disattivati */
@@ -66,11 +68,11 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{border-radius:var(--rp);padding:2px 10px;font-size:12px;font-weight:600;border:1.5px solid var(--vc);color:var(--vc)}
 .big{width:100%;font-size:18px;padding:16px;border-radius:var(--r2);margin:var(--sp4) 0 var(--sp2)}
 .streak{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--g2)}
-.hb{display:flex;gap:2px}.hb button{padding:8px 10px}
+.hb{display:flex;gap:2px}.hb .ib svg.ic{color:var(--ic-blu)}.hb .ia svg.ic{color:var(--ic-ardesia)}.hb button{padding:8px 10px}
 svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 /* Navigazione */
 nav{display:flex;border-top:1px solid var(--bd);background:var(--card);box-shadow:var(--sh1)}nav button{position:relative;flex:1;min-height:var(--navh);border:0;border-radius:0;background:none;padding:6px 2px;color:var(--mu);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-nav button.on{color:var(--ac)}nav button.on svg.ic{background:color-mix(in srgb,var(--ac) 16%,transparent);border-radius:var(--rp);padding:2px 12px;width:48px;box-sizing:content-box;height:22px;margin:-2px 0}
+nav button.on{color:var(--ac)}nav button svg.ic{color:var(--icn,currentColor)}nav button[data-v=ex]{--icn:var(--ic-rosso)}nav button[data-v=drafts]{--icn:var(--ic-ocra)}nav button[data-v=notes]{--icn:var(--ic-blu)}nav button[data-v=stats]{--icn:var(--ic-verde)}nav button.on svg.ic{background:color-mix(in srgb,var(--icn,var(--ac)) 16%,transparent);border-radius:var(--rp);padding:2px 12px;width:48px;box-sizing:content-box;height:22px;margin:-2px 0}
 nav .nb{position:absolute;top:4px;left:calc(50% + 8px)}
 .opts{display:grid;gap:var(--sp2)}.opt{text-align:left;padding:14px;border-radius:var(--r2)}.opt.zh{font-size:28px}.opt.ok{background:var(--ok);color:var(--onac);border-color:var(--ok)}.opt.no{background:var(--no);color:var(--onac);border-color:var(--no)}
 .qp{font-size:32px;text-align:center;margin:var(--sp4) 0}.item{display:flex;gap:var(--sp3);align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.item .zh{font-size:26px;min-width:70px}
@@ -91,7 +93,7 @@ label.btnf{display:inline-flex;align-items:center;min-height:44px;border:1px sol
 .shbg{position:fixed;inset:0;z-index:88;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}.sh{background:var(--bg);border-radius:var(--r3) var(--r3) 0 0;width:100%;max-width:680px;max-height:88vh;overflow:auto;padding:6px var(--sp4) 20px;box-shadow:var(--sh3);animation:up .22s ease}@keyframes up{from{transform:translateY(40px);opacity:0}}.shh{width:48px;height:21px;margin:0 auto 6px;touch-action:none;cursor:grab;background:linear-gradient(var(--bd),var(--bd)) center/48px 5px no-repeat}
 [data-word]{-webkit-touch-callout:none}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--navh) + 30px);z-index:99;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:var(--rp);box-shadow:var(--sh2)}
-#isl{position:fixed;right:var(--sp4);bottom:calc(var(--navh) + var(--sp4) + env(safe-area-inset-bottom,0px));z-index:20;width:52px;height:52px;border:0;border-radius:50%;padding:0;background:var(--ac);color:var(--onac);box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center}
+#isl{position:fixed;right:var(--sp4);bottom:calc(var(--navh) + var(--sp4) + env(safe-area-inset-bottom,0px));z-index:20;width:52px;height:52px;border:0;border-radius:50%;padding:0;background:var(--ic-blu);color:var(--onac);box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center}
 .ghost{position:fixed;z-index:90;pointer-events:none;width:56px;height:56px;border-radius:var(--r2);background:var(--card);border:2px solid var(--ac);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh2);font-family:var(--fzh)}
 
 /* CURSORE: un solo componente per tutti gli input range. --p = parte percorsa (0-100%), --tk = numero di tacche */
@@ -140,8 +142,8 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
 const SCHEMA=11;
-/* Versione dell'app: mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.10";
+/* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
+const APP_VERSION="2026.12.10.2";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -372,7 +374,7 @@ const ring=(a,b)=>{const C=2*Math.PI*52,p=b?a/b:0;return `<svg class=ring width=
 let REV=0,FLA=0;
 function doFlip(){flip=1-flip;FLA=1;render()}
 function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,tot=done+q.length,it=q[0];cur=null;
- const head=`<div class=row><div><small>${new Date().toLocaleDateString("it",{weekday:"long",day:"numeric",month:"long"})}</small><h2 style="margin-top:0">Oggi</h2></div><span class=hb><button class=g aria-label="Aggiungi parole" title="Aggiungi parole" onclick="go('dict')">${ic("plus")}</button><button class=g aria-label="Vocabolario" title="Vocabolario" onclick="go('lib')">${ic("book")}</button><button class=g aria-label="Impostazioni" title="Impostazioni" onclick="go('set')">${ic("gear")}</button></span></div>`;
+ const head=`<div class=row><div><small>${new Date().toLocaleDateString("it",{weekday:"long",day:"numeric",month:"long"})}</small><h2 style="margin-top:0">Oggi</h2></div><span class=hb><button class="g ib" aria-label="Aggiungi parole" title="Aggiungi parole" onclick="go('dict')">${ic("plus")}</button><button class="g ib" aria-label="Vocabolario" title="Vocabolario" onclick="go('lib')">${ic("book")}</button><button class="g ia" aria-label="Impostazioni" title="Impostazioni" onclick="go('set')">${ic("gear")}</button></span></div>`;
  if(!D.cards.length)return head+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(REV){const top=`<div class=revbar><button class=g aria-label="Chiudi il ripasso" onclick="REV=0;render()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${tot} aria-valuenow=${done} aria-label="Avanzamento"><i style="width:${tot?100*done/tot:0}%"></i></div><small>${done}/${tot}</small></div>`;
   if(!it)return top+`<div class=box><b>Finito per oggi</b><p>${nextTxt()}</p><button class=pri onclick="REV=0;render()">Torna al riepilogo</button></div>`;
@@ -1086,7 +1088,7 @@ const matCard=x=>x.k[0]=="d"?D.cards.find(c=>c.dictId==x.o.id)||null:x.k[0]=="s"
 function imgThumb(x){const s=imgShown(matCard(x));return s?`<img class=thumb src="${esc(s)}" alt="" onerror="this.style.visibility='hidden'">`:`<span class=thumb aria-hidden=true>${esc([...(x.zh||"")][0]||"")}</span>`}
 function dpUpdate(){const w=DP.w,list=matFind(w),wc=w&&D.cards.find(c=>c.zh==w);
  $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div>${wc?imgBox(wc):""}<small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="noteNew()">✎ Nota</button>`;
- $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${imgThumb(x)}<div class=zh style="flex:1;min-width:0;font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
+ $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px">${imgThumb(x)}<div class=zh style="flex:1 1 2.4em;min-width:0;overflow-wrap:anywhere;font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
  dpAttach();imgEnsure(wc)}
 function dpSearch(v){DP.w=v.trim();dpUpdate()}
 function dpBig(k){dpZoom(k)}
