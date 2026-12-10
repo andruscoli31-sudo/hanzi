@@ -439,6 +439,31 @@ async function blockTxt(b) {
     await p.close();
   }
 }
+/* Fase 3 C: «Approfondisci» nella scheda → nuova scheda su Interactive Hanzi con ?q=, chiave hanzi-bridge; screenshot */
+async function blockIh(b) {
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const tag = vw + "-" + scheme, p = await open(b, seed(Date.now()), { viewport: { width: vw, height: vh }, scheme });
+    await p.evaluate(() => sheetOpen("c11")); await p.waitForTimeout(500);
+    const a = p.locator("a.ih");
+    ok(await a.count() == 1 && await a.getAttribute("href") == "https://andruscoli31-sudo.github.io/interactive-hanzi/?q=" + encodeURIComponent("吃") && await a.getAttribute("target") == "_blank" && /noopener/.test(await a.getAttribute("rel")), "Ponte " + tag + ": «Approfondisci» punta a Interactive Hanzi con ?q=吃, nuova scheda, noopener");
+    const box = await a.boundingBox(), sw = await p.evaluate(() => { const r = document.querySelector("a.ih").parentElement; return document.documentElement.scrollWidth <= innerWidth && r.scrollWidth <= r.clientWidth });
+    ok(box && box.height >= 44 && sw, "Ponte " + tag + ": pulsante alto almeno 44 px, fila di pulsanti che va a capo senza uscire dalla scheda");
+    await shot(p, "f3-approfondisci-" + tag);
+    if (vw == 390 && scheme == "light") {
+      /* La pagina esterna non viene caricata davvero: si risponde con una pagina vuota e si controlla l'indirizzo */
+      await p.context().route("https://andruscoli31-sudo.github.io/**", r => r.fulfill({ status: 200, contentType: "text/html", body: "<title>IH</title>" }));
+      const d0 = await p.evaluate(() => localStorage.getItem("hanzisrs.v1"));
+      const [pop] = await Promise.all([p.waitForEvent("popup"), a.click()]);
+      await pop.waitForLoadState();
+      ok(new URL(pop.url()).searchParams.get("q") == "吃", "Ponte: la nuova scheda si apre con ?q=吃");
+      const k = await p.evaluate(() => JSON.parse(localStorage.getItem("hanzi-bridge")));
+      ok(k && k.v == 1 && k.focus == "吃" && Math.abs(Date.now() - k.ts) < 60000 && Object.keys(k).length == 3, "Ponte: chiave hanzi-bridge {v:1, focus, ts} e nient'altro");
+      ok(await p.evaluate(() => localStorage.getItem("hanzisrs.v1")) == d0, "Ponte: i dati di Hanzi SRS non cambiano");
+      await pop.close();
+    }
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
@@ -606,7 +631,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

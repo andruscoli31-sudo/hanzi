@@ -55,7 +55,8 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .hk.no{background:var(--bg2);color:var(--mu);border:1px dashed var(--bd)}.hk.in{background:var(--card);color:var(--fg);border:1px solid var(--bd)}.hk.on{background:color-mix(in srgb,var(--ic-verde) 16%,var(--card));color:var(--fg);border:1px solid var(--ic-verde)}
 .hk i{position:absolute;top:1px;right:4px;font:700 11px/1.2 var(--font)}.hk.on i{color:var(--ic-verde)}.hk.in i{color:var(--mu)}.hk small{font:11px/1.2 var(--font);color:var(--mu)}
 .hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
-.btns{display:flex;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--r1);background:var(--card);color:var(--fg);text-decoration:none;flex:1;text-align:center}a.ih{border-color:var(--ic-ocra)}a.ih span{color:var(--ic-ocra)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
 .card{position:relative;background:var(--card);border:2px solid var(--bd);border-top:6px solid var(--vc,var(--bd));border-radius:var(--r3);min-height:min(52vh,420px);padding:var(--sp5) var(--sp4);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--sp2);touch-action:none;user-select:none;margin:var(--sp3) 0;box-shadow:var(--sh2)}
 .card .zh{font-size:calc(80px*var(--zhs))}.card .zh.s{font-size:calc(40px*var(--zhs))}
@@ -91,7 +92,7 @@ nav .nb{position:absolute;top:4px;left:calc(50% + 8px)}
 .chart{width:100%;height:auto;max-height:240px;display:block}.chart text{fill:var(--mu);font:10px var(--font)}.chart .gl{stroke:var(--bd)}
 .hbar{display:grid;grid-template-columns:110px 1fr 46px;align-items:center;gap:var(--sp2);margin:6px 0;font-size:13px}.hbar i{display:block;height:10px;border-radius:var(--rp);background:var(--vc,var(--ac))}.hbar b{text-align:right}
 [data-density=compatta] .box{padding:var(--sp2) var(--sp3);margin:6px 0}[data-density=compatta] .card{min-height:240px;padding:var(--sp3)}[data-density=compatta] button{padding:7px 11px}[data-density=compatta] .srow{padding:6px 0}
-.srow .btns{flex-wrap:wrap}.srow .btns button{flex:1 1 auto}.srow{padding:12px 0;border-bottom:1px solid var(--bd)}.srow:last-child{border-bottom:0}.srow small.h{display:block;color:var(--mu);margin-top:2px}.srow .sl{display:block;margin-bottom:4px}.srow h3{margin:0}
+.srow .btns button{flex:1 1 auto}.srow{padding:12px 0;border-bottom:1px solid var(--bd)}.srow:last-child{border-bottom:0}.srow small.h{display:block;color:var(--mu);margin-top:2px}.srow .sl{display:block;margin-bottom:4px}.srow h3{margin:0}
 label.ck{display:flex;gap:var(--sp2);align-items:center;font-size:15px;color:inherit;padding:6px 0;min-height:36px}.cks{display:flex;flex-wrap:wrap;gap:0 14px}
 label.btnf{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--bd);border-radius:var(--r1);padding:10px 14px;cursor:pointer;color:inherit;font-size:inherit}label.btnf input{display:none}
 .qt{height:4px;border-radius:2px;background:var(--ac);transform-origin:left;animation:qt linear forwards}@keyframes qt{from{transform:scaleX(1)}to{transform:scaleX(0)}}
@@ -842,6 +843,12 @@ function sheetDrag(e){let y0=null,dy=0;const h=e.querySelector(".shh");
  h.onpointerdown=v=>{y0=v.clientY;dy=0;h.setPointerCapture(v.pointerId)};
  h.onpointermove=v=>{if(y0==null)return;dy=Math.max(0,v.clientY-y0);e.style.transform=`translateY(${dy}px)`};
  h.onpointerup=h.onpointercancel=()=>{if(y0==null)return;y0=null;e.style.transform="";if(dy>80)back()}}
+/* PONTE CON INTERACTIVE HANZI (app sorella, stessa origine GitHub Pages). «Approfondisci» apre la parola là in una nuova scheda:
+   indirizzo con ?q=<parola> e chiave condivisa hanzi-bridge (versione 1) con la sola parola e il momento. Nessun altro dato esce. */
+const IH_URL="https://andruscoli31-sudo.github.io/interactive-hanzi/",BRIDGE_KEY="hanzi-bridge";
+const ihLink=w=>IH_URL+"?q="+encodeURIComponent(w);
+function ihMark(w){try{localStorage.setItem(BRIDGE_KEY,JSON.stringify({v:1,focus:w,ts:Date.now()}))}catch(e){}}
+const ihBtn=w=>cjk(w)?`<a class="btn ih" href="${esc(ihLink(w))}" target=_blank rel=noopener onclick="ihMark(this.dataset.w)" data-w="${esc(w)}">Approfondisci <span aria-hidden=true>↗</span><span class=sr> (apre Interactive Hanzi in una nuova scheda)</span></a>`:"";
 function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(SHEET.id),o=c||x,id=SHEET.id;
  const top=`<div class=row><h2 id=shtit class=zh style="margin:0;font-size:40px">${esc(o.zh)}</h2><span>${SND(o.zh)}<button class=g aria-label="Chiudi" onclick="back()">✕</button></span></div>`;
  if(SHEET.mode=="edit"){b.innerHTML=top+editorHtml(id)+`<div class=btns><button class=pri onclick="sheetSave()">Salva</button><button class=g onclick="SHEET.mode='view';sheetRender()">Annulla</button></div>`;
@@ -852,7 +859,7 @@ function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(
  b.innerHTML=top+`<div class=py>${pyHtml(o.py)||"<span class=mu>pinyin mancante</span>"}</div><div class=it>${esc(o.it)||"<span class=mu>traduzione mancante</span>"}</div>
   ${o.ex?`<p><span class=zh style="font-size:20px">${esc(o.ex)}</span>${SND(o.ex)}${o.exPy?`<br><small>${esc(o.exPy)}</small>`:""}${o.exIt?`<br><small>${esc(o.exIt)}</small>`:""}</p>`:""}
   ${c&&c.cats.length?`<p><small>${c.cats.map(esc).join(" · ")}</small></p>`:""}${c?imgBox(c,true):""}
-  <div class=btns><button class=pri onclick="SHEET.mode='edit';sheetRender()">✎ Modifica</button>${c?`<button onclick="togFav('${c.id}');sheetRender()">${c.fav?"★ Preferita":"☆ Preferita"}</button><button onclick="togArch('${c.id}')">${c.arch?"↩ Ripristina":"Archivia"}</button>`:""}</div>${c&&c.arch?`<p class=mu><small>Archiviata: non compare nel ripasso né negli esercizi. Tutta la storia è conservata.</small></p>`:""}
+  <div class=btns><button class=pri onclick="SHEET.mode='edit';sheetRender()">✎ Modifica</button>${ihBtn(o.zh)}${c?`<button onclick="togFav('${c.id}');sheetRender()">${c.fav?"★ Preferita":"☆ Preferita"}</button><button onclick="togArch('${c.id}')">${c.arch?"↩ Ripristina":"Archivia"}</button>`:""}</div>${c&&c.arch?`<p class=mu><small>Archiviata: non compare nel ripasso né negli esercizi. Tutta la storia è conservata.</small></p>`:""}
   ${c?`<div class=box><b>Ripasso per versione</b>${sts}</div>`:`<p class=mu><small>Bozza: diventa una carta quando ha pinyin e traduzione.</small></p>`}
   <div class=box><b>Note</b>${notesOf(wordRef(id)).map(n=>`<div class=row><span style="white-space:pre-wrap">${esc(n.text)}</span><small class=mu>${fdt(n.ts)}</small></div>`).join("")||"<p class=mu><small>Nessuna nota.</small></p>"}
    <input id=shnt placeholder="Aggiungi una nota veloce" onkeydown="if(event.key=='Enter')sheetNote()"><button onclick="sheetNote()">Salva nota</button></div>

@@ -108,3 +108,29 @@ test("leggi un testo: «Salva testo» crea una nota solo quando si tocca; un lin
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert.doesNotMatch(html.slice(html.indexOf("let RD="), html.indexOf("/* Collegamento dizionario personale -> schede")), /fetch\(/);
 });
+
+/* C: ponte con Interactive Hanzi */
+test("Approfondisci: link https con la parola codificata, nuova scheda, chiave hanzi-bridge v1 con la sola parola", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "a", zh: "学习", py: "xuéxí", it: "studiare" })], {}, { schemaVersion: 12 }) });
+  assert.equal(app.run("ihLink('学习')"), "https://andruscoli31-sudo.github.io/interactive-hanzi/?q=%E5%AD%A6%E4%B9%A0");
+  assert.equal(app.run("ihLink('a&b c')"), "https://andruscoli31-sudo.github.io/interactive-hanzi/?q=a%26b%20c");
+  app.run("sheetOpen('a')");
+  const h = app.run('$("#shb").innerHTML');
+  assert.match(h, /<a class="btn ih" href="https:\/\/andruscoli31-sudo\.github\.io\/interactive-hanzi\/\?q=%E5%AD%A6%E4%B9%A0" target=_blank rel=noopener onclick="ihMark\(this\.dataset\.w\)" data-w="学习">Approfondisci/);
+  app.run("ihMark('学习')");
+  const k = JSON.parse(app.store.getItem("hanzi-bridge"));
+  assert.deepEqual(Object.keys(k), ["v", "focus", "ts"]); assert.equal(k.v, 1); assert.equal(k.focus, "学习"); assert.equal(k.ts, NOW);
+});
+
+test("Approfondisci: senza localStorage nessun errore; la chiave del ponte non va nel salvataggio né nel cloud", async () => {
+  const srv = { session: { user: { id: "u1", email: "a@b.c" } } };
+  const app = makeApp({ now: NOW, server: srv, data: data([card({ id: "a", zh: "学习" })], {}, { schemaVersion: 12 }) });
+  app.run("ihMark('学习')");
+  app.run('RD="我喜欢学习。"');
+  await app.run("sync()"); await app.idle();
+  const p = JSON.stringify(srv.row.payload), loc = app.store.getItem("hanzisrs.v1");
+  for (const s of [p, loc]) { assert.ok(!s.includes("hanzi-bridge")); assert.ok(!s.includes("我喜欢学习")) }
+  app.run('localStorage.setItem=()=>{throw new Error("pieno")}');
+  assert.doesNotThrow(() => app.run("ihMark('学习')"));
+  assert.equal(app.run("ihBtn('abc')"), "", "senza caratteri cinesi nessun pulsante");
+});

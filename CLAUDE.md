@@ -34,6 +34,10 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 - Sincronizzazione per elemento: `u` (ultima modifica) su carte, frasi, note, voci e schede, assegnato da `save()`; `D.del` = lapidi delle cancellazioni (`"tipo:id"` → momento); `D.setU` per le impostazioni.
 - `schemaVersion` attuale: 12 (v11: tolte le immagini automatiche senza scelta a mano; v12: tolto il segno «nessuna immagine» delle vecchie ricerche).
 
+## Ponte con Interactive Hanzi
+
+«Approfondisci» nella scheda della parola apre `https://andruscoli31-sudo.github.io/interactive-hanzi/?q=<parola>` (nuova scheda, `noopener`) e scrive in `localStorage` la chiave `hanzi-bridge` = `{v:1, focus, ts}` (stessa origine su GitHub Pages). La chiave non è in `D`, non va nel cloud; Interactive Hanzi la legge all'avvio (meno di 10 minuti) e la toglie.
+
 ## Colori delle icone
 
 Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo.

@@ -47,6 +47,7 @@ Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. 
 - Vocabolario: CSV con caratteri, pinyin, traduzione, categorie, tag, frase, pinyin frase, traduzione frase (categorie e tag separati da `|`).
 - Le righe scartate vengono mostrate con il motivo e si possono copiare per correggerle.
 - Leggi un testo (Dizionario): incolla un testo cinese, le parole che non hai ancora sono evidenziate e con «+ Bozze» vanno nelle Bozze. Il testo resta solo sullo schermo finché non tocchi «Salva testo», che lo salva come nota. L'app non apre pagine di altri siti: incolla il testo, non il link.
+- Approfondisci (scheda della parola): apre Interactive Hanzi in una nuova scheda con la parola in primo piano (pinyin e significati). Passa solo la parola: nessun altro dato esce dall'app. Se Interactive Hanzi non è disponibile, la scheda nuova mostra solo l'errore del sito; Hanzi SRS non cambia.
 
 ## Parole HSK
 
