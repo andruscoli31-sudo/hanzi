@@ -1027,7 +1027,15 @@ function matAll(){const out=[];
  D.cards.forEach(c=>out.push({k:"w:"+c.id,o:c,zh:c.zh,py:c.py,it:c.it,from:"Vocabolario"}));
  D.dict.forEach(x=>out.push({k:"d:"+x.id,o:x,zh:x.zh,py:x.py,it:x.it,from:"Dizionario"}));
  return out}
-function matFind(w){return w?matAll().filter(m=>m.zh&&m.zh.includes(w)):[]}
+/* Una voce per testo: stesso cinese e stessa traduzione (spazi ai lati e maiuscole non contano) diventano una sola voce con tutte
+   le origini. Si mostra la parola del Vocabolario, poi la voce del Dizionario, la frase del Frasario, la frase d'esempio. */
+const MATP={w:0,d:1,s:2,c:3};
+function matDedup(L){const by=new Map();
+ L.forEach(m=>{const k=m.zh.trim()+"|"+String(m.it||"").trim().toLowerCase(),g=by.get(k);
+  if(!g)return by.set(k,Object.assign({},m,{froms:[m.from]}));
+  if(!g.froms.includes(m.from))g.froms.push(m.from);if(MATP[m.k[0]]<MATP[g.k[0]])Object.assign(g,m,{froms:g.froms})});
+ return[...by.values()].map(g=>Object.assign(g,{from:g.froms.join(", ")}))}
+function matFind(w){return w?matDedup(matAll().filter(m=>m.zh&&m.zh.includes(w))):[]}
 /* Carta collegata a un risultato del materiale (le frasi non ne hanno) */
 const matCard=x=>x.k[0]=="d"?D.cards.find(c=>c.dictId==x.o.id)||null:x.k[0]=="s"?null:x.o;
 /* Miniatura nella lista: l'immagine della parola o un segnaposto con il primo carattere */

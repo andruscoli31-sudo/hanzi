@@ -339,6 +339,15 @@ async function blockBack(b) {
   await back(); ok(await st() == "home,false,false,false", "D2: un solo indietro torna a Home anche dopo un pannello chiuso dall'app");
   await p.close();
 }
+/* Fase 2 E: una sola voce in Approfondimento per la stessa parola in più fonti */
+async function blockDup(b) {
+  const d = seed(Date.now()); d.sents = [{ id: "s1", zh: "茶", py: "chá", it: "parola 14", lv: 1 }]; d.dict = [{ id: "x1", zh: "茶", py: "chá", it: "parola 14", cat: "Frasi", ts: 1 }];
+  const p = await open(b, d);
+  await p.evaluate(() => dpOpen("茶")); await p.waitForTimeout(300);
+  const items = await p.locator("#dplist .item").allTextContents();
+  ok(items.length == 1 && /Vocabolario/.test(items[0]) && /Frasario/.test(items[0]) && /Dizionario/.test(items[0]), "E2: una voce con tre origini: " + items.join(" | "));
+  await p.close();
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
@@ -487,7 +496,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

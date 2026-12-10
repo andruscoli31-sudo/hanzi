@@ -88,3 +88,18 @@ test("gesto indietro (popstate): prima il pannello più in alto, poi la vista pr
   app.run("go('home')"); app.run("onPop({state:null})");
   assert.equal(app.run("V"), "home"); assert.equal(app.ctx.__backs, 1);
 });
+
+test("approfondimento: la stessa parola in tre fonti è una sola voce con tre origini", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "苹果", py: "píngguǒ", it: "mela" }), card({ id: "k2", zh: "我吃苹果", it: "mangio una mela", ex: "苹果", exIt: "Mela " })], {}, { schemaVersion: 10,
+    sents: [{ id: "s1", zh: "苹果 ", py: "píngguǒ", it: "mela", lv: 1 }], dict: [{ id: "x1", zh: "苹果", py: "píngguǒ", it: "mela", cat: "Frasi", ts: 1 }] }) });
+  const L = app.run("matFind('苹果')");
+  const apple = L.filter(m => m.zh.trim() == "苹果");
+  assert.equal(apple.length, 1, "una sola voce");
+  assert.equal(apple[0].k, "w:k1", "si mostra la parola del Vocabolario");
+  assert.deepEqual([...apple[0].froms].sort(), ["Dizionario", "Frasario", "Vocabolario"]);
+  assert.equal(L.length, 2, "la frase diversa resta a parte");
+  app.run("dpOpen('苹果')");
+  const html = app.run('$("#dplist").innerHTML');
+  assert.equal((html.match(/data-sid=/g) || []).length, 2);
+  assert.match(html, /· (Vocabolario|Frasario|Dizionario), (Vocabolario|Frasario|Dizionario), (Vocabolario|Frasario|Dizionario)</);
+});
