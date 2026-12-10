@@ -359,6 +359,31 @@ async function blockD(b) {
   await ctx.close(); srv.close();
 }
 
+/* Screenshot delle parti con immagini: telefono e computer, chiaro e scuro; controllo di testi tagliati e scorrimenti */
+async function shotsImg(b) {
+  const bad = [];
+  const check = (p, sel) => p.evaluate(sel => { const out = [], root = document.querySelector(sel);
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push("pagina più larga dello schermo");
+    if (root && root.scrollWidth > root.clientWidth + 1) out.push("scorrimento orizzontale in " + sel);
+    (root || document).querySelectorAll("button, h2, h3, label, figcaption, .sktag").forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push("tagliato: " + e.textContent.trim().slice(0, 30)) });
+    document.querySelectorAll("#dplist .item").forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push("riga dell'approfondimento più larga della colonna") });
+    (root || document).querySelectorAll(".imgt button").forEach(e => { if (e.offsetParent && e.getBoundingClientRect().height > 30) out.push("pulsante immagine troppo grande") });
+    return out }, sel);
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const d = seed(Date.now()); d.set = { skills: ["recognition"] };
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = vw + "-" + scheme;
+    const step = async (name, sel) => { await p.waitForTimeout(500); await shot(p, "img-" + name + "-" + tag); (await check(p, sel)).forEach(x => bad.push(`${tag} ${name}: ${x}`)) };
+    await p.click("text=Inizia ripasso"); await p.keyboard.press("Space");
+    await step("retro", "main");
+    await p.evaluate(() => dpOpen(cur.zh)); await step("approfondimento", "#dp"); await p.evaluate(() => dpClose());
+    await p.evaluate(() => sheetOpen(cur.id)); await step("scheda", "#shb"); await p.evaluate(() => sheetClose());
+    await p.evaluate(() => { REV = 0; go("set") }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
+    await step("impostazioni", "main");
+    await p.close();
+  }
+  ok(bad.length == 0, "Img: 16 screenshot senza testi tagliati, scorrimenti orizzontali o pulsanti troppo grandi" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
+}
+
 /* Immagini offline: precaricamento nella cache del service worker, uso offline, cache che sopravvive a una nuova versione */
 async function blockImgSW(b) {
   const { srv, url } = await serve();
@@ -397,7 +422,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

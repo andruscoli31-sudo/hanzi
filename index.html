@@ -41,7 +41,7 @@ h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{fon
 .zh{font-size:64px;line-height:1.15;font-family:var(--fzh)}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
 img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .imgb{margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}.imgb figcaption{font-size:11px;line-height:1.3;color:var(--mu);max-width:240px;text-align:center;overflow-wrap:anywhere}.imgb figcaption a{color:inherit}
-.thumb{flex:none;width:44px;height:44px;max-width:none;border-radius:var(--r1);object-fit:cover;background:var(--bg2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:20px;font-family:var(--fzh)}
+.thumb{flex:none;width:36px;height:36px;max-width:none;border-radius:var(--r1);object-fit:cover;background:var(--bg2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:20px;font-family:var(--fzh)}
 .imgt{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp1)}.imgt button{flex:none;min-height:28px;height:28px;padding:0 10px;font-size:12px;color:var(--mu);border-radius:var(--rp);display:inline-flex;align-items:center;gap:4px}.imgt svg.ic{width:14px;height:14px}.imgt button[aria-pressed=true]{color:var(--ac);border-color:var(--ac)}.imgt button:disabled{opacity:.5;cursor:default}
 .btns{display:flex;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
@@ -137,7 +137,7 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
 function bindAll(){D.cards.forEach(bindSrs)}
 const SCHEMA=10;
 /* Versione dell'app: mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.4";
+const APP_VERSION="2026.12.10";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -996,7 +996,7 @@ const matCard=x=>x.k[0]=="d"?D.cards.find(c=>c.dictId==x.o.id)||null:x.k[0]=="s"
 function imgThumb(x){const s=imgShown(matCard(x));return s?`<img class=thumb src="${esc(s)}" alt="" onerror="this.style.visibility='hidden'">`:`<span class=thumb aria-hidden=true>${esc([...(x.zh||"")][0]||"")}</span>`}
 function dpUpdate(){const w=DP.w,list=matFind(w),wc=w&&D.cards.find(c=>c.zh==w);
  $("#dpbig").innerHTML=`<div class=zh style="font-size:${w.length>2?"48":"80"}px;line-height:1.15;word-break:break-all">${esc(w)||"—"}</div>${wc?imgBox(wc):""}<small class=mu>${list.length} risultati in tutto il materiale</small><button class=g style="margin-top:14px" onclick="noteNew()">✎ Nota</button>`;
- $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${imgThumb(x)}<div class=zh style="flex:1;font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
+ $("#dplist").innerHTML=!w?`<p class=mu>Cerca una parola o fai swipe verso il basso su una flashcard.</p>`:list.length?list.map(x=>`<div class=item data-sid="${x.k}" style="display:block;touch-action:pan-y"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${imgThumb(x)}<div class=zh style="flex:1;min-width:0;font-size:20px;line-height:1.4;user-select:text">${x.o.fav?"★ ":""}${hl(x.zh,w)}</div>${SND(x.zh)}<button class=g style="font-size:20px" onpointerdown="event.stopPropagation()" onclick="dpFav('${x.k}')">${x.o.fav?"★":"☆"}</button></div><div style="font-size:14px">${esc(x.py||"")}</div><small class=mu>${esc(x.it||"")} · ${x.from}</small></div>`).join(""):`<p class=mu>Nessun risultato per "${esc(w)}" in tutto il materiale.</p>`;
  dpAttach();imgEnsure(wc)}
 function dpSearch(v){DP.w=v.trim();dpUpdate()}
 function dpBig(k){dpZoom(k)}
@@ -1014,7 +1014,6 @@ const dpEl=$("#dp");
 dpEl.addEventListener("pointerdown",e=>{PL3=e.target.closest("input,[data-sid],button")?null:{y:e.clientY}});
 dpEl.addEventListener("pointerup",e=>{if(PL3&&e.clientY-PL3.y<-90)dpClose();PL3=null});
 /* Dizionario personale */
-let DF="Tutti";
 const cjk=x=>(x.match(/[\u3400-\u9fff]/g)||[]).length;
 const catOf=zh=>{const n=cjk(zh);return n<=6?"Vocaboli":n<=40?"Frasi":"Testi"};
 const TONE=/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
@@ -1083,7 +1082,7 @@ function dictList(){const now=Date.now(),DAY=864e5,lim={all:0,day:now-DAY,week:n
  const L=D.dict.filter(x=>(DFL.tipo=="Tutti"||x.cat==DFL.tipo)&&(x.ts||0)>=lim&&(!DFL.pref||x.fav)&&(!q||(x.zh+" "+x.py+" "+x.it+" "+(x.tit||"")+" "+(x.tags||[]).join(" ")).toLowerCase().includes(q)));
  L.sort((a,b)=>DFL.ord=="desc"?(b.ts||0)-(a.ts||0):(a.ts||0)-(b.ts||0));return L}
 function progColor(x){const c=D.cards.find(y=>y.dictId==x.id);if(!c||!c.reps)return "background:var(--card);";
- const k=c.lg==1?0:Math.min(1,(c.S||0)/30);const hue=6+k*118;return `background:color-mix(in srgb,color-mix(in srgb,var(--ok) ${Math.round(k*100)}%,var(--no)) 30%,var(--card));color:var(--fg);`}
+ const k=c.lg==1?0:Math.min(1,(c.S||0)/30);return `background:color-mix(in srgb,color-mix(in srgb,var(--ok) ${Math.round(k*100)}%,var(--no)) 30%,var(--card));color:var(--fg);`}
 function dictTile(x){const on=!!DSEL[x.id],isT=x.cat==="Testi";
  const body=isT?`<div style="font-size:15px;font-weight:600;overflow:hidden;max-height:3em">${esc(x.tit||x.zh.slice(0,24)+"…")}</div><small class=mu>Testo · tocca per leggere</small>`
   :`<div class=zh style="font-size:${x.zh.length>6?"22":"30"}px;line-height:1.25;word-break:break-all;max-height:6em;overflow:hidden">${esc(x.zh)}</div><div style="font-size:13px">${esc(x.py||"")}</div><div style="font-size:13px;color:var(--mu);overflow:hidden;max-height:2.6em">${esc(x.it||"")}</div>${x.tit?`<small class=mu>${esc(x.tit)}</small>`:""}${(x.tags||[]).length?`<small class=mu>${x.tags.map(t=>"#"+esc(t)).join(" ")}</small>`:""}`;
