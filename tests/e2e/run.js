@@ -194,12 +194,12 @@ async function blockJ(b) {
   /* Fase 2 A: sezioni a tendina, all'inizio aperta solo «Gestione categorie»; lo stato resta per la sessione */
   const st0 = await p.evaluate(() => [...document.querySelectorAll("details[data-sec]")].map(d => d.dataset.sec + ":" + (d.open ? 1 : 0)));
   ok(st0.filter(x => x.endsWith(":1")).join() == "cat:1", "A2: all'inizio è aperta solo Gestione categorie: " + st0.join(" "));
-  await p.click("details[data-sec=asp] > summary"); await p.waitForTimeout(150);
+  await p.click("details[data-sec=asp] > summary"); await p.click("details[data-sec=cat] > summary"); await p.waitForTimeout(150);
   await p.evaluate(() => go("home")); await p.evaluate(() => go("set"));
   const st1 = await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join());
-  ok(st1 == "cat,asp", "A2: dopo essere tornati, aperte le stesse sezioni: " + st1);
+  ok(st1 == "asp", "A2: dopo essere tornati, aperte le stesse sezioni: " + st1);
   await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => go("set"));
-  ok(await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join()) == "cat,asp", "A2: stato ricordato per la sessione (anche dopo ricarica)");
+  ok(await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join()) == "asp", "A2: stato ricordato per la sessione (anche dopo ricarica)");
   await p.evaluate(() => document.querySelectorAll("details[data-sec]").forEach(d => d.open = true));
   const secs = await p.locator("details[data-sec] h3").allTextContents();
   ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
@@ -282,6 +282,20 @@ async function blockB(b) {
   ok(!(await p.isVisible("#rgtip")), "K: etichetta nascosta al rilascio");
   const sty = await p.evaluate(() => { const e = document.querySelector("#s_ret"); return [getComputedStyle(e).touchAction, document.querySelectorAll("input[type=range]").length] });
   ok(sty[0] == "pan-y", "K: trascinare il cursore non fa scorrere la pagina in orizzontale (touch-action " + sty[0] + ")");
+  await p.close();
+}
+/* Fase 2 B: eliminare una categoria dalle Impostazioni, con conferma */
+async function blockCat(b) {
+  const d = seed(Date.now()); d.cards[0].cats = ["HSK 1", "Inutile"]; d.cards[1].cats = ["HSK 1", "Inutile"];
+  const p = await open(b, d);
+  await p.evaluate(() => go("set"));
+  const row = p.locator(".catl li", { hasText: "Inutile" });
+  ok(/Inutile 2 flashcard/.test(await row.textContent()), "B2: categoria con il numero di flashcard");
+  await row.locator("button").click();
+  ok(/Eliminare la categoria «Inutile»\?\s*Verrà tolta da 2 flashcard/.test(await p.textContent("body")), "B2: conferma con nome e conteggio");
+  await p.click("button:text-is('Elimina') >> nth=-1"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => D.cards.every(c => !c.cats.includes("Inutile")) && D.cards.filter(c => c.cats.includes("HSK 1")).length == 15), "B2: tolta da tutte le carte, le altre categorie restano");
+  ok(await p.locator(".catl li", { hasText: "Inutile" }).count() == 0, "B2: sparita dall'elenco");
   await p.close();
 }
 const SKS = ["recognition", "production", "pinyin", "listening"];
@@ -432,7 +446,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ C: blockCat, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
