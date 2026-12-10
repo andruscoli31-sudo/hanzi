@@ -58,3 +58,53 @@ test("griglia HSK: «Studia» aggiunge una sola carta nuova, senza progressi; ne
   await app.run(`hskTap(${app.run("HSK.find(w=>w.zh=='我').i")})`);
   assert.equal(app.run("SHEET&&SHEET.id"), "a");
 });
+
+/* B: Leggi un testo (Dizionario) */
+const CED = fs.readFileSync(path.join(ROOT, "vendor", "cedict-words.js"), "utf8");
+const rdApp = (cards = [], dict = []) => { const app = makeApp({ now: NOW, data: data(cards, {}, { schemaVersion: 12, dict }) }); app.run(CED); app.run("loadWords()"); return app };
+
+test("leggi un testo: scomposizione con CC-CEDICT, evidenziate solo le parole che non ho", () => {
+  const app = rdApp([card({ id: "a", zh: "我" })], [{ id: "x1", zh: "喜欢", py: "xǐhuan", it: "piacere", cat: "Vocaboli", ts: 1 }]);
+  assert.deepEqual([...app.run("segWords('我喜欢学习中文。')")], ["我", "喜欢", "学习", "中文", "。"]);
+  app.run("go('dict');RD='我喜欢学习中文。';render()");
+  const h = app.main();
+  assert.match(h, /2 parole nuove evidenziate/);
+  for (const w of ["学习", "中文"]) assert.match(h, new RegExp(`<div class="seg st-unk" ><span class=zh>${w}</span>[\\s\\S]*?data-w="${w}">\\+ Bozze`));
+  assert.match(h, /<div class="seg st-learn" data-word="a"><span class=zh>我<\/span>/);
+  assert.match(h, /<div class="seg st-learn" data-word="d_x1"><span class=zh>喜欢<\/span>/, "voce completa del dizionario: già una carta");
+  assert.equal(app.run("D.notes.length"), 0, "leggere non salva nulla");
+});
+
+test("leggi un testo: un tocco aggiunge la parola alle Bozze (voce senza pinyin e traduzione), poi non è più evidenziata", () => {
+  const app = rdApp();
+  app.run("go('dict');RD='我喜欢学习。';render()");
+  app.run("segDraft('学习')");
+  const x = app.run("D.dict.find(x=>x.zh=='学习')");
+  assert.equal(x.py, ""); assert.equal(x.it, ""); assert.equal(app.run("isDraft(D.dict.find(x=>x.zh=='学习'))"), true);
+  assert.equal(x.studied, undefined); assert.equal(x.hsk, undefined);
+  assert.equal(app.run("D.cards.length"), 0, "una bozza non diventa carta");
+  assert.doesNotMatch(app.main(), /class="seg st-unk" ><span class=zh>学习/);
+  assert.match(app.main(), /class="seg st-draft"[^>]*><span class=zh>学习/);
+});
+
+test("leggi un testo: il testo incollato è sempre mostrato con escape", () => {
+  const app = rdApp();
+  app.run(`go('dict');RD=${JSON.stringify('<script>alert(1)</script><img src=x onerror=alert(2)>你好"\'')};render()`);
+  const h = app.main();
+  assert.doesNotMatch(h, /<script>|<img src=x/);
+  assert.match(h, /&lt;script&gt;|&lt;/);
+  assert.match(h, /<textarea id=rdtxt[^>]*>&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test("leggi un testo: «Salva testo» crea una nota solo quando si tocca; un link da solo non viene aperto", () => {
+  const app = rdApp();
+  app.run(`go('dict');$("#rdtxt").value="今天我学习中文。";rdSave()`);
+  const n = app.run("D.notes");
+  assert.equal(n.length, 1); assert.equal(n[0].text, "今天我学习中文。"); assert.equal(n[0].sec, "Dizionario");
+  let calls = 0; app.ctx.fetch = async () => { calls++; return { ok: true } };
+  app.run(`$("#rdtxt").value="https://example.com/articolo";rdRead()`);
+  assert.match(app.main(), /L'app non apre pagine di altri siti/);
+  assert.equal(calls, 0);
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.doesNotMatch(html.slice(html.indexOf("let RD="), html.indexOf("/* Collegamento dizionario personale -> schede")), /fetch\(/);
+});

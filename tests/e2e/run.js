@@ -418,6 +418,27 @@ async function blockHsk(b) {
     await p.close();
   }
 }
+/* Fase 3 B: Dizionario → incolla testo → parole nuove evidenziate → Bozza; escape; screenshot */
+async function blockTxt(b) {
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const tag = vw + "-" + scheme, p = await open(b, seed(Date.now()), { viewport: { width: vw, height: vh }, scheme });
+    await p.evaluate(() => go("dict")); await p.waitForTimeout(150);
+    await p.fill("#rdtxt", "我喜欢学习中文。今天天气很好，我们去公园吧！<b>x</b>"); await p.click("button:has-text('Evidenzia parole nuove')");
+    await p.waitForFunction(() => !!CEDW, null, { timeout: 5000 }); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => ({ unk: [...document.querySelectorAll("#rdout .st-unk .zh")].map(e => e.textContent), b: !!document.querySelector("#rdout b"), sw: document.documentElement.scrollWidth, w: innerWidth }));
+    ok(r.unk.includes("学习") && r.unk.includes("公园") && !r.unk.includes("我") && !r.b && r.sw <= r.w, "Testo " + tag + ": parole nuove evidenziate, testo con escape, nessuno scorrimento orizzontale: " + r.unk.join(" "));
+    if (vw == 390 && scheme == "light") {
+      const n0 = await p.evaluate(() => [D.dict.length, D.cards.length, D.notes.length]);
+      await p.click("#rdout button[data-w='公园']"); await p.waitForTimeout(150);
+      ok(await p.evaluate(() => { const x = D.dict.find(x => x.zh == "公园"); return !!x && isDraft(x) && D.cards.length }) == n0[1], "Testo: un tocco porta la parola nelle Bozze, nessuna carta creata");
+      ok(await p.locator("#rdout .st-unk:has-text('公园')").count() == 0 && await p.evaluate(() => D.notes.length) == n0[2], "Testo: la parola non è più evidenziata; nessuna nota senza «Salva testo»");
+      await p.click("button:has-text('Salva testo')"); await p.waitForTimeout(150);
+      ok(await p.evaluate(() => D.notes.length) == n0[2] + 1, "Testo: «Salva testo» crea una nota");
+    }
+    await p.evaluate(() => document.querySelector("#rdtxt").scrollIntoView({ block: "start" })); await p.waitForTimeout(100); await shot(p, "f3-testo-" + tag);
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
@@ -585,7 +606,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

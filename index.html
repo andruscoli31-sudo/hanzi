@@ -86,7 +86,7 @@ nav .nb{position:absolute;top:4px;left:calc(50% + 8px)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp2) 0}.tabs button{border-radius:var(--rp);padding:8px 14px}.tabs button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 /* Toni: colore + segno; il tono neutro ha il punto davanti, così non serve distinguere i colori */
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.py .t5::before{content:"·"}
-.segs{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp2) 0;align-items:flex-end}.seg{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:var(--r2);padding:6px 8px;background:var(--card);min-width:44px}.seg .zh{font-size:24px}.seg.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.segp{font-size:22px;padding:6px 0}.segst{font-size:10px}.st-known{border-color:var(--ok)}.st-learn{border-color:var(--t2)}.st-unk,.st-draft{border-style:dashed}
+.segs{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp2) 0;align-items:flex-end}.seg{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:var(--r2);padding:6px 8px;background:var(--card);min-width:44px}.seg .zh{font-size:24px}.seg.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.segp{font-size:22px;padding:6px 0}.segst{font-size:10px}.st-known{border-color:var(--ok)}.st-learn{border-color:var(--t2)}.st-unk,.st-draft{border-style:dashed}.st-unk{border-color:var(--ic-ocra);background:color-mix(in srgb,var(--ic-ocra) 12%,var(--card))}
 /* Statistiche */
 .chart{width:100%;height:auto;max-height:240px;display:block}.chart text{fill:var(--mu);font:10px var(--font)}.chart .gl{stroke:var(--bd)}
 .hbar{display:grid;grid-template-columns:110px 1fr 46px;align-items:center;gap:var(--sp2);margin:6px 0;font-size:13px}.hbar i{display:block;height:10px;border-radius:var(--rp);background:var(--vc,var(--ac))}.hbar b{text-align:right}
@@ -558,7 +558,7 @@ function loadWords(){if(CEDW)return Promise.resolve();
  const done=()=>{CEDW=new Set(window.CEDICT_WORDS.split("\n"));delete window.CEDICT_WORDS;SEGC.clear()};
  if(window.CEDICT_WORDS){done();return Promise.resolve()}
  return CEDP||(CEDP=new Promise(res=>{const s=document.createElement("script");s.src="vendor/cedict-words.js";
-  s.onload=()=>{if(window.CEDICT_WORDS)done();res();if(["seg","ex","sents"].includes(V))render()};
+  s.onload=()=>{if(window.CEDICT_WORDS)done();res();if(["seg","ex","sents","dict"].includes(V))render()};
   s.onerror=()=>{CEDP=null;res()};document.head.appendChild(s)}))}
 /* Lessico dell'utente: caratteri -> {py,it,c (carta),x (voce)} ; ricostruito solo quando cambia */
 function userLex(){const sig=D.cards.length+"|"+D.dict.length+"|"+LEXV;if(ULX&&ULX.sig==sig)return ULX.m;const m=new Map();
@@ -594,11 +594,17 @@ function wordSt(w){const u=userLex().get(w);if(!u)return"unk";if(u.c)return u.c.
 const WST={known:"conosciuta",learn:"in apprendimento",draft:"in bozza",unk:"sconosciuta"};
 /* Riferimento di una frase o di un testo: "s:id" (Frasario) o "d:id" (Dizionario) */
 function segItem(ref){const[k,id]=String(ref||"").split(/:(.*)/);return k=="s"?D.sents.find(x=>x.id==id):k=="d"?D.dict.find(x=>x.id==id):null}
+/* Parole di un testo già scomposto (T), frase per frase: pinyin, traduzione e stato. Le sconosciute sono evidenziate e vanno nelle Bozze con un tocco.
+   Usata da «Scomponi» e da «Leggi un testo» nel Dizionario. Tutto il testo passa da esc. */
+function segBody(T){const py=segPy(T),U=userLex();let k=0;
+ return splitSents(T).map(r=>`<div class=segs>${r.map(w=>{while(T[k]!==w)k++;const p=py[k++];if(!/[\p{L}\p{N}]/u.test(w))return `<span class=segp>${esc(w)}</span>`;
+   const u=U.get(w),st=isCJK(w)?wordSt(w):"",id=u&&u.c?u.c.id:u&&u.x?u.x.id:"";
+   return `<div class="seg st-${st}" ${id?`data-word="${id}"`:""}><span class=zh>${esc(w)}</span><small>${pyHtml(p)||"&nbsp;"}</small><small class=mu>${esc(u&&u.it||"")}</small>${st?`<small class=segst>${WST[st]}</small>`:""}${st=="unk"?`<button class=g onclick="segDraft(this.dataset.w)" data-w="${esc(w)}">+ Bozze</button>`:""}</div>`}).join("")}</div>`).join("")}
 /* VISTA «SCOMPONI» */
 let SEGED=null,SEGSEL=-1;
 function segOpen(ref){SEGED=null;SEGSEL=-1;loadWords();go("seg",ref)}
 function segView(){const x=segItem(eid);if(!x)return `<div class=box>Frase non trovata.</div><button onclick="back()">←</button>`;
- const T=SEGED||segOf(x),py=segPy(T),U=userLex(),own=!!(x.seg&&x.seg.join("")===x.zh);
+ const T=SEGED||segOf(x),own=!!(x.seg&&x.seg.join("")===x.zh);
  const head=`<div class=row><button class=g aria-label="Indietro" onclick="SEGED=null;back()">←</button><h2>Scomponi</h2><span></span></div>`;
  if(SEGED){const tiles=T.map((w,i)=>`<button class="seg${i==SEGSEL?" on":""}" onclick="SEGSEL=${i};render()"><span class=zh>${esc(w)}</span></button>`).join("");
   const w=T[SEGSEL]||"";
@@ -606,9 +612,7 @@ function segView(){const x=segItem(eid);if(!x)return `<div class=box>Frase non t
   ${SEGSEL>=0?`<div class=box><b class=zh style="font-size:24px">${esc(w)}</b><div class=btns>${SEGSEL<T.length-1?`<button onclick="segJoin()">Unisci con «${esc(T[SEGSEL+1])}»</button>`:""}</div>
    ${w.length>1?`<small>Dividi dopo:</small><div class=segs>${[...w].slice(0,-1).map((ch,k)=>`<button onclick="segSplit(${k+1})">${esc(w.slice(0,k+1))} | ${esc(w.slice(k+1))}</button>`).join("")}</div>`:""}</div>`:""}
   <div class=btns><button class=pri onclick="segSave()">Salva scomposizione</button><button class=g onclick="SEGED=null;render()">Annulla</button></div>`}
- const rows=splitSents(T);let k=0;const body=rows.map(r=>`<div class=segs>${r.map(w=>{while(T[k]!==w)k++;const p=py[k++];if(!/[\p{L}\p{N}]/u.test(w))return `<span class=segp>${esc(w)}</span>`;
-   const u=U.get(w),st=isCJK(w)?wordSt(w):"",id=u&&u.c?u.c.id:u&&u.x?u.x.id:"";
-   return `<div class="seg st-${st}" ${id?`data-word="${id}"`:""}><span class=zh>${esc(w)}</span><small>${pyHtml(p)||"&nbsp;"}</small><small class=mu>${esc(u&&u.it||"")}</small>${st?`<small class=segst>${WST[st]}</small>`:""}${st=="unk"?`<button class=g onclick="segDraft(this.dataset.w)" data-w="${esc(w)}">+ Bozze</button>`:""}</div>`}).join("")}</div>`).join("");
+ const body=segBody(T);
  return head+`<p class=zh style="font-size:20px">${esc(x.zh)} ${SND(x.zh)}</p>${x.it?`<p><small>${esc(x.it)}</small></p>`:""}
  <p><small>${own?"Scomposizione corretta a mano.":"Scomposizione automatica."} Tieni premuta una parola nota per aprirne la scheda. Le parole sconosciute vanno nelle Bozze con un tocco.</small></p>${body}
  <div class=btns><button class=g onclick="noteNew(segRef())">✎ Nota</button><button onclick="SEGED=segOf(segItem(eid));SEGSEL=-1;render()">Correggi la scomposizione</button>${own?`<button class=g onclick="segReset()">Torna all'automatica</button>`:""}</div>`}
@@ -1260,10 +1264,22 @@ function dictView(){const L=dictList();const sel=Object.keys(DSEL).filter(k=>DSE
   <input type=file accept=".txt,.csv,.xlsx,.xls" onchange="dictFile(this.files[0],$('#dtit').value);this.value=''">
   <button onclick="copyPrompt()">Copia prompt impaginazione</button>
  </div>
+ ${rdBox()}
  <input id=dsearch placeholder="Cerca nel dizionario personale" value="${esc(DSRCH)}" oninput="DSRCH=this.value;dictRefresh()" style="margin-bottom:8px">
  <div class=row style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button onclick="dictFilterOpen()">🔽 Filtro</button><button class="${DPROG?"pri":""}" onclick="DPROG=!DPROG;render()">📊 Vedi progressi</button><small class=mu id=dcount>${L.length} voci</small></div>
  ${sel?`<div class=box style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b>${sel} selezionate</b><button onclick="dictCopySel()">Copia</button><button onclick="dictFavSel()">★ Preferiti</button><button onclick="dictSelAll()">Seleziona tutte</button><button class=no onclick="dictDelSel()">Elimina</button><button class=g onclick="DSEL={};render()">Deseleziona</button></div>`:`<div class=row style="margin-bottom:6px"><span></span><button class=g onclick="dictSelAll()">Seleziona tutte</button></div>`}
  <div id=dwrap>${dictPages(L)}</div>`}
+/* LEGGI UN TESTO (Dizionario): il testo incollato resta solo in memoria finché non si tocca «Salva testo» (diventa una nota).
+   L'app non apre pagine di altri siti: un link incollato da solo si può salvare, ma per leggerlo serve il testo. */
+let RD="";
+function rdBox(){const t=RD.trim(),url=/^https?:\/\/\S+$/i.test(t),T=cjk(t)?segWords(t):[],n=new Set(T.filter(w=>isCJK(w)&&wordSt(w)=="unk")).size;
+ return `<div class=box><b>Leggi un testo</b><p><small>Incolla un testo cinese: le parole che non hai ancora sono evidenziate e vanno nelle Bozze con un tocco.</small></p>
+  <textarea id=rdtxt rows=4 placeholder="Incolla qui un testo cinese" aria-label="Testo da leggere">${esc(RD)}</textarea>
+  <div class=btns><button class=pri onclick="rdRead()">Evidenzia parole nuove</button><button onclick="rdSave()">Salva testo</button></div>
+  ${url?`<p class=mu>L'app non apre pagine di altri siti. Apri il link, copia il testo della pagina e incollalo qui.</p>`:t&&!T.length?`<p class=mu>Nel testo non ci sono caratteri cinesi.</p>`
+   :T.length?`<p><small>${n?n+(n==1?" parola nuova evidenziata":" parole nuove evidenziate"):"Nessuna parola nuova"}.</small></p><div id=rdout>${segBody(T)}</div>`:""}</div>`}
+function rdRead(){RD=$("#rdtxt").value;if(!RD.trim())return toast("Incolla prima un testo");loadWords();render()}
+function rdSave(){const t=$("#rdtxt").value;RD=t;if(noteAdd(t,null))render()}
 /* Collegamento dizionario personale -> schede di ripasso (Home e Allenamento) */
 /* Collegamento dizionario personale -> carte. Una voce diventa carta solo quando è completa (pinyin e traduzione):
    finché manca qualcosa è una Bozza. Una carta già studiata non viene mai tolta, anche se la voce torna incompleta. */
