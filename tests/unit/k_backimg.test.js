@@ -1,12 +1,16 @@
 /* Immagini automatiche (Wikimedia Commons): retro, approfondimento, scheda, precaricamento, sincronizzazione */
 const test = require("node:test"), assert = require("node:assert");
-const { makeApp, card, data, st, DAY } = require("../harness");
+const { makeApp, card, data: data0, st, DAY } = require("../harness");
+/* dati già nella versione attuale (11), salvo dove il test indica schemaVersion */
+const data = (c, s = {}, e = {}) => data0(c, s, Object.assign({ schemaVersion: 11 }, e));
+/* nomi concreti (ricerca automatica attiva) */
+const NOUNS = "gatto cane mela pane libro sedia treno casa fiore albero tazza scarpa luna pesce banana".split(" ");
 const NOW = Date.UTC(2026, 11, 3, 10);
 
-/* Risposta finta di Commons: elenco di file {src, w, h, mime, a, l} */
+/* Risposta finta di Commons: elenco di file {src, w, h, mime, a, l, t = titolo; senza t il titolo è «File:Gatto 猫.jpg»} */
 const page = (files, more) => JSON.stringify({
   ...(more ? { continue: { gsroffset: 10 } } : {}),
-  query: { pages: Object.fromEntries(files.map((f, i) => [i + 1, { index: i + 1, imageinfo: [{
+  query: { pages: Object.fromEntries(files.map((f, i) => [i + 1, { index: i + 1, title: "File:" + (f.t ?? "Gatto 猫.jpg"), imageinfo: [{
     url: f.url || f.src, thumburl: f.src, mime: f.mime || "image/jpeg", width: f.w ?? 800, height: f.h ?? 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:" + i,
     extmetadata: { Artist: { value: f.a || "<a href='x'>Mario Rossi</a>" }, LicenseShortName: { value: f.l || "CC BY-SA 4.0" } } }] }])) }
 });
@@ -40,62 +44,67 @@ test("ricerca: senza risultati con cinese + italiano si prova il solo cinese", a
   fakeFetch(app, { "猫 gatto@0": page([]), "猫@0": page([{ src: "https://u/solo.jpg" }]) });
   assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/solo.jpg");
   assert.deepEqual(app.ctx.__req, ["猫 gatto@0", "猫@0"]);
-  assert.equal(app.run("D.cards[0]._imgOff"), 3);
 });
 
-test("retro: immagine automatica con Cambia, Tieni e Togli; il fronte non la mostra", () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", py: "māo", it: "gatto", autoImg: "https://upload.example/cat.jpg" })]) });
+test("retro: immagine automatica con Cerca immagine e Togli; il fronte non la mostra", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", py: "māo", it: "gatto", autoImg: "https://upload.example/cat.jpg" }), card({ id: "k2", zh: "结束", it: "concludersi" })]) });
   const back = app.run('cardFace(D.cards[0],"recognition",true)');
-  assert.match(back, /src="https:\/\/upload\.example\/cat\.jpg"/);
-  assert.match(back, /Cambia<\/button>.*Tieni<\/button>.*Togli<\/button>/);
+  assert.match(back, /<div class=imgf><img src="https:\/\/upload\.example\/cat\.jpg"/);
+  assert.match(back, /imgSearch\('k1'\)[^>]*>.*Cerca immagine<\/button>.*imgDrop\('k1'\)[^>]*>.*Togli<\/button>/);
+  assert.doesNotMatch(back, /Cambia|Tieni/);
   assert.doesNotMatch(app.run('cardFace(D.cards[0],"recognition",false)'), /upload\.example/);
+  /* senza immagine: solo «Cerca immagine», nessun riquadro */
+  const b2 = app.run('cardFace(D.cards[1],"recognition",true)');
+  assert.match(b2, /Cerca immagine/); assert.doesNotMatch(b2, /figure|Togli/);
 });
 
-test("Cambia: salta gli URL scartati, scarta quello attuale, non gira la carta", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg", _imgOff: 0, imgBlock: ["https://u/2.jpg"] })]) });
-  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/1.jpg" }, { src: "https://u/2.jpg" }, { src: "https://u/3.jpg" }]) });
-  app.run("flip=1");
-  await app.run("cycleBackImg('k1')");
-  const c = app.run("D.cards[0]");
-  assert.equal(c.autoImg, "https://u/3.jpg");
-  assert.deepEqual([...c.imgBlock], ["https://u/2.jpg", "https://u/1.jpg"]);
-  assert.equal(app.run("flip"), 1);
+test("parole astratte, verbi e frasi: nessuna ricerca automatica; i nomi concreti sì, anche al plurale", async () => {
+  const W = [["模式", "modi di dire", 0], ["结束", "concludersi", 0], ["自由", "la libertà", 0], ["猫", "gatto", 1], ["苹果", "le mele", 1], ["眼镜", "occhiali da sole", 1],
+    ["公园", "i parchi", 1], ["我的猫很好", "il gatto sta bene", 0], ["跑", "correre", 0], ["东西", "cosa; oggetto", 0], ["概念", "idea", 0], ["沙拉", "insalata", 0], ["湖", "lago", 1], ["湖", "il lago", 1], ["鸡蛋", "l'uovo", 1]];
+  const app = makeApp({ now: NOW, data: data(W.map(([zh, it], i) => card({ id: "w" + i, zh, it }))) });
+  W.forEach(([zh, it, k], i) => assert.equal(app.run(`imgConcrete(D.cards[${i}])`), !!k, it));
+  fakeFetch(app, {});
+  for (const i of [0, 1, 2]) { assert.equal(await app.run(`resolveCardBackImg(D.cards[${i}])`), null); app.run(`imgEnsure(D.cards[${i}])`) }
+  assert.equal(app.ctx.__req.length, 0, "nessuna richiesta per le parole astratte");
+  assert.equal(app.run("D.cards[0].imgNoMatch"), undefined, "nessun segno salvato: resta possibile cercare a mano");
+  /* parole di ricerca scritte a mano: la ricerca automatica si fa */
+  app.run('D.cards[0].imgQuery="maschera"');
+  assert.equal(app.run("imgConcrete(D.cards[0])"), true);
 });
 
-test("Cambia: finiti i risultati resta l'immagine attuale e compare un messaggio", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg" })]) });
-  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/1.jpg" }]), "猫@0": page([{ src: "https://u/1.jpg" }]) });
-  await app.run("cycleBackImg('k1')");
-  assert.equal(app.run("D.cards[0].autoImg"), "https://u/1.jpg");
-  assert.equal(app.run("D.cards[0].imgBlock"), undefined);
-  assert.match(app.run('document.querySelector("#toast").textContent'), /Non ci sono altre immagini/);
+test("filtro sul titolo: solo i file il cui titolo contiene la parola cercata", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" })]) });
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/auto.jpg", t: "Red_car_1998.jpg" }, { src: "https://u/fiore.jpg", t: "Fiore giallo.jpg" }, { src: "https://u/ok.jpg", t: "Gatti_al_sole.jpg" }]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/ok.jpg");
+  assert.deepEqual(app.run("imgTerms('猫 gatto')"), ["猫", "gatt"]);
+  assert.deepEqual(app.run("imgTerms('il gatto della nonna')"), ["gatt", "nonn"]);
+  assert.equal(app.run("imgTitleOk('File:Chat_noir_猫.jpg',['猫','gatt'])"), true);
+  assert.equal(app.run("imgTitleOk('File:Chat_noir.jpg',['猫','gatt'])"), false);
 });
 
-test("Cambia: pulsante disattivato durante la ricerca", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg" })]) });
-  app.run("let __go;const __gate=new Promise(r=>__go=r);fetch=async()=>{await __gate;return{ok:true,json:async()=>({})}}");
-  const btn = { disabled: false }; app.ctx.__btn = btn;
-  const p = app.run("cycleBackImg('k1',__btn)");
-  assert.equal(btn.disabled, true);
-  assert.match(app.run('cardFace(D.cards[0],"recognition",true)'), /disabled onpointerdown[^>]*cycleBackImg/);
-  app.run("__go()"); await p;
+test("Cerca immagine: fino a 4 candidati filtrati per titolo, anche su più pagine, senza quelli tolti; niente viene salvato", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", imgBlock: ["https://u/b.jpg"] })]) });
+  fakeFetch(app, { "gatto nero@0": page([{ src: "https://u/a.jpg", t: "Gatto nero.jpg" }, { src: "https://u/b.jpg", t: "Gatto nero 2.jpg" }, { src: "https://u/c.jpg", t: "Notte.jpg" }, { src: "https://u/d.jpg", t: "Nero.jpg" }], true),
+    "gatto nero@10": page([{ src: "https://u/e.jpg", t: "gatto.jpg" }, { src: "https://u/f.jpg", t: "gattino.jpg" }, { src: "https://u/g.jpg", t: "gatti.jpg" }], true) });
+  const before = JSON.stringify(app.run("D.cards[0]"));
+  const H = await app.run("imgCands('gatto nero',D.cards[0].imgBlock,4)");
+  assert.deepEqual(H.map(h => h.src), ["https://u/a.jpg", "https://u/d.jpg", "https://u/e.jpg", "https://u/f.jpg"]);
+  assert.deepEqual(app.ctx.__req, ["gatto nero@0", "gatto nero@10"]);
+  assert.equal(JSON.stringify(app.run("D.cards[0]")), before, "la ricerca da sola non cambia la carta");
 });
 
-test("Tieni: l'immagine diventa preferita; se non si carica si ricade su quella automatica", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/1.jpg", imgMeta: { "https://u/1.jpg": { a: "A", l: "CC0", d: "" } } })]) });
-  app.run("imgKeep('k1')");
-  assert.equal(app.run("D.cards[0].imgPref"), "https://u/1.jpg");
-  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/1.jpg" }, { src: "https://u/2.jpg" }]) });
-  /* un'altra immagine automatica, ma la preferita resta quella mostrata, con la ricaduta pronta */
-  app.run("D.cards[0].autoImg='https://u/2.jpg'");
+test("immagine scelta: ha la precedenza; se non si carica si ricade su quella automatica", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", imgPref: "https://u/1.jpg", autoImg: "https://u/2.jpg", imgMeta: { "https://u/1.jpg": { a: "A", l: "CC0", d: "" } } })]) });
   const back = app.run('cardFace(D.cards[0],"recognition",true)');
   assert.match(back, /src="https:\/\/u\/1\.jpg" alt="" data-alt="https:\/\/u\/2\.jpg"/);
-  assert.match(back, /aria-pressed=true/);
-  /* errore di caricamento: si mostra la ricaduta, la preferenza resta */
-  const img = { dataset: { alt: "https://u/2.jpg", altcap: "" }, src: "https://u/1.jpg", style: {}, removeAttribute(k) { delete this.dataset.alt }, parentNode: { querySelector: () => null } };
+  const fig = { querySelector: () => null };
+  const img = { dataset: { alt: "https://u/2.jpg", altcap: "" }, src: "https://u/1.jpg", style: {}, removeAttribute(k) { delete this.dataset.alt }, closest: () => fig, parentNode: { style: {} } };
   app.ctx.__img = img; app.run("imgFail(__img)");
   assert.equal(img.src, "https://u/2.jpg");
   assert.equal(app.run("D.cards[0].imgPref"), "https://u/1.jpg");
+  /* senza ricaduta il riquadro si nasconde */
+  app.run("imgFail(__img)");
+  assert.equal(img.parentNode.style.display, "none");
 });
 
 test("Togli: nessuna immagine automatica e nessuna nuova ricerca", async () => {
@@ -112,7 +121,7 @@ test("immagine caricata a mano: ha la precedenza, nessun pulsante", () => {
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", img: "data:image/png;base64,AAAA", autoImg: "https://upload.example/cat.jpg", imgPref: "https://upload.example/cat.jpg" })]) });
   const back = app.run('cardFace(D.cards[0],"recognition",true)');
   assert.match(back, /data:image\/png;base64,AAAA/);
-  assert.doesNotMatch(back, /Cambia|upload\.example/);
+  assert.doesNotMatch(back, /Cerca immagine|Togli|upload\.example/);
 });
 
 test("errore di rete o del server: nessun imgNoMatch, si riprova alla prossima apertura", async () => {
@@ -140,16 +149,19 @@ test("pulsanti delle immagini piccoli e in secondo piano: 28 px, testo 12 px, ic
   const b = rule(".imgt button");
   assert.match(b, /min-height:28px/); assert.match(b, /height:28px/); assert.match(b, /font-size:12px/); assert.match(b, /color:var\(--mu\)/);
   assert.match(rule(".imgt svg.ic"), /width:14px;height:14px/);
-  for (const s of [".imgb", ".imgb figcaption", ".imgt", ".imgt button", ".imgt button[aria-pressed=true]"]) assert.doesNotMatch(rule(s), /#[0-9a-f]{3,6}|rgb/i, s);
+  for (const s of [".imgb", ".imgb figcaption", ".imgt", ".imgt button", ".imgf"]) assert.doesNotMatch(rule(s), /#[0-9a-f]{3,6}|rgb/i, s);
+  /* riquadro fisso: al massimo 180 × 140, mai a tutta larghezza; l'immagine sta dentro senza tagli */
+  assert.match(rule(".imgf"), /width:180px;max-width:100%;height:140px/);
+  assert.match(rule(".imgf img"), /max-width:100%;max-height:100%/); assert.match(rule(".imgf img"), /object-fit:contain/);
 });
 
 test("approfondimento: immagine sotto la parola grande, miniature con segnaposto nella lista", () => {
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/cat.jpg", imgMeta: { "https://u/cat.jpg": { a: "Mario", l: "CC0", d: "" } } })], {}, { sents: [{ id: "s1", zh: "我的猫很好。", py: "", it: "" }] }) });
   app.run("dpOpen('猫')");
   const big = app.run('$("#dpbig").innerHTML'), list = app.run('$("#dplist").innerHTML');
-  assert.match(big, /class=zh[^>]*>猫<\/div><figure class=imgb><img src="https:\/\/u\/cat\.jpg"/);
+  assert.match(big, /class=zh[^>]*>猫<\/div><figure class=imgb><div class=imgf><img src="https:\/\/u\/cat\.jpg"/);
   assert.match(big, /Mario · CC0/);
-  assert.doesNotMatch(big, /Cambia/);
+  assert.doesNotMatch(big, /Cerca immagine/);
   assert.match(list, /<img class=thumb src="https:\/\/u\/cat\.jpg"/);
   assert.match(list, /<span class=thumb aria-hidden=true>我<\/span>/);
 });
@@ -167,7 +179,7 @@ test("impostazioni: dati vecchi senza le voci immagini prendono i valori consigl
   assert.equal(app.run("D.set.imgOffline"), 10);
   assert.equal(app.run("D.set.imgAuto"), 1);
   assert.equal(app.run("D.set.newPerDay"), 7); assert.equal(app.run("D.set.theme"), "dark"); assert.equal(app.run("D.set.ro.max"), 9);
-  assert.equal(app.run("D.schemaVersion"), 10);
+  assert.equal(app.run("D.schemaVersion"), 11);
   const x = app.run('SE("imgOffline")');
   assert.deepEqual([x.min, x.max, x.step, x.def, x.t], [5, 30, 5, 10, "range"]);
   assert.equal(app.run('setValid(SE("imgOffline"),17)'), 15);
@@ -189,7 +201,7 @@ test("immagini automatiche spente: niente immagine automatica, niente ricerca; q
 /* Precaricamento: 15 carte in coda, cache e rete finte */
 function prefApp(set = {}, nav = {}) {
   const cards = [], srs = {};
-  for (let i = 0; i < 15; i++) { const id = "p" + i; cards.push(card({ id, zh: "字" + i, it: "w" + i })); srs[id] = st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - (20 - i) * 6e4) }
+  for (let i = 0; i < 15; i++) { const id = "p" + i; cards.push(card({ id, zh: "字" + i, it: NOUNS[i] })); srs[id] = st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - (20 - i) * 6e4) }
   const app = makeApp({ now: NOW, data: data(cards, srs, { schemaVersion: 10, set: Object.assign({ skills: ["recognition"] }, set) }) });
   app.ctx.URL = URL; Object.assign(app.ctx.navigator, nav);
   const C = new Map(), S = app.ctx.__S = { adds: [], fetches: 0, active: 0, max: 0 };
@@ -201,7 +213,7 @@ function prefApp(set = {}, nav = {}) {
   app.ctx.caches = { open: async n => open(n), delete: async n => C.delete(n) };
   app.ctx.Request = function (u, o) { this.url = u; this.mode = o && o.mode };
   app.ctx.fetch = async u => { S.fetches++; const q = decodeURIComponent(u.split("gsrsearch=")[1].split("&")[0]).replace(" filetype:bitmap", "");
-    return { ok: true, json: async () => JSON.parse(page([{ src: "https://upload.wikimedia.org/" + encodeURIComponent(q) + ".jpg" }])) } };
+    return { ok: true, json: async () => JSON.parse(page([{ src: "https://upload.wikimedia.org/" + encodeURIComponent(q) + ".jpg", t: q + ".jpg" }])) } };
   return { app, C, S };
 }
 const firstIds = (app, n) => app.run(`[...new Set(queue().map(x=>x.c.id))].slice(0,${n})`);
@@ -272,14 +284,16 @@ test("le modifiche alle immagini non cambiano u e non avviano la sincronizzazion
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", u: 5 })]) });
   fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/cat.jpg" }]) });
   await app.run("resolveCardBackImg(D.cards[0])");
-  app.run("imgKeep('k1')");
   assert.equal(app.run("D.cards[0].u"), 5);
-  assert.equal(JSON.parse(app.store.getItem("hanzisrs.v1")).cards[0].imgPref, "https://u/cat.jpg");
+  assert.equal(JSON.parse(app.store.getItem("hanzisrs.v1")).cards[0].autoImg, "https://u/cat.jpg");
+  app.run("imgDrop('k1')");
+  assert.equal(app.run("D.cards[0].u"), 5);
+  assert.equal(JSON.parse(app.store.getItem("hanzisrs.v1")).cards[0].imgNoMatch, 1);
   app.run("save()");
   assert.equal(app.run("D.cards[0].u"), 5);
 });
 
-const IMGF = ["autoImg", "imgPref", "imgBlock", "imgQuery", "imgMeta", "imgNoMatch", "_imgOff"];
+const IMGF = ["autoImg", "imgPref", "imgBlock", "imgQuery", "imgMeta", "imgNoMatch", "_imgOff"]; /* _imgOff: campo delle versioni precedenti */
 const USER = { user: { id: "u1", email: "a@b.c" } };
 const full = o => card(Object.assign({ autoImg: "https://u/a.jpg", imgPref: "https://u/p.jpg", imgBlock: ["https://u/x.jpg"], imgQuery: "gatto nero", imgMeta: { "https://u/a.jpg": { a: "A", l: "CC0", d: "" } }, imgNoMatch: 1, _imgOff: 2 }, o));
 
@@ -295,12 +309,22 @@ test("sincronizzazione: il payload inviato non contiene nessun campo immagine; i
   assert.equal(loc.autoImg, "https://u/a.jpg"); assert.equal(loc.imgPref, "https://u/p.jpg"); assert.equal(loc.imgQuery, "gatto nero");
 });
 
+test("sincronizzazione: quando vince la carta locale i campi immagine locali restano", async () => {
+  const srv = { session: USER };
+  const app = makeApp({ now: NOW, server: srv, data: data([full({ id: "k1", zh: "猫", it: "gatto", u: 5 })]) });
+  await app.run("sync()"); await app.idle();
+  await app.run("sync()"); await app.idle();
+  assert.ok(srv.writes >= 2);
+  const c = app.run("D.cards[0]");
+  assert.equal(c.imgPref, "https://u/p.jpg"); assert.equal(c.autoImg, "https://u/a.jpg"); assert.equal(c.imgQuery, "gatto nero");
+});
+
 test("sincronizzazione: un dispositivo con immagini diverse non sovrascrive quelle locali", async () => {
   /* cloud scritto da una versione che inviava ancora i campi immagine, con la carta più recente */
   const remote = data([full({ id: "k1", zh: "猫", it: "gatto (modificato altrove)", u: NOW + 5000, autoImg: "https://u/REMOTA.jpg", imgPref: "https://u/REMOTA-p.jpg", imgQuery: "remota" }),
     full({ id: "k9", zh: "鱼", it: "pesce", u: NOW })], {}, { schemaVersion: 10, updatedAt: NOW + 5000 });
   const srv = { session: USER, row: { payload: remote, updated_at: new Date(NOW + 5000).toISOString() } };
-  const app = makeApp({ now: NOW, server: srv, storage: { "hanzisrs.synced": "1" }, data: data([card({ id: "k1", zh: "猫", it: "gatto", u: NOW - 5000, autoImg: "https://u/LOCALE.jpg", imgBlock: ["https://u/b.jpg"] })], {}, { schemaVersion: 10 }) });
+  const app = makeApp({ now: NOW, server: srv, storage: { "hanzisrs.synced": "1" }, data: data([card({ id: "k1", zh: "猫", it: "gatto", u: NOW - 5000, autoImg: "https://u/LOCALE.jpg", imgBlock: ["https://u/b.jpg"] })], {}, { schemaVersion: 11 }) });
   await app.run("sync()"); await app.idle();
   const c = app.run("D.cards.find(c=>c.id=='k1')"), n = app.run("D.cards.find(c=>c.id=='k9')");
   assert.equal(c.it, "gatto (modificato altrove)", "il contenuto remoto più recente arriva");
@@ -310,10 +334,12 @@ test("sincronizzazione: un dispositivo con immagini diverse non sovrascrive quel
   for (const k of IMGF) assert.ok(!JSON.stringify(srv.row.payload).includes('"' + k + '"'));
 });
 
-test("dati reali finti: 50 carte con progressi FSRS, ricerca, Cambia, Tieni, Togli, precaricamento e sincronizzazione non cambiano nessun progresso", async () => {
+test("dati reali finti: 50 carte con progressi FSRS e immagini vecchie; migrazione v11 con backup, ricerca, Cerca, Togli, precaricamento e sincronizzazione non cambiano nessun progresso", async () => {
   const cards = [], srs = {}, log = [];
   for (let i = 0; i < 50; i++) {
-    const id = "r" + i; cards.push(card({ id, zh: "词" + i, it: "parola" + i, u: NOW - DAY }));
+    const id = "r" + i, im = i % 5 == 0 ? { autoImg: "https://u/vecchia" + i + ".jpg", imgMeta: { ["https://u/vecchia" + i + ".jpg"]: { a: "A", l: "CC0", d: "" } }, _imgOff: 1 }
+      : i % 5 == 1 ? { autoImg: "https://u/auto" + i + ".jpg", imgPref: "https://u/pref" + i + ".jpg" } : i % 5 == 2 ? { img: "data:image/png;base64,AAAA", autoImg: "https://u/x" + i + ".jpg" } : {};
+    cards.push(card(Object.assign({ id, zh: "词" + i, it: NOUNS[i % 15], u: NOW - DAY }, im)));
     srs[id] = st(NOW - 40 * DAY, NOW - (i % 9 + 1) * DAY, NOW + (i % 7 - 3) * DAY, { reps: 3 + i % 5, lapses: i % 3, S: 2 + i / 10, D: 4 + i % 4 / 2, u: NOW - DAY });
     if (i % 2) srs[id + ":production"] = st(NOW - 30 * DAY, NOW - 2 * DAY, NOW + DAY, { reps: 2, u: NOW - DAY });
     log.push({ k: "s", t: NOW - (i + 1) * 36e5, id, sk: "recognition", g: 1 + i % 4, ok: i % 4 > 0 });
@@ -325,15 +351,30 @@ test("dati reali finti: 50 carte con progressi FSRS, ricerca, Cambia, Tieni, Tog
   const { app, S } = prefApp();
   const real = makeApp({ now: NOW, server: srv, data: JSON.parse(JSON.stringify(before)) });
   Object.assign(real.ctx, { URL, caches: app.ctx.caches, Request: app.ctx.Request, fetch: app.ctx.fetch });
-  const prog = () => JSON.stringify([real.run("D.srs"), real.run("D.log"), real.run("D.cards.map(c=>[c.id,c.zh,c.py,c.it,c.u])")]);
+  /* migrazione v11: backup completo, immagini automatiche senza scelta a mano tolte, il resto identico */
+  const bk = Object.keys(real.store).filter(k => /^hanzisrs\.backup-v11-/.test(k));
+  assert.equal(bk.length, 1, "backup prima della migrazione");
+  assert.equal(JSON.stringify(JSON.parse(real.store[bk[0]]).cards), JSON.stringify(before.cards), "il backup contiene i dati di prima");
+  const C = real.run("D.cards");
+  for (let i = 0; i < 50; i++) {
+    const c = C[i], b = before.cards[i];
+    assert.equal(c._imgOff, undefined);
+    if (i % 5 == 0) { assert.equal(c.autoImg, undefined); assert.equal(c.imgMeta, undefined) }
+    if (i % 5 == 1) { assert.equal(c.imgPref, b.imgPref); assert.equal(c.autoImg, b.autoImg, "con una scelta a mano l'automatica resta") }
+    if (i % 5 == 2) { assert.equal(c.img, b.img); assert.equal(c.autoImg, b.autoImg) }
+  }
+  const prog = () => JSON.stringify([real.run("D.srs"), real.run("D.log"), real.run("D.cards.map(c=>[c.id,c.zh,c.py,c.it,c.u,c.img,c.imgPref])")]);
   const p0 = prog();
-  assert.equal(JSON.stringify(real.run("D.srs")), JSON.stringify(before.srs), "lettura dei dati: progressi identici");
+  assert.equal(JSON.stringify(real.run("D.srs")), JSON.stringify(before.srs), "lettura e migrazione: progressi identici");
+  assert.equal(JSON.stringify(real.run("D.log")), JSON.stringify(before.log));
   await real.run("imgPrefetch()");
   assert.ok(S.adds.length > 0);
-  await real.run("cycleBackImg('r0')"); real.run("imgKeep('r1')"); real.run("imgDrop('r2')");
+  await real.run("imgCands('gatto',[],4)"); real.run("imgDrop('r3')");
   real.run("save()");
   await real.run("sync()"); await real.idle();
+  await real.run("sync()"); await real.idle(); /* seconda volta: c'è già una riga nel cloud, quindi fusione */
+  assert.ok(srv.writes >= 2);
   const p1 = prog(); if (p1 != p0) { let i = 0; while (p1[i] == p0[i]) i++; assert.fail("differenza: …" + p0.slice(i - 120, i + 60) + " ⟶ " + p1.slice(i - 120, i + 60)) }
   assert.equal(JSON.stringify(srv.row.payload.srs), JSON.stringify(before.srs), "nel cloud gli stessi progressi");
-  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 10);
+  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 11);
 });

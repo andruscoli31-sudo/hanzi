@@ -26,13 +26,17 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 ## Modello dati (`D`, salvato in `localStorage` e sincronizzato su Supabase)
 
 - `D.cards[]`: contenuto delle parole (`id`, `zh`, `py`, `it`, `cats`, `img`, `ex`, `arch`, ecc.). Nessuno stato di ripasso dentro la carta. Le carte nate dal dizionario hanno `dictId` e id `d_<voce>`.
-- Immagini automatiche (Wikimedia Commons), campi facoltativi della carta che restano solo sul dispositivo (`IMGF`: `autoImg`, `imgPref`, `imgBlock`, `imgQuery`, `imgMeta`, `imgNoMatch`, `_imgOff`): non cambiano `u`, `cloudOf` li toglie dal payload, `mergeData` tiene quelli locali. `c.img` (caricata a mano) va ancora nel cloud. Le immagini scaricate stanno nella cache `hanzisrs-imgs-v1`, che `sw.js` non cancella.
+- Immagini automatiche (Wikimedia Commons), campi facoltativi della carta che restano solo sul dispositivo (`IMGF`: `autoImg`, `imgPref`, `imgBlock`, `imgQuery`, `imgMeta`, `imgNoMatch`): non cambiano `u`, `cloudOf` li toglie dal payload, `mergeData` tiene quelli locali. `c.img` (caricata a mano) va ancora nel cloud. Le immagini scaricate stanno nella cache `hanzisrs-imgs-v1`, che `sw.js` non cancella. Ricerca automatica solo per i nomi concreti di `IMG_NOUNS`, con filtro sul titolo del file; scelta manuale con «Cerca immagine» (`imgPref`).
 - `D.srs[id]`: stato di ripasso FSRS della parola (`reps, lapses, S, D, due, last, first, lg, cons, eerr`). Le proprietà sono collegate alle carte con `bindSrs`/`Object.defineProperty`.
 - `D.srs["id:competenza"]`: stato di ripasso di una competenza diversa dal riconoscimento.
 - `D.log[]`: storico. Eventi `k:"s"` (flashcard) con `g` (1-4), `sk` (competenza), `ok`, `n` (nuova); eventi `k:"e"` (esercizi) con `sk`, `ok`, `ms`.
 - `D.sents`, `D.dict` (dizionario personale: le voci senza pinyin o traduzione sono le «Bozze»; campo facoltativo `seg` = scomposizione in parole), `D.notes` (`ref={tipo,id}` se collegata), `D.set` (impostazioni: un solo registro `SETS` in `index.html` con default consigliati; `profile`, `custom`), `D.undo`.
 - Sincronizzazione per elemento: `u` (ultima modifica) su carte, frasi, note, voci e schede, assegnato da `save()`; `D.del` = lapidi delle cancellazioni (`"tipo:id"` → momento); `D.setU` per le impostazioni.
-- `schemaVersion` attuale: 10.
+- `schemaVersion` attuale: 11 (v11: tolte le immagini automatiche senza scelta a mano).
+
+## Colori delle icone
+
+Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo.
 
 ## Regole di ripasso
 

@@ -42,3 +42,26 @@ test("nessun colore scritto a mano fuori dalle variabili del tema", () => {
   const found = [...rest.matchAll(/#[0-9a-f]{3,6}\b|rgba?\(/gi)].map(m => rest.slice(m.index - 30, m.index + 12));
   assert.deepEqual(found, []);
 });
+
+/* Fase 2: colori delle icone per sezione. Sono elementi grafici, non testo: WCAG AA chiede almeno 3:1 (1.4.11) su carta e sfondo */
+const ICONS = { "ic-blu": "#2b5b84", "ic-ocra": "#b7791f", "ic-verde": "#2e7d4f", "ic-ardesia": "#5a626a", "ic-rosso": "#b4332b" };
+test("colori delle icone: valori richiesti in chiaro, contrasto AA per elementi grafici (3:1) in chiaro e in scuro", () => {
+  for (const [k, v] of Object.entries(ICONS)) assert.equal(LIGHT[k].toLowerCase(), v, k);
+  const low = [];
+  for (const [name, P] of [["chiaro", LIGHT], ["scuro", DARK]]) for (const k of Object.keys(ICONS)) for (const bg of ["card", "bg", "bg2"]) {
+    const r = ratio(P[k], P[bg]); if (r < 3) low.push(`${name} ${k} su ${bg}: ${r.toFixed(2)}`) }
+  assert.deepEqual(low, []);
+  /* il pulsante delle note (blu pieno) con l'icona nel colore del testo dei pulsanti */
+  assert.ok(ratio(LIGHT["ic-blu"], LIGHT.onac) >= 4.5 && ratio(DARK["ic-blu"], DARK.onac) >= 4.5);
+  /* lo stesso nei due blocchi del tema scuro */
+  const D2 = vars('@media(prefers-color-scheme:dark){:root:not([data-theme="light"])');
+  for (const k of Object.keys(ICONS)) assert.equal(D2[k], DARK[k], k);
+});
+
+test("icone colorate al posto giusto: navigazione, intestazione, pulsante delle note", () => {
+  const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  for (const [v, c] of [["ex", "rosso"], ["drafts", "ocra"], ["notes", "blu"], ["stats", "verde"]]) assert.ok(css.includes(`nav button[data-v=${v}]{--icn:var(--ic-${c})}`), v);
+  assert.match(css, /\.hb \.ib svg\.ic\{color:var\(--ic-blu\)\}\.hb \.ia svg\.ic\{color:var\(--ic-ardesia\)\}/);
+  assert.match(h, /class="g ia" aria-label="Impostazioni"/);
+  assert.match(css, /#isl\{[^}]*background:var\(--ic-blu\)/);
+});

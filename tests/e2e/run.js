@@ -7,9 +7,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const DAY = 864e5;
 
 /* Le librerie sono in vendor/: nessuna CDN. Supabase non è raggiungibile nei test. */
-/* Wikimedia finto: ogni ricerca restituisce tre file (uno per pagina di Cambia), le immagini sono icon-512.png */
+/* Wikimedia finto: ogni ricerca restituisce quattro file; i primi tre hanno la parola cercata nel titolo, il quarto no (va scartato). Le immagini sono icon-512.png */
 const PNG = fs.readFileSync(path.join(ROOT, "icon-512.png"));
-const commons = q => ({ query: { pages: Object.fromEntries([1, 2, 3].map(i => [i, { index: i, imageinfo: [{ url: `https://upload.wikimedia.org/w/${encodeURIComponent(q)}-${i}.png`, thumburl: `https://upload.wikimedia.org/w/thumb/${encodeURIComponent(q)}-${i}.png`, mime: "image/png", width: 800, height: 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:x" + i + ".png", extmetadata: { Artist: { value: "<b>Autore " + i + "</b>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }])) } });
+const commons = q => ({ query: { pages: Object.fromEntries([1, 2, 3, 4].map(i => [i, { index: i, title: "File:" + (i < 4 ? q.replace(" filetype:bitmap", "") + "-" + i : "Altro-" + i) + ".png", imageinfo: [{ url: `https://upload.wikimedia.org/w/${encodeURIComponent(q)}-${i}.png`, thumburl: `https://upload.wikimedia.org/w/thumb/${encodeURIComponent(q)}-${i}.png`, mime: "image/png", width: 800, height: 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:x" + i + ".png", extmetadata: { Artist: { value: "<b>Autore " + i + "</b>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }])) } });
 const IMGLOG = [];
 async function routeCdn(page) {
   await page.route(/supabase\.co/, r => r.abort());
@@ -19,6 +19,9 @@ async function routeCdn(page) {
 /* Voce cinese finta, così la versione Ascolto è attiva */
 const FAKE_VOICE = `(()=>{const s=window.speechSynthesis;if(!s)return;s.getVoices=()=>[{lang:"zh-CN",name:"finta"}];s.speak=()=>{};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}})()`;
 
+/* Nomi concreti al posto di «parola N»: con questi la ricerca automatica delle immagini parte */
+const NOUNS = "gatto cane mela pane libro sedia treno casa fiore albero tazza scarpa luna pesce banana".split(" ");
+const concrete = d => { d.cards.forEach((c, i) => c.it = NOUNS[i]); return d };
 function seed(now) {
   const cards = [], srs = {}, W = "我 你 他 好 是 不 人 大 中 学 生 吃 喝 水 茶".split(" "), P = "wǒ nǐ tā hǎo shì bù rén dà zhōng xué shēng chī hē shuǐ chá".split(" ");
   W.forEach((zh, i) => {
@@ -191,8 +194,18 @@ async function blockI(b) {
 async function blockJ(b) {
   const p = await open(b, seed(Date.now()));
   await p.evaluate(() => go("set"));
-  const secs = await p.locator("section[data-sec] h3").allTextContents();
-  ok(secs.join("|") == "Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
+  /* Fase 2 A: sezioni a tendina, all'inizio aperta solo «Gestione categorie»; lo stato resta per la sessione */
+  const st0 = await p.evaluate(() => [...document.querySelectorAll("details[data-sec]")].map(d => d.dataset.sec + ":" + (d.open ? 1 : 0)));
+  ok(st0.filter(x => x.endsWith(":1")).join() == "cat:1", "A2: all'inizio è aperta solo Gestione categorie: " + st0.join(" "));
+  await p.click("details[data-sec=asp] > summary"); await p.click("details[data-sec=cat] > summary"); await p.waitForTimeout(150);
+  await p.evaluate(() => go("home")); await p.evaluate(() => go("set"));
+  const st1 = await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join());
+  ok(st1 == "asp", "A2: dopo essere tornati, aperte le stesse sezioni: " + st1);
+  await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => go("set"));
+  ok(await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join()) == "asp", "A2: stato ricordato per la sessione (anche dopo ricarica)");
+  await p.evaluate(() => document.querySelectorAll("details[data-sec]").forEach(d => d.open = true));
+  const secs = await p.locator("details[data-sec] h3").allTextContents();
+  ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
   const noHelp = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => !r.querySelector("small.h")).length);
   ok(noHelp == 0, "J: ogni impostazione ha la sua spiegazione");
   await shot(p, "j-impostazioni", true);
@@ -218,7 +231,7 @@ async function blockJ(b) {
   const id = await p.evaluate(() => cur.id);
   await p.keyboard.press("j");
   ok((await p.evaluate(() => D.log.length == 1 && D.log[0].g == 1 && D.log[0].id)) == id, "J: il tasto scelto valuta la carta");
-  await p.evaluate(() => { D.set.theme = "dark"; save(); go("set") });
+  await p.evaluate(() => { D.set.theme = "dark"; save(); go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) });
   await shot(p, "j-impostazioni-scuro");
   await p.close();
 }
@@ -253,13 +266,13 @@ async function blockB(b) {
     await p.evaluate(() => { D.set.skills = SK.slice(); REV = 0; go("ex"); setCat("quiz") }); await check("esercizi");
     await p.evaluate(() => go("stats")); await check("statistiche");
     await p.evaluate(() => go("dict")); await check("dizionario");
-    await p.evaluate(() => go("set")); await check("impostazioni");
+    await p.evaluate(() => { go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await check("impostazioni");
     await p.close();
   }
   ok(bad.length == 0, "B: nessun testo tagliato né scorrimento orizzontale" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
   /* K: il cursore segue i valori, tastiera compresa */
   const p = await open(b, d);
-  await p.evaluate(() => go("set"));
+  await p.evaluate(() => { go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) });
   const r = p.locator("#s_ret");
   await r.focus(); await p.keyboard.press("End");
   ok((await r.getAttribute("aria-valuetext")) == "97%" && (await r.evaluate(e => e.style.getPropertyValue("--p"))) == "100%", "K: tasto Fine → 97%, binario pieno");
@@ -274,29 +287,146 @@ async function blockB(b) {
   ok(sty[0] == "pan-y", "K: trascinare il cursore non fa scorrere la pagina in orizzontale (touch-action " + sty[0] + ")");
   await p.close();
 }
+/* Fase 2 B: eliminare una categoria dalle Impostazioni, con conferma */
+async function blockCat(b) {
+  const d = seed(Date.now()); d.cards[0].cats = ["HSK 1", "Inutile"]; d.cards[1].cats = ["HSK 1", "Inutile"];
+  const p = await open(b, d);
+  await p.evaluate(() => go("set"));
+  const row = p.locator(".catl li", { hasText: "Inutile" });
+  ok(/Inutile 2 flashcard/.test(await row.textContent()), "B2: categoria con il numero di flashcard");
+  await row.locator("button").click();
+  ok(/Eliminare la categoria «Inutile»\?\s*Verrà tolta da 2 flashcard/.test(await p.textContent("body")), "B2: conferma con nome e conteggio");
+  await p.click("button:text-is('Elimina') >> nth=-1"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => D.cards.every(c => !c.cats.includes("Inutile")) && D.cards.filter(c => c.cats.includes("HSK 1")).length == 15), "B2: tolta da tutte le carte, le altre categorie restano");
+  ok(await p.locator(".catl li", { hasText: "Inutile" }).count() == 0, "B2: sparita dall'elenco");
+  await p.close();
+}
+/* Fase 2 C: suoni in Speedy match (Web Audio vero di Chromium) */
+async function blockSnd(b) {
+  const p = await open(b, seed(Date.now()));
+  await p.evaluate(() => { CAT = "speedy"; go("ex") }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => AC === null), "C2: nessun contesto audio prima di un tocco");
+  const L = await p.evaluate(() => MG.left[0]), R = await p.evaluate(() => MG.right.find(x => x != MG.left[0]));
+  await p.click(`button[data-word="${L}"] >> nth=0`);
+  await p.evaluate(() => { window.__osc = 0; const f = AC.createOscillator.bind(AC); AC.createOscillator = () => (window.__osc++, f()) });
+  await p.click(`[onclick="mgR('${R}')"]`); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => AC && __osc == 2), "C2: risposta sbagliata, due toni (" + await p.evaluate(() => window.__osc) + ")");
+  await p.waitForTimeout(800);
+  await p.click(`[onclick="mgL('${L}')"]`); await p.click(`[onclick="mgR('${L}')"]`); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => __osc == 5), "C2: risposta giusta, tre note");
+  await p.evaluate(() => { D.set.sounds = 0 }); await p.waitForTimeout(800);
+  const L2 = await p.evaluate(() => MG.left[0]);
+  await p.click(`[onclick="mgL('${L2}')"]`); await p.click(`[onclick="mgR('${L2}')"]`); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => __osc == 5), "C2: con i suoni spenti nessun suono");
+  await p.close();
+}
+/* Fase 2 D: gesto indietro (history.back) */
+async function blockBack(b) {
+  const p = await open(b, seed(Date.now()));
+  const st = () => p.evaluate(() => [V, !!SHEET, DPO, !!NOTE].join());
+  const back = async () => { await p.evaluate(() => history.back()); await p.waitForTimeout(200) };
+  await p.evaluate(() => go("set")); await p.evaluate(() => go("lib")); await p.waitForTimeout(100);
+  await p.evaluate(() => sheetOpen("c0")); await p.evaluate(() => noteNew({ tipo: "parola", id: "c0" }));
+  ok(await st() == "lib,true,false,true", "D2: vista con scheda e nota aperte");
+  await back(); ok(await st() == "lib,true,false,false", "D2: indietro chiude prima la nota");
+  await back(); ok(await st() == "lib,false,false,false", "D2: poi la scheda");
+  await back(); ok(await st() == "set,false,false,false", "D2: poi torna alla vista precedente (Impostazioni)");
+  await p.click("button[aria-label=Indietro]"); await p.waitForTimeout(200);
+  ok(await st() == "home,false,false,false", "D2: il pulsante ← dell'app usa la stessa cronologia");
+  await p.evaluate(() => dpOpen("我")); await p.waitForTimeout(100);
+  await back(); ok(await st() == "home,false,false,false", "D2: indietro chiude l'approfondimento");
+  /* scheda chiusa con ✕: la voce si consuma; chiusa dall'app (Scomponi): la voce rimasta si salta */
+  await p.evaluate(() => sheetOpen("c1")); await p.click("#shb button[aria-label=Chiudi]"); await p.waitForTimeout(200);
+  ok(await st() == "home,false,false,false" && await p.evaluate(() => history.state.n) == 0, "D2: ✕ della scheda passa dalla cronologia");
+  await p.evaluate(() => go("lib")); await p.evaluate(() => { sheetOpen("c2"); sheetClose() });
+  await back(); ok(await st() == "home,false,false,false", "D2: un solo indietro torna a Home anche dopo un pannello chiuso dall'app");
+  await p.close();
+}
+/* Fase 2 E: una sola voce in Approfondimento per la stessa parola in più fonti */
+async function blockDup(b) {
+  const d = seed(Date.now()); d.sents = [{ id: "s1", zh: "茶", py: "chá", it: "parola 14", lv: 1 }]; d.dict = [{ id: "x1", zh: "茶", py: "chá", it: "parola 14", cat: "Frasi", ts: 1 }];
+  const p = await open(b, d);
+  await p.evaluate(() => dpOpen("茶")); await p.waitForTimeout(300);
+  const items = await p.locator("#dplist .item").allTextContents();
+  ok(items.length == 1 && /Vocabolario/.test(items[0]) && /Frasario/.test(items[0]) && /Dizionario/.test(items[0]), "E2: una voce con tre origini: " + items.join(" | "));
+  await p.close();
+}
+/* Fase 2 G: icone colorate, Annulla dopo una valutazione, screenshot delle parti cambiate (telefono e computer, chiaro e scuro) */
+async function blockZ(b) {
+  {
+    const p = await open(b, seed(Date.now()));
+    const col = await p.evaluate(() => { const c = s => getComputedStyle(document.querySelector(s)).color, v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(),
+      rgb = h => "rgb(" + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(", ") + ")";
+      return { ex: c("nav button[data-v=ex] svg") == rgb(v("--ic-rosso")), drafts: c("nav button[data-v=drafts] svg") == rgb(v("--ic-ocra")), notes: c("nav button[data-v=notes] svg") == rgb(v("--ic-blu")),
+        stats: c("nav button[data-v=stats] svg") == rgb(v("--ic-verde")), gear: c("button[aria-label=Impostazioni] svg") == rgb(v("--ic-ardesia")), libro: c("button[aria-label=Vocabolario] svg") == rgb(v("--ic-blu")),
+        nota: getComputedStyle(document.querySelector("#isl")).backgroundColor == rgb(v("--ic-blu")) } });
+    ok(Object.values(col).every(Boolean), "G2: icone nei colori di sezione, ingranaggio ardesia: " + JSON.stringify(col));
+    ok((await p.evaluate(() => [...document.querySelectorAll("nav button")].map(b => b.dataset.v).join())) == "ex,home,drafts,notes,stats", "G2: navigazione invariata");
+    await p.click("button[aria-label=Impostazioni]"); await p.waitForTimeout(150);
+    ok(await p.evaluate(() => V) == "set", "G2: l'ingranaggio apre le Impostazioni");
+    /* Annulla: la valutazione si toglie, progressi e registro tornano come prima */
+    await p.evaluate(() => go("home")); await p.click("text=Inizia ripasso");
+    const before = await p.evaluate(() => JSON.stringify([D.srs, D.log, cur.id], (k, v) => k == "u" ? undefined : v));
+    await p.keyboard.press("Space"); await p.click(".rate .g3"); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => D.log.length) == 1, "G2: valutazione registrata");
+    await p.click("button:has-text('Annulla')"); await p.waitForTimeout(200);
+    ok((await p.evaluate(() => JSON.stringify([D.srs, D.log, cur.id], (k, v) => k == "u" ? undefined : v))) == before && await p.evaluate(() => V) == "home", "G2: Annulla riporta la carta, i progressi e il registro come prima (cambia solo u, per la sincronizzazione)");
+    await p.close();
+  }
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const d = concrete(seed(Date.now())); d.set = { skills: ["recognition"] };
+    d.sents = [{ id: "s1", zh: "茶", py: "chá", it: "banana", lv: 1 }]; d.dict = [{ id: "x1", zh: "茶", py: "chá", it: "banana", cat: "Frasi", ts: 1 }];
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = vw + "-" + scheme;
+    await p.waitForTimeout(400); await shot(p, "f2-home-" + tag);
+    await p.evaluate(() => { CAT = "speedy"; go("ex") }); await p.waitForTimeout(400); await shot(p, "f2-speedy-" + tag);
+    await p.evaluate(() => go("home")); await p.evaluate(() => dpOpen("茶")); await p.waitForTimeout(500); await shot(p, "f2-approfondimento-" + tag);
+    ok(await p.locator("#dplist .item").count() == 1, "G2: approfondimento con una sola voce " + tag);
+    await p.evaluate(() => dpClose()); await p.evaluate(() => { sessionStorage.clear(); go("set") }); await p.waitForTimeout(300); await shot(p, "f2-impostazioni-" + tag);
+    ok((await p.evaluate(() => [...document.querySelectorAll("details[data-sec]")].filter(d => d.open).map(d => d.dataset.sec).join())) == "cat", "G2: impostazioni a fisarmonica, aperta solo Gestione categorie " + tag);
+    await p.evaluate(() => go("home")); await p.waitForTimeout(3600); /* immagine pronta */
+    await p.evaluate(() => sheetOpen(D.cards[0].id)); await p.waitForTimeout(500); await shot(p, "f2-scheda-" + tag);
+    ok(await p.locator("#shb figure.imgb img").count() == 1, "G2: scheda parola con immagine " + tag);
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
-/* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
+/* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
 async function blockImg(b) {
-  const now = Date.now(), d = seed(now);
-  d.set = { skills: ["recognition"] };
+  const now = Date.now(), d = concrete(seed(now));
+  d.set = { skills: ["recognition"] }; d.cards[1].it = "concludersi"; d.cards[2].it = "modi di dire";
+  IMGLOG.length = 0;
   const p = await open(b, d);
+  await p.waitForTimeout(3600); /* precaricamento dopo 3 secondi */
+  ok(IMGLOG.length > 0 && !IMGLOG.some(q => /concludersi|modi di dire|你|他/.test(q)), "Img: nessuna ricerca automatica per le parole astratte: " + IMGLOG.filter(q => /你|他/.test(q)).join());
   await p.click("text=Inizia ripasso");
+  for (let i = 0; i < 5 && await p.evaluate(() => !imgConcrete(cur)); i++) { await p.evaluate(() => ans(3)); await p.waitForTimeout(100) }
   await p.keyboard.press("Space"); await p.waitForTimeout(400);
   const img = p.locator("#card figure.imgb img");
   ok(await img.count() == 1 && /upload\.wikimedia\.org/.test(await img.getAttribute("src")), "Img: immagine automatica sul retro");
   ok(/Autore 1 · CC BY-SA 4\.0/.test(await p.textContent("#card figcaption")), "Img: autore e licenza sotto l'immagine");
   const sz = await p.evaluate(() => { const b = document.querySelector(".imgt button"), s = getComputedStyle(b), i = b.querySelector("svg").getBoundingClientRect();
     const z = document.querySelector("#card .zh"), fs = [...document.querySelectorAll("#card *")].filter(e => e != z && e.childNodes[0] && e.childNodes[0].nodeType == 3).map(e => parseFloat(getComputedStyle(e).fontSize));
-    return { h: b.getBoundingClientRect().height, f: s.fontSize, i: i.width, zh: parseFloat(getComputedStyle(z).fontSize), altri: Math.max(...fs), sopra: z.getBoundingClientRect().bottom <= document.querySelector("#card figure").getBoundingClientRect().top } });
+    const f = document.querySelector("#card .imgf").getBoundingClientRect(), c = document.querySelector("#card").getBoundingClientRect();
+    return { h: b.getBoundingClientRect().height, f: s.fontSize, i: i.width, zh: parseFloat(getComputedStyle(z).fontSize), altri: Math.max(...fs), sopra: z.getBoundingClientRect().bottom <= document.querySelector("#card figure").getBoundingClientRect().top,
+      box: [Math.round(f.width), Math.round(f.height), Math.round(c.width)] } });
   ok(sz.h == 28 && sz.f == "12px" && sz.i == 14, "Img: pulsanti 28 px, testo 12 px, icona 14 px: " + JSON.stringify(sz));
   ok(sz.zh > sz.altri && sz.sopra, "Img: il carattere è il testo più grande e sta sopra l'immagine (" + sz.zh + " px contro " + sz.altri + " px)");
-  const before = await img.getAttribute("src");
-  await p.click(".imgt button:has-text('Cambia')"); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => flip) == 1, "Img: Cambia non gira la carta");
-  ok((await p.locator("#card figure.imgb img").getAttribute("src")) != before, "Img: Cambia mostra un'altra immagine");
-  await p.click(".imgt button:has-text('Tieni')"); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => !!cur.imgPref) && (await p.getAttribute(".imgt button:has-text('Tieni')", "aria-pressed")) == "true", "Img: Tieni segna la preferita");
+  ok(sz.box[0] <= 180 && sz.box[1] <= 140 && sz.box[0] < sz.box[2] * 0.7, "Img: riquadro fisso al massimo 180 × 140, mai a tutta larghezza: " + sz.box.join("×"));
+  ok(await p.locator(".imgt button:has-text('Cambia'), .imgt button:has-text('Tieni')").count() == 0, "Img: niente più Cambia e Tieni");
+  /* Cerca immagine: candidati con la parola nel titolo; si salva solo quello scelto */
+  const n0 = IMGLOG.length;
+  await p.click(".imgt button:has-text('Cerca immagine')"); await p.waitForTimeout(400);
+  const cands = await p.$$eval(".imgdlg .imgc img", a => a.map(i => i.getAttribute("src")));
+  ok(cands.length == 3 && cands.every(s => !/Altro/.test(s)) && await p.evaluate(() => flip) == 1, "Img: Cerca immagine mostra 3 candidati filtrati per titolo, la carta resta girata: " + cands.length);
+  ok(IMGLOG.length > n0 && await p.evaluate(() => !cur.imgPref), "Img: la ricerca da sola non salva nulla");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => V == "home" && flip == 1 && !cur.imgPref), "Img: Esc chiude la finestra senza salvare e senza cambiare vista");
+  await p.click(".imgt button:has-text('Cerca immagine')"); await p.waitForTimeout(400);
+  await p.locator(".imgdlg .imgc button").nth(1).click(); await p.waitForTimeout(200);
+  ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => cur.imgPref) == cands[1] && (await p.locator("#card figure.imgb img").getAttribute("src")) == cands[1],
+    "Img: il candidato scelto diventa l'immagine della parola");
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem("hanzisrs.v1")).cards.find(c => c.id == cur.id).imgPref) == cands[1], "Img: scelta salvata sul dispositivo");
   /* C: approfondimento e scheda usano lo stesso componente */
   const zh = await p.evaluate(() => cur.zh);
   await p.evaluate(w => dpOpen(w), zh); await p.waitForTimeout(400);
@@ -306,8 +436,11 @@ async function blockImg(b) {
   await p.evaluate(() => sheetOpen(cur.id)); await p.waitForTimeout(300);
   ok(await p.locator("#shb figure.imgb img").count() == 1 && /CC BY-SA/.test(await p.textContent("#shb figcaption")), "Img: immagine e attribuzione nella scheda parola");
   await p.evaluate(() => sheetClose());
+  /* Togli: niente immagine, resta «Cerca immagine» */
+  await p.click("#card .imgt button:has-text('Togli')"); await p.waitForTimeout(200);
+  ok(await p.locator("#card figure").count() == 0 && await p.locator("#card .imgt button:has-text('Cerca immagine')").count() == 1, "Img: Togli toglie l'immagine, resta Cerca immagine");
   /* E: impostazioni */
-  await p.evaluate(() => { REV = 0; go("set") }); await p.waitForTimeout(200);
+  await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.waitForTimeout(200);
   const r = p.locator("#s_imgOffline");
   ok(await r.count() == 1 && (await r.getAttribute("aria-valuetext")) == "10 immagini", "Img: cursore «Immagini da preparare offline», 10 consigliato");
   await r.focus(); await p.keyboard.press("ArrowRight");
@@ -347,7 +480,7 @@ async function blockD(b) {
   await p.reload(); await p.waitForTimeout(800);
   const st = await p.evaluate(() => [typeof FSRS, typeof pinyinPro, typeof XLSX, typeof supabase, !!document.querySelector("main").innerHTML]);
   ok(st.join() == "object,object,object,object,true", "D: offline l'app si apre con tutte le librerie: " + st.join());
-  await p.evaluate(() => go("set"));
+  await p.evaluate(() => { go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) });
   ok((await p.textContent("#appv")) == ver, "D: versione visibile in Impostazioni");
   await p.click("text=Controlla aggiornamenti");
   ok(/non raggiungibile/.test(await p.textContent("#toast")), "D: offline il controllo aggiornamenti lo dice senza cancellare la cache");
@@ -370,24 +503,25 @@ async function shotsImg(b) {
     (root || document).querySelectorAll(".imgt button").forEach(e => { if (e.offsetParent && e.getBoundingClientRect().height > 30) out.push("pulsante immagine troppo grande") });
     return out }, sel);
   for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
-    const d = seed(Date.now()); d.set = { skills: ["recognition"] };
+    const d = concrete(seed(Date.now())); d.set = { skills: ["recognition"] };
     const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = vw + "-" + scheme;
     const step = async (name, sel) => { await p.waitForTimeout(500); await shot(p, "img-" + name + "-" + tag); (await check(p, sel)).forEach(x => bad.push(`${tag} ${name}: ${x}`)) };
     await p.click("text=Inizia ripasso"); await p.keyboard.press("Space");
     await step("retro", "main");
+    await p.click("#card .imgt button:has-text('Cerca immagine')"); await step("cerca", ".imgdlg>div"); await p.keyboard.press("Escape");
     await p.evaluate(() => dpOpen(cur.zh)); await step("approfondimento", "#dp"); await p.evaluate(() => dpClose());
     await p.evaluate(() => sheetOpen(cur.id)); await step("scheda", "#shb"); await p.evaluate(() => sheetClose());
-    await p.evaluate(() => { REV = 0; go("set") }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
+    await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
     await step("impostazioni", "main");
     await p.close();
   }
-  ok(bad.length == 0, "Img: 16 screenshot senza testi tagliati, scorrimenti orizzontali o pulsanti troppo grandi" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
+  ok(bad.length == 0, "Img: 20 screenshot senza testi tagliati, scorrimenti orizzontali o pulsanti troppo grandi" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
 }
 
 /* Immagini offline: precaricamento nella cache del service worker, uso offline, cache che sopravvive a una nuova versione */
 async function blockImgSW(b) {
   const { srv, url } = await serve();
-  const d = seed(Date.now()); d.set = { skills: ["recognition"], imgOffline: 5 };
+  const d = concrete(seed(Date.now())); d.set = { skills: ["recognition"], imgOffline: 5 };
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage();
   p.on("console", m => { if (m.type() == "error") errs.push("ImgSW: " + m.text()) });
   p.on("pageerror", e => errs.push("ImgSW pageerror: " + e.message));
@@ -422,7 +556,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
