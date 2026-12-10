@@ -141,7 +141,7 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=11;
+const SCHEMA=12;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
 const APP_VERSION="2026.12.10.2";
 console.info("Hanzi SRS "+APP_VERSION);
@@ -155,7 +155,9 @@ console.info("Hanzi SRS "+APP_VERSION);
    v10: sincronizzazione per elemento: campo facoltativo u (ultima modifica) su carte, frasi, note, voci e schede; D.del (lapidi); D.setU.
         Gli elementi esistenti restano senza u (vale 0): a parità vince l'archivio salvato più di recente, come prima.
    v11: immagini. Si toglie l'immagine automatica (autoImg e il suo autore) dove non c'è una scelta a mano (img o imgPref): verrà cercata di nuovo,
-        solo per le parole concrete e con il filtro sul titolo. img, imgPref, imgBlock e imgQuery non cambiano; _imgOff non serve più. */
+        solo per le parole concrete e con il filtro sul titolo. img, imgPref, imgBlock e imgQuery non cambiano; _imgOff non serve più.
+   v12: immagini. Le ricerche della v11 (cinese + italiano) non trovavano quasi nulla e segnavano imgNoMatch: il segno si toglie dove non c'è
+        un'immagine tolta a mano (imgBlock vuoto), così la parola viene cercata di nuovo con il termine inglese. Nessun altro campo cambia. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -164,6 +166,7 @@ function migrate(o){const v=o.schemaVersion||0;
  /* v9: profilo. Se i valori del ripasso non sono quelli di un profilo, diventano «Personalizzato» (salvati) */
  if(v<9&&o.set){o.set.profile=profOf(o.set);if(o.set.profile=="custom"){o.set.custom={};PK.forEach(k=>o.set.custom[k]=o.set[k])}}
  if(v<11)(o.cards||[]).forEach(c=>{delete c._imgOff;if(c.autoImg&&!c.img&&!c.imgPref){const m=c.imgMeta;if(m){delete m[c.autoImg];if(!Object.keys(m).length)delete c.imgMeta}delete c.autoImg}});
+ if(v<12)(o.cards||[]).forEach(c=>{if(c.imgNoMatch&&!(c.imgBlock&&c.imgBlock.length))delete c.imgNoMatch});
  o.schemaVersion=SCHEMA}
 /* Backup completo in localStorage prima di ogni migrazione: chiave hanzisrs.backup-vN-<data> */
 function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
@@ -191,35 +194,29 @@ const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
    imgPref = URL scelto con «Cerca immagine»; imgBlock = URL tolti; imgQuery = parole di ricerca scritte a mano; imgMeta = autore e licenza
    per URL; imgNoMatch = nessuna immagine (nessun risultato oppure tolta). */
 const IMGF=["autoImg","imgPref","imgBlock","imgQuery","imgMeta","imgNoMatch"],IMG_PEND=new Map();
-const imgQueryOf=c=>c.imgQuery||[c.zh,String(c.it||"").split(/[;,/()]/)[0].trim()].filter(Boolean).join(" ").trim();
 /* Ricerca automatica solo per i sostantivi concreti di questo elenco (singolare; i plurali regolari si riconoscono).
+   Ogni nome ha il suo termine inglese, scritto per questa app: su Wikimedia Commons i titoli dei file sono quasi sempre in inglese.
    Le parole astratte, i verbi e le frasi non cercano nulla: per loro resta «Cerca immagine». */
-const IMG_NOUNS=new Set(("cane gatto cavallo mucca maiale pecora capra gallina pollo anatra uccello pesce topo coniglio tigre leone elefante scimmia orso panda "
- +"serpente drago farfalla ape formica zanzara mosca rana tartaruga lupo volpe giraffa zebra cammello pinguino delfino balena squalo granchio gambero "
- +"mela banana arancia uva pera pesca fragola anguria cocomero limone pomodoro patata carota cipolla aglio cavolo verdura frutta riso pane pasta "
- +"spaghetti raviolo uovo carne manzo latte formaggio burro zucchero sale pepe tè caffè acqua birra vino succo torta biscotto gelato cioccolato "
- +"caramella zuppa tofu salsiccia hamburger pizza miele "
- +"libro quaderno penna matita gomma zaino borsa tavolo sedia letto armadio porta finestra lampada orologio telefono cellulare computer televisore "
- +"televisione radio chiave ombrello occhiali cappello scarpa calzino maglia maglietta camicia giacca cappotto pantaloni gonna vestito guanto sciarpa "
- +"cintura bicchiere tazza piatto ciotola bacchetta cucchiaio forchetta coltello bottiglia frigorifero lavatrice specchio sapone asciugamano "
- +"spazzolino pettine forbici bicicletta bici moto motocicletta macchina automobile auto autobus treno aereo nave barca taxi metropolitana camion "
- +"palla pallone chitarra pianoforte violino tamburo regalo fiore albero erba foglia "
- +"casa scuola università ospedale banca negozio supermercato mercato ristorante albergo hotel biblioteca stazione aeroporto parco giardino cinema "
- +"museo chiesa tempio ponte strada fiume lago mare montagna spiaggia isola città villaggio deserto foresta bosco piazza ufficio cucina bagno "
- +"sole luna stella nuvola pioggia neve cielo fuoco pietra roccia sabbia "
- +"mano piede occhio orecchio naso bocca dente testa capelli braccio gamba dito").split(" "));
+const IMG_NOUNS=new Map(("cane dog|gatto cat|cavallo horse|mucca cow|maiale pig|pecora sheep|capra goat|gallina hen|pollo chicken|anatra duck|uccello bird|pesce fish|topo mouse|coniglio rabbit|tigre tiger|leone lion|elefante elephant|scimmia monkey|orso bear|panda panda|serpente snake|drago dragon|farfalla butterfly|ape bee|formica ant|zanzara mosquito|mosca fly|rana frog|tartaruga turtle|lupo wolf|volpe fox|giraffa giraffe|zebra zebra|cammello camel|pinguino penguin|delfino dolphin|balena whale|squalo shark|granchio crab|gambero shrimp|mela apple|banana banana|arancia orange|uva grapes|pera pear|pesca peach|fragola strawberry|anguria watermelon|cocomero watermelon|limone lemon|pomodoro tomato|patata potato|carota carrot|cipolla onion|aglio garlic|cavolo cabbage|verdura vegetables|frutta fruit|riso rice|pane bread|pasta pasta|spaghetti spaghetti|raviolo dumpling|uovo egg|carne meat|manzo beef|latte milk|formaggio cheese|burro butter|zucchero sugar|sale salt|pepe pepper|tè tea|caffè coffee|acqua water|birra beer|vino wine|succo juice|torta cake|biscotto biscuit|gelato ice cream|cioccolato chocolate|caramella candy|zuppa soup|tofu tofu|salsiccia sausage|hamburger hamburger|pizza pizza|miele honey|libro book|quaderno notebook|penna pen|matita pencil|gomma eraser|zaino backpack|borsa bag|tavolo table|sedia chair|letto bed|armadio wardrobe|porta door|finestra window|lampada lamp|orologio clock|telefono telephone|cellulare mobile phone|computer computer|televisore television|televisione television|radio radio|chiave key|ombrello umbrella|occhiali glasses|cappello hat|scarpa shoe|calzino sock|maglia sweater|maglietta t-shirt|camicia shirt|giacca jacket|cappotto coat|pantaloni trousers|gonna skirt|vestito dress|guanto glove|sciarpa scarf|cintura belt|bicchiere glass|tazza cup|piatto plate|ciotola bowl|bacchetta chopsticks|cucchiaio spoon|forchetta fork|coltello knife|bottiglia bottle|frigorifero refrigerator|lavatrice washing machine|specchio mirror|sapone soap|asciugamano towel|spazzolino toothbrush|pettine comb|forbici scissors|bicicletta bicycle|bici bicycle|moto motorcycle|motocicletta motorcycle|macchina car|automobile car|auto car|autobus bus|treno train|aereo airplane|nave ship|barca boat|taxi taxi|metropolitana subway|camion truck|palla ball|pallone ball|chitarra guitar|pianoforte piano|violino violin|tamburo drum|regalo gift|fiore flower|albero tree|erba grass|foglia leaf|casa house|scuola school|università university|ospedale hospital|banca bank|negozio shop|supermercato supermarket|mercato market|ristorante restaurant|albergo hotel|hotel hotel|biblioteca library|stazione station|aeroporto airport|parco park|giardino garden|cinema cinema|museo museum|chiesa church|tempio temple|ponte bridge|strada road|fiume river|lago lake|mare sea|montagna mountain|spiaggia beach|isola island|città city|villaggio village|deserto desert|foresta forest|bosco forest|piazza square|ufficio office|cucina kitchen|bagno bathroom|sole sun|luna moon|stella star|nuvola cloud|pioggia rain|neve snow|cielo sky|fuoco fire|pietra stone|roccia rock|sabbia sand|mano hand|piede foot|occhio eye|orecchio ear|naso nose|bocca mouth|dente tooth|testa head|capelli hair|braccio arm|gamba leg|dito finger").split("|").map(x=>{const i=x.indexOf(" ");return[x.slice(0,i),x.slice(i+1)]}));
 const IMG_ART=/^(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|l'|un')/i;
-function imgNoun(w){if(IMG_NOUNS.has(w))return true;const r=w.slice(0,-1),e=w.slice(-1);
- return(e=="i"?[r+"o",r+"e",r+"a",w.replace(/([cg])hi$/,"$1o")]:e=="e"?[r+"a",w.replace(/([cg])he$/,"$1a")]:e=="a"?[r+"o"]:[]).some(x=>IMG_NOUNS.has(x))}
-/* Concreta = parole di ricerca scritte a mano, oppure parola breve (al massimo 4 caratteri cinesi) la cui traduzione comincia con un nome dell'elenco */
-function imgConcrete(c){if(!c)return false;if(c.imgQuery)return true;
- const it=String(c.it||"").split(/[;,/()]/)[0].trim().toLowerCase().replace(IMG_ART,""),w=it.split(/\s+/).filter(Boolean);
- return String(c.zh||"").replace(/[\s，。！？、,.!?]/g,"").length<=4&&w.length>0&&w.length<=3&&imgNoun(w[0])}
-/* Parole che il titolo del file deve contenere: i caratteri cinesi così come sono, le parole latine di almeno 3 lettere senza la vocale finale */
+/* Nome dell'elenco a cui corrisponde w (anche al plurale), oppure "" */
+function imgNoun(w){if(IMG_NOUNS.has(w))return w;const r=w.slice(0,-1),e=w.slice(-1);
+ return(e=="i"?[r+"o",r+"e",r+"a",w.replace(/([cg])hi$/,"$1o")]:e=="e"?[r+"a",w.replace(/([cg])he$/,"$1a")]:e=="a"?[r+"o"]:[]).find(x=>IMG_NOUNS.has(x))||""}
+/* Prima parola italiana della traduzione, senza articolo */
+const imgIt=c=>String(c.it||"").split(/[;,/()]/)[0].trim().toLowerCase().replace(IMG_ART,"");
+/* Nome concreto della parola: al massimo 4 caratteri cinesi e una traduzione che comincia con un nome dell'elenco; altrimenti "" */
+function imgNounOf(c){if(!c)return"";const w=imgIt(c).split(/\s+/).filter(Boolean);
+ return String(c.zh||"").replace(/[\s，。！？、,.!?]/g,"").length<=4&&w.length>0&&w.length<=3?imgNoun(w[0]):""}
+const imgConcrete=c=>!!c&&(!!c.imgQuery||!!imgNounOf(c));
+/* Parole di ricerca: quelle scritte a mano, poi il termine inglese del nome concreto, poi la prima parola italiana, infine il cinese */
+const imgQueryOf=c=>c.imgQuery||IMG_NOUNS.get(imgNounOf(c))||imgIt(c).split(/\s+/)[0]||c.zh||"";
+/* Parole che il titolo del file deve contenere, come parole intere (plurale inglese ammesso). Le parole italiane lunghe valgono
+   anche con un'altra desinenza (gatto, gatti). I caratteri cinesi possono stare ovunque nel titolo. */
 const HZ=/[㐀-鿿]/,IMG_STOP=new Set("del della dei delle degli dello con per and the".split(" "));
-const imgTerms=q=>String(q||"").toLowerCase().split(/\s+/).filter(w=>HZ.test(w)||w.length>=3&&!IMG_STOP.has(w))
- .map(w=>HZ.test(w)||w.length<4?w:w.replace(/[aeiouàèéìòù]$/,""));
-const imgTitleOk=(t,T)=>{const n=String(t||"").toLowerCase().replace(/_/g," ");return!T.length||T.some(x=>n.includes(x))};
+const imgTerms=q=>String(q||"").toLowerCase().split(/\s+/).filter(w=>HZ.test(w)||w.length>=3&&!IMG_STOP.has(w));
+const imgTitleOk=(t,T)=>{const n=String(t||"").toLowerCase().replace(/[_\-.]/g," ");
+ return!T.length||T.some(x=>HZ.test(x)?n.includes(x):new RegExp("(^|[^a-zà-ÿ])"+x.replace(/[^a-zà-ÿ0-9]/g,".")+"(s|es)?($|[^a-zà-ÿ])").test(n)
+  ||x.length>=5&&new RegExp("(^|[^a-zà-ÿ])"+x.slice(0,-1).replace(/[^a-zà-ÿ0-9]/g,".")+"[aeiouàèéìòù]($|[^a-zà-ÿ])").test(n))};
 /* Immagine da mostrare: quella caricata a mano, poi quella scelta, poi quella automatica (se le immagini automatiche sono attive) */
 const imgOn=()=>!!D.set.imgAuto,imgShown=c=>c&&(c.img||imgOn()&&(c.imgPref||c.autoImg))||null;
 const noTags=s=>String(s||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
@@ -241,11 +238,11 @@ async function imgCands(q,skip=[],n=4){const T=imgTerms(q),out=[];
   r.hits.forEach(h=>{if(out.length<n&&imgTitleOk(h.t,T)&&!out.some(x=>x.src==h.src))out.push(h)});if(r.end)break}
  return out}
 const imgM=h=>({a:h.a,l:h.l,d:h.d});
-/* Ricerca automatica (solo parole concrete): prima cinese + prima parola italiana (o imgQuery), poi solo cinese. URL oppure null */
+/* Ricerca automatica (solo parole concrete): prima il termine inglese (o imgQuery), poi il nome italiano. URL oppure null */
 async function resolveCardBackImg(c){
  if(!c)return null;if(c.img)return c.img;if(!imgOn())return null;if(c.imgPref||c.autoImg)return c.imgPref||c.autoImg;if(c.imgNoMatch||!imgConcrete(c))return null;
  if(IMG_PEND.has(c.id))return IMG_PEND.get(c.id);
- const prom=(async()=>{const q=imgQueryOf(c),qs=[q];if(!c.imgQuery&&c.zh&&q!==c.zh)qs.push(c.zh);let hit=null;
+ const prom=(async()=>{const q=imgQueryOf(c),it=imgNounOf(c),qs=[q];if(!c.imgQuery&&it&&it!==q)qs.push(it);let hit=null;
   for(const x of qs){hit=(await imgCands(x,c.imgBlock||[],1))[0];if(hit)break}
   if(hit){c.autoImg=hit.src;c.imgMeta={[hit.src]:imgM(hit)};delete c.imgNoMatch}else c.imgNoMatch=1;
   imgSave();return hit?hit.src:null})();
