@@ -183,8 +183,8 @@ const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
    (nessun risultato oppure tolta); _imgOff = pagina dei risultati in cui si è trovata l'immagine attuale. */
 const IMGF=["autoImg","imgPref","imgBlock","imgQuery","imgMeta","imgNoMatch","_imgOff"],IMG_PEND=new Map();
 const imgQueryOf=c=>c.imgQuery||[c.zh,String(c.it||"").split(/[;,/()]/)[0].trim()].filter(Boolean).join(" ").trim();
-/* Immagine da mostrare: quella caricata a mano, poi quella tenuta, poi quella automatica */
-const imgShown=c=>c&&(c.img||c.imgPref||c.autoImg)||null;
+/* Immagine da mostrare: quella caricata a mano, poi quella tenuta, poi quella automatica (se le immagini automatiche sono attive) */
+const imgOn=()=>!!D.set.imgAuto,imgShown=c=>c&&(c.img||imgOn()&&(c.imgPref||c.autoImg))||null;
 const noTags=s=>String(s||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 /* Salvataggio solo locale: i campi immagine non cambiano u e non vanno al cloud, quindi niente sincronizzazione */
 function imgSave(){if(D.migrationBlocked)return;try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
@@ -201,7 +201,7 @@ async function searchFirstImageUrl(query,offset=0,skip=[]){if(!query)return{hit:
 /* Cerca l'immagine. next = «Cambia»: riparte dalla pagina dell'immagine attuale e salta quelle scartate e quella attuale.
    Pagine 0-2: cinese + prima parola italiana (o imgQuery); pagine 3-5: solo cinese. Restituisce l'URL, oppure null se non c'è. */
 async function resolveCardBackImg(c,next=false){
- if(!c)return null;if(c.img)return c.img;if(!next&&(c.imgPref||c.autoImg))return c.imgPref||c.autoImg;if(!next&&c.imgNoMatch)return null;
+ if(!c)return null;if(c.img)return c.img;if(!imgOn())return null;if(!next&&(c.imgPref||c.autoImg))return c.imgPref||c.autoImg;if(!next&&c.imgNoMatch)return null;
  if(IMG_PEND.has(c.id))return IMG_PEND.get(c.id);
  const prom=(async()=>{const shown=imgShown(c),skip=(c.imgBlock||[]).concat(next&&shown?[shown]:[]),q=imgQueryOf(c),qs=[q];
   if(!c.imgQuery&&c.zh&&q!==c.zh)qs.push(c.zh);
@@ -217,7 +217,7 @@ async function resolveCardBackImg(c,next=false){
 /* Ridisegna le viste che mostrano l'immagine di questa parola */
 function imgRefresh(id){if(SHEET&&SHEET.mode!="edit"&&wordOf(SHEET.id).c===D.cards.find(x=>x.id===id))sheetRender();if(DPO)dpUpdate();if(V=="home"&&cur&&cur.id===id&&flip)render()}
 /* Prima ricerca automatica, quando l'immagine serve e non c'è ancora */
-function imgEnsure(c){if(!c||c.img||c.imgPref||c.autoImg||c.imgNoMatch||IMG_PEND.has(c.id))return;
+function imgEnsure(c){if(!c||c.img||!imgOn()||c.imgPref||c.autoImg||c.imgNoMatch||IMG_PEND.has(c.id))return;
  resolveCardBackImg(c).then(s=>{if(s)imgRefresh(c.id)}).catch(()=>{})}
 /* «Cambia»: un'altra immagine; la carta non gira */
 async function cycleBackImg(id,btn){const c=D.cards.find(x=>x.id===id);if(!c||IMG_PEND.has(id))return;if(btn)btn.disabled=true;
@@ -832,6 +832,8 @@ const SETS=[
  {k:"excl",s:"rip",l:"Categorie escluse dalle sessioni",h:"Le parole di queste categorie non entrano nel ripasso né negli esercizi.",t:"cats",def:[],c:"nessuna"},
  {k:"skills",s:"ver",l:"Versioni attive",h:"Ogni parola si studia in più versioni, ognuna con il proprio ripasso. I limiti giornalieri contano le carte-versione: la stessa parola in Riconoscimento e in Produzione vale due carte.",t:"skills",def:SK.slice(),c:"tutte"},
  ...SK.map(sk=>({k:"faces."+sk,s:"ver",l:"Carta «"+SKN[sk]+"»: fronte e retro",h:"Cosa mostrare oltre a "+FACEMAIN[sk]+" sul fronte e al carattere sul retro.",t:"face",sk,def:FACEDEF[sk],c:"fronte: "+(FACEDEF[sk].front.map(f=>FACEF[f]).join(", ")||"niente in più")+"; retro: "+FACEDEF[sk].back.map(f=>FACEF[f]).join(", ")})),
+ {k:"imgAuto",s:"ver",l:"Immagini automatiche",h:"Sul retro, nell'approfondimento e nella scheda compare una foto da Wikimedia Commons. Le immagini restano solo su questo dispositivo e non vanno nel cloud.",t:"bool",def:1},
+ {k:"imgOffline",s:"ver",l:"Immagini da preparare offline",h:"Più immagini restano pronte offline, ma occupano più spazio e più dati sulla prima sincronizzazione.",t:"range",min:5,max:30,step:5,def:10,f:v=>v+" immagini"},
  {k:"types",s:"es",l:"Tipi di esercizio attivi",h:"Gli esercizi a scelta usano solo i tipi spuntati.",t:"multi",o:Object.entries(EX),def:Object.keys(EX),c:"tutti"},
  {k:"choices",s:"es",l:"Risposte sbagliate nelle domande a scelta",h:"Quante alternative sbagliate (esche) accanto a quella giusta.",t:"num",min:1,max:5,def:3},
  {k:"exTime",s:"es",l:"Tempo per rispondere (secondi)",h:"Nelle domande a scelta, allo scadere la risposta conta come sbagliata. 0 = senza tempo.",t:"num",min:0,max:120,def:0},

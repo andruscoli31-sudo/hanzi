@@ -161,3 +161,27 @@ test("scheda parola: stessa immagine, stessa attribuzione, stessi pulsanti", () 
   assert.ok(html.includes(app.run('imgBox(D.cards[0],true)')));
   assert.match(html, /Mario · CC0/);
 });
+
+test("impostazioni: dati vecchi senza le voci immagini prendono i valori consigliati, le altre restano", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1" })], {}, { schemaVersion: 10, set: { newPerDay: 7, theme: "dark", ro: { max: 9 } } }) });
+  assert.equal(app.run("D.set.imgOffline"), 10);
+  assert.equal(app.run("D.set.imgAuto"), 1);
+  assert.equal(app.run("D.set.newPerDay"), 7); assert.equal(app.run("D.set.theme"), "dark"); assert.equal(app.run("D.set.ro.max"), 9);
+  assert.equal(app.run("D.schemaVersion"), 10);
+  const x = app.run('SE("imgOffline")');
+  assert.deepEqual([x.min, x.max, x.step, x.def, x.t], [5, 30, 5, 10, "range"]);
+  assert.equal(app.run('setValid(SE("imgOffline"),17)'), 15);
+  assert.equal(app.run('setValid(SE("imgOffline"),99)'), 30);
+  assert.match(app.run('setRow(SE("imgOffline"))'), /Più immagini restano pronte offline, ma occupano più spazio e più dati sulla prima sincronizzazione\./);
+});
+
+test("immagini automatiche spente: niente immagine automatica, niente ricerca; quella caricata a mano resta", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", autoImg: "https://u/cat.jpg" }), card({ id: "k2", zh: "狗", it: "cane" }), card({ id: "k3", img: "data:image/png;base64,AAAA" })], {}, { set: { imgAuto: 0 } }) });
+  fakeFetch(app, {});
+  assert.doesNotMatch(app.run('cardFace(D.cards[0],"recognition",true)'), /figure/);
+  assert.equal(await app.run("resolveCardBackImg(D.cards[1])"), null);
+  app.run("imgEnsure(D.cards[1])");
+  assert.equal(app.ctx.__req.length, 0);
+  assert.match(app.run('cardFace(D.cards[2],"recognition",true)'), /data:image\/png;base64,AAAA/);
+  assert.equal(app.run("D.cards[0].autoImg"), "https://u/cat.jpg");
+});

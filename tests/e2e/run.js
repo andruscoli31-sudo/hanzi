@@ -305,6 +305,15 @@ async function blockImg(b) {
   await p.evaluate(() => dpClose());
   await p.evaluate(() => sheetOpen(cur.id)); await p.waitForTimeout(300);
   ok(await p.locator("#shb figure.imgb img").count() == 1 && /CC BY-SA/.test(await p.textContent("#shb figcaption")), "Img: immagine e attribuzione nella scheda parola");
+  await p.evaluate(() => sheetClose());
+  /* E: impostazioni */
+  await p.evaluate(() => { REV = 0; go("set") }); await p.waitForTimeout(200);
+  const r = p.locator("#s_imgOffline");
+  ok(await r.count() == 1 && (await r.getAttribute("aria-valuetext")) == "10 immagini", "Img: cursore «Immagini da preparare offline», 10 consigliato");
+  await r.focus(); await p.keyboard.press("ArrowRight");
+  ok(await p.evaluate(() => D.set.imgOffline) == 15, "Img: il cursore va a passi di 5");
+  await p.click("text=Immagini automatiche >> xpath=.. >> input[type=checkbox]");
+  ok(await p.evaluate(() => D.set.imgAuto) == 0, "Img: immagini automatiche spente");
   await p.close();
 }
 
