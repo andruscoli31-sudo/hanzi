@@ -30,7 +30,7 @@ Le modifiche si uniscono **parola per parola**: se su un telefono ripassi e sull
 
 ## Immagini automatiche
 
-Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. «Cambia» ne cerca un'altra, «Tieni» la fissa, «Togli» la spegne per quella parola (si riattiva scrivendo le parole di ricerca nella scheda). Un'immagine caricata a mano ha sempre la precedenza.
+Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. La ricerca automatica parte solo per i nomi di cose concrete (animali, cibi, oggetti, luoghi: elenco nel codice) e tiene solo i file il cui titolo contiene la parola cercata. «Cerca immagine» mostra fino a 4 proposte: si salva solo quella che scegli. «Togli» la spegne per quella parola. Un'immagine caricata a mano ha sempre la precedenza.
 
 Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. Le immagini delle prossime carte vengono preparate per l'uso offline (Impostazioni → Versioni delle carte → «Immagini da preparare offline», 10 consigliato); lì si possono anche spegnere e si svuota la loro cache.
 

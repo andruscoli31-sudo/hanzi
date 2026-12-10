@@ -7,9 +7,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const DAY = 864e5;
 
 /* Le librerie sono in vendor/: nessuna CDN. Supabase non è raggiungibile nei test. */
-/* Wikimedia finto: ogni ricerca restituisce tre file (uno per pagina di Cambia), le immagini sono icon-512.png */
+/* Wikimedia finto: ogni ricerca restituisce quattro file; i primi tre hanno la parola cercata nel titolo, il quarto no (va scartato). Le immagini sono icon-512.png */
 const PNG = fs.readFileSync(path.join(ROOT, "icon-512.png"));
-const commons = q => ({ query: { pages: Object.fromEntries([1, 2, 3].map(i => [i, { index: i, imageinfo: [{ url: `https://upload.wikimedia.org/w/${encodeURIComponent(q)}-${i}.png`, thumburl: `https://upload.wikimedia.org/w/thumb/${encodeURIComponent(q)}-${i}.png`, mime: "image/png", width: 800, height: 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:x" + i + ".png", extmetadata: { Artist: { value: "<b>Autore " + i + "</b>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }])) } });
+const commons = q => ({ query: { pages: Object.fromEntries([1, 2, 3, 4].map(i => [i, { index: i, title: "File:" + (i < 4 ? q.replace(" filetype:bitmap", "") + "-" + i : "Altro-" + i) + ".png", imageinfo: [{ url: `https://upload.wikimedia.org/w/${encodeURIComponent(q)}-${i}.png`, thumburl: `https://upload.wikimedia.org/w/thumb/${encodeURIComponent(q)}-${i}.png`, mime: "image/png", width: 800, height: 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:x" + i + ".png", extmetadata: { Artist: { value: "<b>Autore " + i + "</b>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }])) } });
 const IMGLOG = [];
 async function routeCdn(page) {
   await page.route(/supabase\.co/, r => r.abort());
@@ -19,6 +19,9 @@ async function routeCdn(page) {
 /* Voce cinese finta, così la versione Ascolto è attiva */
 const FAKE_VOICE = `(()=>{const s=window.speechSynthesis;if(!s)return;s.getVoices=()=>[{lang:"zh-CN",name:"finta"}];s.speak=()=>{};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}})()`;
 
+/* Nomi concreti al posto di «parola N»: con questi la ricerca automatica delle immagini parte */
+const NOUNS = "gatto cane mela pane libro sedia treno casa fiore albero tazza scarpa luna pesce banana".split(" ");
+const concrete = d => { d.cards.forEach((c, i) => c.it = NOUNS[i]); return d };
 function seed(now) {
   const cards = [], srs = {}, W = "我 你 他 好 是 不 人 大 中 学 生 吃 喝 水 茶".split(" "), P = "wǒ nǐ tā hǎo shì bù rén dà zhōng xué shēng chī hē shuǐ chá".split(" ");
   W.forEach((zh, i) => {
@@ -350,27 +353,42 @@ async function blockDup(b) {
 }
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
-/* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
+/* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
 async function blockImg(b) {
-  const now = Date.now(), d = seed(now);
-  d.set = { skills: ["recognition"] };
+  const now = Date.now(), d = concrete(seed(now));
+  d.set = { skills: ["recognition"] }; d.cards[1].it = "concludersi"; d.cards[2].it = "modi di dire";
+  IMGLOG.length = 0;
   const p = await open(b, d);
+  await p.waitForTimeout(3600); /* precaricamento dopo 3 secondi */
+  ok(IMGLOG.length > 0 && !IMGLOG.some(q => /concludersi|modi di dire|你|他/.test(q)), "Img: nessuna ricerca automatica per le parole astratte: " + IMGLOG.filter(q => /你|他/.test(q)).join());
   await p.click("text=Inizia ripasso");
+  for (let i = 0; i < 5 && await p.evaluate(() => !imgConcrete(cur)); i++) { await p.evaluate(() => ans(3)); await p.waitForTimeout(100) }
   await p.keyboard.press("Space"); await p.waitForTimeout(400);
   const img = p.locator("#card figure.imgb img");
   ok(await img.count() == 1 && /upload\.wikimedia\.org/.test(await img.getAttribute("src")), "Img: immagine automatica sul retro");
   ok(/Autore 1 · CC BY-SA 4\.0/.test(await p.textContent("#card figcaption")), "Img: autore e licenza sotto l'immagine");
   const sz = await p.evaluate(() => { const b = document.querySelector(".imgt button"), s = getComputedStyle(b), i = b.querySelector("svg").getBoundingClientRect();
     const z = document.querySelector("#card .zh"), fs = [...document.querySelectorAll("#card *")].filter(e => e != z && e.childNodes[0] && e.childNodes[0].nodeType == 3).map(e => parseFloat(getComputedStyle(e).fontSize));
-    return { h: b.getBoundingClientRect().height, f: s.fontSize, i: i.width, zh: parseFloat(getComputedStyle(z).fontSize), altri: Math.max(...fs), sopra: z.getBoundingClientRect().bottom <= document.querySelector("#card figure").getBoundingClientRect().top } });
+    const f = document.querySelector("#card .imgf").getBoundingClientRect(), c = document.querySelector("#card").getBoundingClientRect();
+    return { h: b.getBoundingClientRect().height, f: s.fontSize, i: i.width, zh: parseFloat(getComputedStyle(z).fontSize), altri: Math.max(...fs), sopra: z.getBoundingClientRect().bottom <= document.querySelector("#card figure").getBoundingClientRect().top,
+      box: [Math.round(f.width), Math.round(f.height), Math.round(c.width)] } });
   ok(sz.h == 28 && sz.f == "12px" && sz.i == 14, "Img: pulsanti 28 px, testo 12 px, icona 14 px: " + JSON.stringify(sz));
   ok(sz.zh > sz.altri && sz.sopra, "Img: il carattere è il testo più grande e sta sopra l'immagine (" + sz.zh + " px contro " + sz.altri + " px)");
-  const before = await img.getAttribute("src");
-  await p.click(".imgt button:has-text('Cambia')"); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => flip) == 1, "Img: Cambia non gira la carta");
-  ok((await p.locator("#card figure.imgb img").getAttribute("src")) != before, "Img: Cambia mostra un'altra immagine");
-  await p.click(".imgt button:has-text('Tieni')"); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => !!cur.imgPref) && (await p.getAttribute(".imgt button:has-text('Tieni')", "aria-pressed")) == "true", "Img: Tieni segna la preferita");
+  ok(sz.box[0] <= 180 && sz.box[1] <= 140 && sz.box[0] < sz.box[2] * 0.7, "Img: riquadro fisso al massimo 180 × 140, mai a tutta larghezza: " + sz.box.join("×"));
+  ok(await p.locator(".imgt button:has-text('Cambia'), .imgt button:has-text('Tieni')").count() == 0, "Img: niente più Cambia e Tieni");
+  /* Cerca immagine: candidati con la parola nel titolo; si salva solo quello scelto */
+  const n0 = IMGLOG.length;
+  await p.click(".imgt button:has-text('Cerca immagine')"); await p.waitForTimeout(400);
+  const cands = await p.$$eval(".imgdlg .imgc img", a => a.map(i => i.getAttribute("src")));
+  ok(cands.length == 3 && cands.every(s => !/Altro/.test(s)) && await p.evaluate(() => flip) == 1, "Img: Cerca immagine mostra 3 candidati filtrati per titolo, la carta resta girata: " + cands.length);
+  ok(IMGLOG.length > n0 && await p.evaluate(() => !cur.imgPref), "Img: la ricerca da sola non salva nulla");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => V == "home" && flip == 1 && !cur.imgPref), "Img: Esc chiude la finestra senza salvare e senza cambiare vista");
+  await p.click(".imgt button:has-text('Cerca immagine')"); await p.waitForTimeout(400);
+  await p.locator(".imgdlg .imgc button").nth(1).click(); await p.waitForTimeout(200);
+  ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => cur.imgPref) == cands[1] && (await p.locator("#card figure.imgb img").getAttribute("src")) == cands[1],
+    "Img: il candidato scelto diventa l'immagine della parola");
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem("hanzisrs.v1")).cards.find(c => c.id == cur.id).imgPref) == cands[1], "Img: scelta salvata sul dispositivo");
   /* C: approfondimento e scheda usano lo stesso componente */
   const zh = await p.evaluate(() => cur.zh);
   await p.evaluate(w => dpOpen(w), zh); await p.waitForTimeout(400);
@@ -380,6 +398,9 @@ async function blockImg(b) {
   await p.evaluate(() => sheetOpen(cur.id)); await p.waitForTimeout(300);
   ok(await p.locator("#shb figure.imgb img").count() == 1 && /CC BY-SA/.test(await p.textContent("#shb figcaption")), "Img: immagine e attribuzione nella scheda parola");
   await p.evaluate(() => sheetClose());
+  /* Togli: niente immagine, resta «Cerca immagine» */
+  await p.click("#card .imgt button:has-text('Togli')"); await p.waitForTimeout(200);
+  ok(await p.locator("#card figure").count() == 0 && await p.locator("#card .imgt button:has-text('Cerca immagine')").count() == 1, "Img: Togli toglie l'immagine, resta Cerca immagine");
   /* E: impostazioni */
   await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.waitForTimeout(200);
   const r = p.locator("#s_imgOffline");
@@ -444,24 +465,25 @@ async function shotsImg(b) {
     (root || document).querySelectorAll(".imgt button").forEach(e => { if (e.offsetParent && e.getBoundingClientRect().height > 30) out.push("pulsante immagine troppo grande") });
     return out }, sel);
   for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
-    const d = seed(Date.now()); d.set = { skills: ["recognition"] };
+    const d = concrete(seed(Date.now())); d.set = { skills: ["recognition"] };
     const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = vw + "-" + scheme;
     const step = async (name, sel) => { await p.waitForTimeout(500); await shot(p, "img-" + name + "-" + tag); (await check(p, sel)).forEach(x => bad.push(`${tag} ${name}: ${x}`)) };
     await p.click("text=Inizia ripasso"); await p.keyboard.press("Space");
     await step("retro", "main");
+    await p.click("#card .imgt button:has-text('Cerca immagine')"); await step("cerca", ".imgdlg>div"); await p.keyboard.press("Escape");
     await p.evaluate(() => dpOpen(cur.zh)); await step("approfondimento", "#dp"); await p.evaluate(() => dpClose());
     await p.evaluate(() => sheetOpen(cur.id)); await step("scheda", "#shb"); await p.evaluate(() => sheetClose());
     await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
     await step("impostazioni", "main");
     await p.close();
   }
-  ok(bad.length == 0, "Img: 16 screenshot senza testi tagliati, scorrimenti orizzontali o pulsanti troppo grandi" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
+  ok(bad.length == 0, "Img: 20 screenshot senza testi tagliati, scorrimenti orizzontali o pulsanti troppo grandi" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
 }
 
 /* Immagini offline: precaricamento nella cache del service worker, uso offline, cache che sopravvive a una nuova versione */
 async function blockImgSW(b) {
   const { srv, url } = await serve();
-  const d = seed(Date.now()); d.set = { skills: ["recognition"], imgOffline: 5 };
+  const d = concrete(seed(Date.now())); d.set = { skills: ["recognition"], imgOffline: 5 };
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage();
   p.on("console", m => { if (m.type() == "error") errs.push("ImgSW: " + m.text()) });
   p.on("pageerror", e => errs.push("ImgSW pageerror: " + e.message));
