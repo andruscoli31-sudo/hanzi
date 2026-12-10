@@ -70,3 +70,21 @@ test("suoni: Quiz e Speedy match suonano a ogni risposta", () => {
   app.run("newMatch();const L=MG.left[0];mgL(L);mgR(MG.right.find(x=>x!=L))");
   assert.equal(app.ctx.__notes.slice(3).join(), "triangle:392,triangle:311", "Speedy match sbagliato");
 });
+
+test("gesto indietro (popstate): prima il pannello più in alto, poi la vista precedente; le voci rimaste da pannelli chiusi si saltano", () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto" })], {}, { schemaVersion: 10 }) });
+  app.ctx.__backs = 0; app.run("history={back(){__backs++},state:{n:3}}");
+  app.run("go('lib');sheetOpen('k1');noteNew()");
+  app.run("onPop({state:{v:'lib',n:2}})");
+  assert.deepEqual([app.run("!!NOTE"), app.run("!!SHEET"), app.run("V")], [false, true, "lib"], "chiude prima la nota");
+  app.run("onPop({state:{v:'lib',n:1}})");
+  assert.deepEqual([app.run("!!SHEET"), app.run("V")], [false, "lib"], "poi la scheda");
+  app.run("onPop({state:{v:'home',n:0}})");
+  assert.equal(app.run("V"), "home", "poi la vista precedente");
+  /* voce rimasta: stessa vista di adesso → si salta con un altro indietro */
+  app.run("go('stats')"); app.run("onPop({state:{v:'stats',n:4}})");
+  assert.equal(app.ctx.__backs, 1); assert.equal(app.run("V"), "stats");
+  /* in Home, all'inizio della cronologia: niente */
+  app.run("go('home')"); app.run("onPop({state:null})");
+  assert.equal(app.run("V"), "home"); assert.equal(app.ctx.__backs, 1);
+});

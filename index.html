@@ -302,7 +302,18 @@ function queue(){const now=Date.now(),t=t0(),s=D.set,P=D.cards.filter(okc),A=act
 function spaceOut(list,gap,hist){const out=[],rest=list.slice(),g=Math.max(0,gap||0),H=(hist||[]).slice();
  while(rest.length){const recent=g?H.concat(out.map(x=>x.c.id)).slice(-g):[];let k=rest.findIndex(x=>!recent.includes(x.c.id));if(k<0)k=0;out.push(rest.splice(k,1)[0])}
  return out}
-function go(v,id){V=v;eid=id||null;render()}
+/* Gesto indietro di tablet e telefono: ogni cambio di vista e ogni pannello aperto (scheda, approfondimento, nota) aggiunge una voce
+   alla cronologia del browser. popstate chiude il pannello aperto più in alto; senza pannelli torna alla vista precedente.
+   I pulsanti «indietro» dell'app usano back(), cioè la stessa cronologia. Una voce rimasta da un pannello chiuso dall'app si salta. */
+const HIS=typeof history!="undefined"&&!!history.pushState;let HN=HIS&&history.state&&history.state.n||0;
+function navPush(p){if(HIS)try{history.pushState({v:V,id:eid,p:p||null,n:++HN},"")}catch(e){}}
+function back(){if(HIS&&history.state&&history.state.n>0)return history.back();if(NOTE)noteClose();else if(SHEET)sheetClose();else if(DPO)dpClose();else if(V!="home")go("home")}
+function onPop(e){if(NOTE)return noteClose();if(SHEET)return sheetClose();if(DPO)return dpClose();
+ const s=e.state||{v:"home",n:0};HN=s.n||0;
+ if(s.v==V&&(s.id||null)==(eid||null)){if(s.n>0)history.back();return}
+ V=s.v;eid=s.id||null;render()}
+if(HIS){try{history.replaceState({v:"home",id:null,p:null,n:HN},"")}catch(e){}addEventListener("popstate",onPop)}
+function go(v,id){const ch=v!=V||(id||null)!=(eid||null);V=v;eid=id||null;if(ch)navPush();render()}
 /* Dopo un nuovo disegno il fuoco torna sull'elemento con lo stesso id (tastiera e lettori di schermo non perdono il punto) */
 function render(){applyLook();const fid=document.activeElement&&document.activeElement.id;
  $("main").innerHTML=VIEW[V]();if(fid){const f=document.getElementById(fid);if(f&&f!==document.activeElement&&f.focus)f.focus()}(AFTER[V]||(()=>{}))();roAttach();const nv=["ex","stats","drafts","notes"].includes(V)?V:"home",n=drafts().length;document.querySelectorAll("nav button").forEach(b=>{const k=b.dataset.v,on=k==nv;if(!b.firstChild)b.innerHTML=ic(k,NAVN[k])+(k=="drafts"?"<span id=drn class=nb></span>":"");b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
@@ -535,11 +546,11 @@ const WST={known:"conosciuta",learn:"in apprendimento",draft:"in bozza",unk:"sco
 /* Riferimento di una frase o di un testo: "s:id" (Frasario) o "d:id" (Dizionario) */
 function segItem(ref){const[k,id]=String(ref||"").split(/:(.*)/);return k=="s"?D.sents.find(x=>x.id==id):k=="d"?D.dict.find(x=>x.id==id):null}
 /* VISTA «SCOMPONI» */
-let SEGED=null,SEGSEL=-1,SEGBACK="sents";
-function segOpen(ref){if(V!="seg")SEGBACK=V;SEGED=null;SEGSEL=-1;loadWords();go("seg",ref)}
-function segView(){const x=segItem(eid);if(!x)return `<div class=box>Frase non trovata.</div><button onclick="go(SEGBACK)">←</button>`;
+let SEGED=null,SEGSEL=-1;
+function segOpen(ref){SEGED=null;SEGSEL=-1;loadWords();go("seg",ref)}
+function segView(){const x=segItem(eid);if(!x)return `<div class=box>Frase non trovata.</div><button onclick="back()">←</button>`;
  const T=SEGED||segOf(x),py=segPy(T),U=userLex(),own=!!(x.seg&&x.seg.join("")===x.zh);
- const head=`<div class=row><button class=g aria-label="Indietro" onclick="SEGED=null;go(SEGBACK)">←</button><h2>Scomponi</h2><span></span></div>`;
+ const head=`<div class=row><button class=g aria-label="Indietro" onclick="SEGED=null;back()">←</button><h2>Scomponi</h2><span></span></div>`;
  if(SEGED){const tiles=T.map((w,i)=>`<button class="seg${i==SEGSEL?" on":""}" onclick="SEGSEL=${i};render()"><span class=zh>${esc(w)}</span></button>`).join("");
   const w=T[SEGSEL]||"";
   return head+`<p><small>Tocca un pezzo, poi uniscilo al successivo o dividilo nel punto giusto.</small></p><div class=segs>${tiles}</div>
@@ -649,7 +660,7 @@ let SQ="";
 async function sentsClear(){if(await confirmDlg("Eliminare tutte le "+D.sents.length+" frasi del Frasario?","Elimina")){D.sents=[];save();render()}}
 function sentsView(){const L=levels(),q=SQ.trim(),F=D.sents.filter(x=>!q||(x.zh+" "+x.py+" "+x.it).toLowerCase().includes(q.toLowerCase()));
  const cnt=L.map(l=>`<div class=row><span>HSK ${l}</span><small>${D.sents.filter(x=>x.lv==l).length} frasi</small></div>`).join("")||"<p class=mu>Nessuna frase ancora.</p>";
- return `<div class=row><button class=g onclick="go('lib')">←</button><h2>Frasario</h2><span></span></div>
+ return `<div class=row><button class=g aria-label="Indietro" onclick="back()">←</button><h2>Frasario</h2><span></span></div>
  ${SIMP?`<div class=box><b>Importazione</b><p><small>Importate ${SIMP.n} frasi.${SIMP.bad.length?" Righe scartate: "+SIMP.bad.length+".":""}${SIMP.warn.length?" Da controllare: "+SIMP.warn.length+".":""}</small></p>
   ${SIMP.bad.map(b=>`<div><small><b>${esc(b.r)}</b>: ${esc(b.l)}</small></div>`).join("")}${SIMP.warn.map(w=>`<div class=row><small><span class=zh>${esc(w.x.zh)}</span> · ${esc(w.why)}</small><button class=g onclick="segOpen('s:${w.x.id}')">Scomponi</button></div>`).join("")}
   <button class=g onclick="SIMP=null;render()">Chiudi</button></div>`:""}
@@ -659,7 +670,7 @@ function sentsView(){const L=levels(),q=SQ.trim(),F=D.sents.filter(x=>!q||(x.zh+
  <div class=box><b>Importa frasi</b><br><br><input type=file accept=".txt,.csv,.xlsx,.xls" onchange="rf2(this.files[0]);this.value=''"><textarea id=sio rows=5 placeholder="我每天喝咖啡,wǒ měitiān hē kāfēi,Bevo il caffè ogni giorno,1,喝"></textarea><button onclick=impSents()>Importa frasi incollate</button></div>`}
 function rf2(f){if(!f)return toast("Nessun file selezionato");if(isX(f))return readXls(f,t=>impSents(t));const r=new FileReader();r.onload=()=>{impSents(r.result)};r.readAsText(f,"UTF-8")}
 /* VOCABOLARIO */
-function lib(){return `<div class=row><button class=g onclick="go('home')">←</button><h2>Vocabolario</h2><span><button onclick="go('dict')">Dizionario</button> <button onclick="go('sents')">Frasario</button> <button class=pri onclick="go('edit','new')">+ Parola</button></span></div>
+function lib(){return `<div class=row><button class=g onclick="back()">←</button><h2>Vocabolario</h2><span><button onclick="go('dict')">Dizionario</button> <button onclick="go('sents')">Frasario</button> <button class=pri onclick="go('edit','new')">+ Parola</button></span></div>
  <div class=row style="justify-content:flex-start;gap:6px;margin-bottom:8px"><button class="${LD=="esterno"?"pri":""}" onclick="LD='esterno';render()">Liste e materiale esterno</button><button class="${LD=="percorso"?"pri":""}" onclick="LD='percorso';render()">Materiale del mio percorso</button></div><input id=q placeholder="Cerca un carattere, un pinyin, una traduzione o una parola di una frase" oninput=list()>
  <div class=row><select id=fc onchange=list()>${catOpts("")}</select><select id=fs onchange="STF=this.value;list()"><option value="">Ogni livello</option><option value=new>Nuove</option><option value=learn>In apprendimento</option><option value=cons>Consolidate</option><option value=rec>Da recuperare</option><option value=hard>Difficili</option><option value=arch>Archiviate</option></select></div>
  <div class=tabs>${tabB('stato','Stato')}${tabB('voc','Vocabolario')}${tabB('cat','Categorie')}${tabB('pref','Preferiti')}</div><div id=lst></div><div class=box><b>Importa, esporta, backup</b><br><br>
@@ -753,7 +764,7 @@ function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||
  LEXV++;save();exRefresh(old,x||c);return id}
 /* Pagina di modifica del Vocabolario */
 function edit(){const n=eid=="new";
- return `<div class=row><button class=g onclick="go('lib')">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+editorHtml(eid)
+ return `<div class=row><button class=g aria-label="Indietro" onclick="back()">←</button><h2>${n?"Nuova parola":"Modifica parola"}</h2></div>`+editorHtml(eid)
  +`<div class=btns><button class=pri onclick="edSave()">Salva</button>${n?"":`<button class=no onclick=del()>Elimina</button>`}</div>`}
 function edSave(){const id=editorSave(eid);if(!id)return;go(drafts().some(x=>x.id==id)?"drafts":"lib")}
 async function del(){if(await confirmDlg("Eliminare questa parola? Lo storico delle risposte resta nelle statistiche.","Elimina")){delWord(eid);save();go("lib")}}
@@ -765,8 +776,8 @@ function delCard(id){const c=D.cards.find(x=>x.id==id);if(!c)return;if(c.dictId)
 let SHEET=null,SHPREV=null;
 const GL={1:"Again",2:"Hard",3:"Good",4:"Easy"},fdt=t=>new Date(t).toLocaleDateString("it",{day:"numeric",month:"short"});
 function sheetOpen(id,mode){if(SHEET)return sheetShow(id,mode);const{c,x}=wordOf(id);if(!c&&!x)return;
- SHPREV=document.activeElement;SHEET={id:c?c.id:x.id,mode:mode||"view",t0:Date.now()};
- const o=document.createElement("div");o.id="sheet";o.className="shbg";o.onclick=e=>{if(e.target===o)sheetClose()};
+ SHPREV=document.activeElement;SHEET={id:c?c.id:x.id,mode:mode||"view",t0:Date.now()};navPush("sheet");
+ const o=document.createElement("div");o.id="sheet";o.className="shbg";o.onclick=e=>{if(e.target===o)back()};
  o.innerHTML=`<div class=sh role=dialog aria-modal=true aria-labelledby=shtit><div class=shh aria-hidden=true></div><div id=shb></div></div>`;
  document.body.appendChild(o);sheetDrag(o.querySelector(".sh"));sheetRender()}
 function sheetShow(id,mode){const{c,x}=wordOf(id);if(!c&&!x)return;SHEET.id=c?c.id:x.id;SHEET.mode=mode||"view";sheetRender()}
@@ -777,9 +788,9 @@ function sheetClose(){if(!SHEET)return;resumeTimers(SHEET.t0);
 function sheetDrag(e){let y0=null,dy=0;const h=e.querySelector(".shh");
  h.onpointerdown=v=>{y0=v.clientY;dy=0;h.setPointerCapture(v.pointerId)};
  h.onpointermove=v=>{if(y0==null)return;dy=Math.max(0,v.clientY-y0);e.style.transform=`translateY(${dy}px)`};
- h.onpointerup=h.onpointercancel=()=>{if(y0==null)return;y0=null;e.style.transform="";if(dy>80)sheetClose()}}
+ h.onpointerup=h.onpointercancel=()=>{if(y0==null)return;y0=null;e.style.transform="";if(dy>80)back()}}
 function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(SHEET.id),o=c||x,id=SHEET.id;
- const top=`<div class=row><h2 id=shtit class=zh style="margin:0;font-size:40px">${esc(o.zh)}</h2><span>${SND(o.zh)}<button class=g aria-label="Chiudi" onclick="sheetClose()">✕</button></span></div>`;
+ const top=`<div class=row><h2 id=shtit class=zh style="margin:0;font-size:40px">${esc(o.zh)}</h2><span>${SND(o.zh)}<button class=g aria-label="Chiudi" onclick="back()">✕</button></span></div>`;
  if(SHEET.mode=="edit"){b.innerHTML=top+editorHtml(id)+`<div class=btns><button class=pri onclick="sheetSave()">Salva</button><button class=g onclick="SHEET.mode='view';sheetRender()">Annulla</button></div>`;
   const f=$("#f_py")||$("#f_zh");if(f)f.focus();return}
  const L=D.log.filter(l=>c&&l.id==c.id).slice(-6).reverse();
@@ -812,7 +823,7 @@ document.addEventListener("pointerup",()=>{if(LP&&!LP.fired){clearTimeout(LP.h);
 document.addEventListener("click",e=>{if(LP&&LP.fired){e.stopPropagation();e.preventDefault();LP=null}},true);
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-word]"))e.preventDefault()});
 document.addEventListener("dblclick",e=>{const w=e.target.closest&&e.target.closest("[data-word]");if(w&&w.id!="card"&&!SHEET)sheetOpen(w.dataset.word)});
-document.addEventListener("keydown",e=>{if(NOTE&&e.key=="Escape"){e.preventDefault();noteClose();return}if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();sheetClose();return}
+document.addEventListener("keydown",e=>{if(NOTE&&e.key=="Escape"){e.preventDefault();back();return}if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();back();return}
  if(e.key=="Tab"){const f=[...document.querySelectorAll("#sheet button,#sheet input,#sheet textarea")];if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}});
 /* STATISTICHE */
@@ -987,7 +998,7 @@ const SEXTRA={
 function profBox(){const p=D.set.profile,L=[...Object.keys(PROF),...(D.set.custom?["custom"]:[])];
  return `<div class="box srow" data-q="profilo consigliato intensivo rilassato solo ripasso personalizzato"><b class=sl>Profilo</b><div class=btns>${L.map(k=>`<button class="${p==k?"pri":"g"}" aria-pressed=${p==k} onclick="setProfile('${k}')">${k=="custom"?"Personalizzato":PROF[k].l}</button>`).join("")}</div>
  <small class=h>${p=="custom"?"I tuoi valori del ripasso, salvati.":PROF[p].h} Un profilo cambia insieme nuove e ripassi al giorno, ritenzione, mix, durata della sessione e giorni tra versioni. Se ne modifichi uno, il profilo diventa «Personalizzato» e resta salvato. Consigliato: «Consigliato».</small></div>`}
-function set(){return `<div class=row><button class=g aria-label="Indietro" onclick="go('home')">←</button><h2>Impostazioni</h2></div>
+function set(){return `<div class=row><button class=g aria-label="Indietro" onclick="back()">←</button><h2>Impostazioni</h2></div>
  <input id=setq type=search placeholder="Cerca un'impostazione" aria-label="Cerca un'impostazione" value="${esc(SETQ)}" oninput="SETQ=this.value;setFilter()">${profBox()}
  ${Object.keys(SEZ).map(s=>`<details class="box sec" data-sec=${s} ${secOpen(s)?"open":""} ontoggle="secTog(this)"><summary><h3>${SEZ[s]}</h3></summary>${SETS.some(x=>x.s==s)?`<div class=btns><button class=g onclick="setReset('${s}')">Ripristina consigliato</button></div>`:""}${SETS.filter(x=>x.s==s).map(setRow).join("")}${SEXTRA[s]?SEXTRA[s]():""}</details>`).join("")}
  <p class=mu id=setnone style="display:none">Nessuna impostazione trovata.</p>`}
@@ -1006,8 +1017,8 @@ const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:
 /* Area approfondimento */
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
-function dpOpen(w){DP={w:w||"",big:{}};DPO=true;const d=$("#dp");
- d.innerHTML=`<div style="padding:12px 14px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--bd)"><button class=g onclick="dpClose()">←</button><input id=dq value="${esc(DP.w)}" placeholder="Cerca in tutto il materiale" style="margin:0" oninput="dpSearch(this.value)"></div><div style="display:grid;grid-template-columns:1fr 1.2fr;flex:1;min-height:0"><div id=dpbig style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;border-right:1px solid var(--bd);text-align:center"></div><div id=dplist style="overflow:auto;padding:10px"></div></div>`;
+function dpOpen(w){if(!DPO)navPush("dp");DP={w:w||"",big:{}};DPO=true;const d=$("#dp");
+ d.innerHTML=`<div style="padding:12px 14px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--bd)"><button class=g aria-label="Chiudi l'approfondimento" onclick="back()">←</button><input id=dq value="${esc(DP.w)}" placeholder="Cerca in tutto il materiale" style="margin:0" oninput="dpSearch(this.value)"></div><div style="display:grid;grid-template-columns:1fr 1.2fr;flex:1;min-height:0"><div id=dpbig style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;border-right:1px solid var(--bd);text-align:center"></div><div id=dplist style="overflow:auto;padding:10px"></div></div>`;
  d.style.transform="translateY(0)";$("#isl").style.display="none";dpUpdate()}
 function dpClose(){DPO=false;$("#dp").style.transform="translateY(-100%)";$("#isl").style.display=""}
 function matAll(){const out=[];
@@ -1039,7 +1050,7 @@ function dpAttach(){document.querySelectorAll("[data-sid]").forEach(e=>{let x0=n
  e.onpointercancel=()=>{x0=null;e.style.transform=""}})}
 const dpEl=$("#dp");
 dpEl.addEventListener("pointerdown",e=>{PL3=e.target.closest("input,[data-sid],button")?null:{y:e.clientY}});
-dpEl.addEventListener("pointerup",e=>{if(PL3&&e.clientY-PL3.y<-90)dpClose();PL3=null});
+dpEl.addEventListener("pointerup",e=>{if(PL3&&e.clientY-PL3.y<-90)back();PL3=null});
 /* Dizionario personale */
 const cjk=x=>(x.match(/[\u3400-\u9fff]/g)||[]).length;
 const catOf=zh=>{const n=cjk(zh);return n<=6?"Vocaboli":n<=40?"Frasi":"Testi"};
@@ -1148,7 +1159,7 @@ async function dictDelSel(){const ids=Object.keys(DSEL).filter(k=>DSEL[k]);if(!i
  const ok=all?await askDanger(ids.length):await askDlg(`<b>Eliminare ${ids.length} voci selezionate?</b>`,[{t:"No",v:false,c:"g"},{t:"Sì",v:true,c:"no"}]);
  if(!ok)return;D.dict=D.dict.filter(x=>!ids.includes(x.id));DSEL={};save();render()}
 function dictView(){const L=dictList();const sel=Object.keys(DSEL).filter(k=>DSEL[k]).length;
- return `<div class=row><button class=g onclick="go('home')">←</button><h2>Dizionario personale</h2><span></span></div>
+ return `<div class=row><button class=g onclick="back()">←</button><h2>Dizionario personale</h2><span></span></div>
  <div class=box><b>Aggiungi</b>
   <input id=dtit placeholder="Titolo (facoltativo), es. Unità 3" style="margin-bottom:8px">
   <textarea id=dtxt rows=4 placeholder="Incolla parole, frasi o testi"></textarea>
@@ -1280,10 +1291,10 @@ function noteAdd(text,ref){text=String(text||"").trim();if(!text)return toast("S
  const n={id:uid(),text,ts:Date.now(),sec:DPO?"Approfondimento"+(DP.w?" · "+DP.w:""):SECN[V]||""};if(ref)n.ref=ref;D.notes.unshift(n);save();toast("Nota salvata");return n}
 /* Compositore rapido: non cambia la schermata sotto e mette in pausa il cronometro */
 let NOTE=null,SR=null;
-function noteNew(ref){if(NOTE)return;NOTE={ref:ref||null,t0:Date.now()};const t=noteTarget(ref);
- const o=document.createElement("div");o.id="note";o.className="shbg";o.onclick=e=>{if(e.target===o)noteClose()};
+function noteNew(ref){if(NOTE)return;NOTE={ref:ref||null,t0:Date.now()};navPush("note");const t=noteTarget(ref);
+ const o=document.createElement("div");o.id="note";o.className="shbg";o.onclick=e=>{if(e.target===o)back()};
  const mic=window.SpeechRecognition||window.webkitSpeechRecognition;
- o.innerHTML=`<div class=sh role=dialog aria-modal=true aria-label="Nuova nota"><div class=row><b>${t?"Nota su «"+esc(t.zh)+"»":"Nota libera"}</b><button class=g aria-label="Chiudi" onclick="noteClose()">✕</button></div>
+ o.innerHTML=`<div class=sh role=dialog aria-modal=true aria-label="Nuova nota"><div class=row><b>${t?"Nota su «"+esc(t.zh)+"»":"Nota libera"}</b><button class=g aria-label="Chiudi" onclick="back()">✕</button></div>
   <textarea id=nt rows=4 placeholder="Scrivi una nota..."></textarea>
   <div class=btns>${mic?`<button id=ntmic onclick="noteMic()" aria-pressed=false>🎤 Detta</button>`:""}<button class=pri onclick="noteSaveNew()">Salva nota</button></div></div>`;
  document.body.appendChild(o);$("#nt").focus()}

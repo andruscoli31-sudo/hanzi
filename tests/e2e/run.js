@@ -317,6 +317,28 @@ async function blockSnd(b) {
   ok(await p.evaluate(() => __osc == 5), "C2: con i suoni spenti nessun suono");
   await p.close();
 }
+/* Fase 2 D: gesto indietro (history.back) */
+async function blockBack(b) {
+  const p = await open(b, seed(Date.now()));
+  const st = () => p.evaluate(() => [V, !!SHEET, DPO, !!NOTE].join());
+  const back = async () => { await p.evaluate(() => history.back()); await p.waitForTimeout(200) };
+  await p.evaluate(() => go("set")); await p.evaluate(() => go("lib")); await p.waitForTimeout(100);
+  await p.evaluate(() => sheetOpen("c0")); await p.evaluate(() => noteNew({ tipo: "parola", id: "c0" }));
+  ok(await st() == "lib,true,false,true", "D2: vista con scheda e nota aperte");
+  await back(); ok(await st() == "lib,true,false,false", "D2: indietro chiude prima la nota");
+  await back(); ok(await st() == "lib,false,false,false", "D2: poi la scheda");
+  await back(); ok(await st() == "set,false,false,false", "D2: poi torna alla vista precedente (Impostazioni)");
+  await p.click("button[aria-label=Indietro]"); await p.waitForTimeout(200);
+  ok(await st() == "home,false,false,false", "D2: il pulsante ← dell'app usa la stessa cronologia");
+  await p.evaluate(() => dpOpen("我")); await p.waitForTimeout(100);
+  await back(); ok(await st() == "home,false,false,false", "D2: indietro chiude l'approfondimento");
+  /* scheda chiusa con ✕: la voce si consuma; chiusa dall'app (Scomponi): la voce rimasta si salta */
+  await p.evaluate(() => sheetOpen("c1")); await p.click("#shb button[aria-label=Chiudi]"); await p.waitForTimeout(200);
+  ok(await st() == "home,false,false,false" && await p.evaluate(() => history.state.n) == 0, "D2: ✕ della scheda passa dalla cronologia");
+  await p.evaluate(() => go("lib")); await p.evaluate(() => { sheetOpen("c2"); sheetClose() });
+  await back(); ok(await st() == "home,false,false,false", "D2: un solo indietro torna a Home anche dopo un pannello chiuso dall'app");
+  await p.close();
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
@@ -465,7 +487,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
