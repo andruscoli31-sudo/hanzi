@@ -267,3 +267,73 @@ test("sw.js: cache immagini separata, esclusa dalla pulizia, cache prima per upl
   const html = require("fs").readFileSync(require("path").join(require("../harness").ROOT, "index.html"), "utf8");
   assert.match(html, /const IMGC="hanzisrs-imgs-v1"/);
 });
+
+test("le modifiche alle immagini non cambiano u e non avviano la sincronizzazione", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto", u: 5 })]) });
+  fakeFetch(app, { "猫 gatto@0": page([{ src: "https://u/cat.jpg" }]) });
+  await app.run("resolveCardBackImg(D.cards[0])");
+  app.run("imgKeep('k1')");
+  assert.equal(app.run("D.cards[0].u"), 5);
+  assert.equal(JSON.parse(app.store.getItem("hanzisrs.v1")).cards[0].imgPref, "https://u/cat.jpg");
+  app.run("save()");
+  assert.equal(app.run("D.cards[0].u"), 5);
+});
+
+const IMGF = ["autoImg", "imgPref", "imgBlock", "imgQuery", "imgMeta", "imgNoMatch", "_imgOff"];
+const USER = { user: { id: "u1", email: "a@b.c" } };
+const full = o => card(Object.assign({ autoImg: "https://u/a.jpg", imgPref: "https://u/p.jpg", imgBlock: ["https://u/x.jpg"], imgQuery: "gatto nero", imgMeta: { "https://u/a.jpg": { a: "A", l: "CC0", d: "" } }, imgNoMatch: 1, _imgOff: 2 }, o));
+
+test("sincronizzazione: il payload inviato non contiene nessun campo immagine; in locale restano", async () => {
+  const srv = { session: USER };
+  const app = makeApp({ now: NOW, server: srv, data: data([full({ id: "k1", zh: "猫", it: "gatto" }), full({ id: "k2", zh: "狗", it: "cane", img: "data:image/png;base64,AAAA" })], {}, { schemaVersion: 10 }) });
+  await app.run("sync()"); await app.idle();
+  assert.ok(srv.writes >= 1);
+  const sent = JSON.stringify(srv.row.payload);
+  for (const k of IMGF) assert.ok(!sent.includes('"' + k + '"'), k + " nel payload");
+  assert.equal(srv.row.payload.cards[1].img, "data:image/png;base64,AAAA", "c.img resta com'è");
+  const loc = app.run("D.cards[0]");
+  assert.equal(loc.autoImg, "https://u/a.jpg"); assert.equal(loc.imgPref, "https://u/p.jpg"); assert.equal(loc.imgQuery, "gatto nero");
+});
+
+test("sincronizzazione: un dispositivo con immagini diverse non sovrascrive quelle locali", async () => {
+  /* cloud scritto da una versione che inviava ancora i campi immagine, con la carta più recente */
+  const remote = data([full({ id: "k1", zh: "猫", it: "gatto (modificato altrove)", u: NOW + 5000, autoImg: "https://u/REMOTA.jpg", imgPref: "https://u/REMOTA-p.jpg", imgQuery: "remota" }),
+    full({ id: "k9", zh: "鱼", it: "pesce", u: NOW })], {}, { schemaVersion: 10, updatedAt: NOW + 5000 });
+  const srv = { session: USER, row: { payload: remote, updated_at: new Date(NOW + 5000).toISOString() } };
+  const app = makeApp({ now: NOW, server: srv, storage: { "hanzisrs.synced": "1" }, data: data([card({ id: "k1", zh: "猫", it: "gatto", u: NOW - 5000, autoImg: "https://u/LOCALE.jpg", imgBlock: ["https://u/b.jpg"] })], {}, { schemaVersion: 10 }) });
+  await app.run("sync()"); await app.idle();
+  const c = app.run("D.cards.find(c=>c.id=='k1')"), n = app.run("D.cards.find(c=>c.id=='k9')");
+  assert.equal(c.it, "gatto (modificato altrove)", "il contenuto remoto più recente arriva");
+  assert.equal(c.autoImg, "https://u/LOCALE.jpg"); assert.deepEqual([...c.imgBlock], ["https://u/b.jpg"]);
+  assert.equal(c.imgPref, undefined); assert.equal(c.imgQuery, undefined);
+  for (const k of IMGF) assert.equal(n[k], undefined, "carta nuova dal cloud: nessun " + k);
+  for (const k of IMGF) assert.ok(!JSON.stringify(srv.row.payload).includes('"' + k + '"'));
+});
+
+test("dati reali finti: 50 carte con progressi FSRS, ricerca, Cambia, Tieni, Togli, precaricamento e sincronizzazione non cambiano nessun progresso", async () => {
+  const cards = [], srs = {}, log = [];
+  for (let i = 0; i < 50; i++) {
+    const id = "r" + i; cards.push(card({ id, zh: "词" + i, it: "parola" + i, u: NOW - DAY }));
+    srs[id] = st(NOW - 40 * DAY, NOW - (i % 9 + 1) * DAY, NOW + (i % 7 - 3) * DAY, { reps: 3 + i % 5, lapses: i % 3, S: 2 + i / 10, D: 4 + i % 4 / 2, u: NOW - DAY });
+    if (i % 2) srs[id + ":production"] = st(NOW - 30 * DAY, NOW - 2 * DAY, NOW + DAY, { reps: 2, u: NOW - DAY });
+    log.push({ k: "s", t: NOW - (i + 1) * 36e5, id, sk: "recognition", g: 1 + i % 4, ok: i % 4 > 0 });
+  }
+  log.sort((a, b) => a.t - b.t); /* il registro reale è in ordine di tempo */
+  const before = data(cards, srs, { schemaVersion: 10, log, set: { newPerDay: 12, imgOffline: 10 } });
+  const srv = { session: USER };
+  /* cache e rete finte del precaricamento, con i dati reali */
+  const { app, S } = prefApp();
+  const real = makeApp({ now: NOW, server: srv, data: JSON.parse(JSON.stringify(before)) });
+  Object.assign(real.ctx, { URL, caches: app.ctx.caches, Request: app.ctx.Request, fetch: app.ctx.fetch });
+  const prog = () => JSON.stringify([real.run("D.srs"), real.run("D.log"), real.run("D.cards.map(c=>[c.id,c.zh,c.py,c.it,c.u])")]);
+  const p0 = prog();
+  assert.equal(JSON.stringify(real.run("D.srs")), JSON.stringify(before.srs), "lettura dei dati: progressi identici");
+  await real.run("imgPrefetch()");
+  assert.ok(S.adds.length > 0);
+  await real.run("cycleBackImg('r0')"); real.run("imgKeep('r1')"); real.run("imgDrop('r2')");
+  real.run("save()");
+  await real.run("sync()"); await real.idle();
+  const p1 = prog(); if (p1 != p0) { let i = 0; while (p1[i] == p0[i]) i++; assert.fail("differenza: …" + p0.slice(i - 120, i + 60) + " ⟶ " + p1.slice(i - 120, i + 60)) }
+  assert.equal(JSON.stringify(srv.row.payload.srs), JSON.stringify(before.srs), "nel cloud gli stessi progressi");
+  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 10);
+});

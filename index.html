@@ -1322,7 +1322,10 @@ const SB_URL="https://efbbdrjjtebllokjvvxb.supabase.co",SB_KEY="eyJhbGciOiJIUzI1
    così non riappaiono dall'altro dispositivo. Le impostazioni sono un solo elemento (D.setU). Il registro si unisce. */
 const COLL={cards:"card",sents:"sent",notes:"note",dict:"dict"};
 let SNAP=null;
-const noU=o=>{const{u,...r}=o;return JSON.stringify(r)};
+/* Contenuto senza u né campi immagine: le immagini non cambiano u, quindi non si sincronizzano */
+const noU=o=>{const r=Object.assign({},o);delete r.u;IMGF.forEach(k=>delete r[k]);return JSON.stringify(r)};
+/* Archivio da inviare al cloud: le carte senza i campi immagine, che restano solo su questo dispositivo */
+const cloudOf=d=>Object.assign({},d,{cards:d.cards.map(c=>{const o=Object.assign({},c);IMGF.forEach(k=>delete o[k]);return o})});
 function snapOf(d){const m=new Map();Object.entries(COLL).forEach(([k,t])=>(d[k]||[]).forEach(x=>m.set(t+":"+x.id,noU(x))));Object.keys(d.srs||{}).forEach(k=>m.set("srs:"+k,noU(d.srs[k])));m.set("set",JSON.stringify(d.set));return m}
 function stamp(){const n=Date.now(),now=snapOf(D);
  if(SNAP){const ch=(key,o)=>{if(SNAP.get(key)!==now.get(key))o.u=n};
@@ -1342,6 +1345,8 @@ function mergeData(L,R){L=clone(L);R=clone(R);const del=Object.assign({},L.del);
  out.srs={};new Set([...Object.keys(L.srs||{}),...Object.keys(R.srs||{})]).forEach(k=>{const w=pick((L.srs||{})[k],(R.srs||{})[k]);if(alive("srs:"+k,w))out.srs[k]=w});
  const seenL=new Set();out.log=[...(L.log||[]),...(R.log||[])].filter(l=>{const k=l.t+"|"+l.id+"|"+(l.sk||"");return seenL.has(k)?false:seenL.add(k)}).sort((a,b)=>a.t-b.t);
  const sw=(R.setU||0)>(L.setU||0)||(R.setU||0)==(L.setU||0)&&newer;out.set=sw?R.set:L.set;out.setU=Math.max(L.setU||0,R.setU||0);
+ /* Campi immagine: sempre quelli locali, mai quelli remoti */
+ const LC=new Map((L.cards||[]).map(c=>[c.id,c]));out.cards.forEach(c=>{const l=LC.get(c.id);IMGF.forEach(k=>{delete c[k];if(l&&l[k]!==undefined)c[k]=l[k]})});
  out.updatedAt=Math.max(L.updatedAt||0,R.updatedAt||0);out.schemaVersion=SCHEMA;return out}
 /* Archivio remoto portato al formato attuale (senza toccare quello locale) */
 function syncRemote(p){const o=clone(p);if((o.schemaVersion||0)>SCHEMA)throw new Error("Sul cloud ci sono dati di una versione più nuova dell'app: ricarica la pagina per aggiornarla, poi sincronizza. Nessun dato modificato.");
@@ -1373,7 +1378,7 @@ async function sync(){if(!synInit())return synMsg("Sincronizzazione non disponib
    try{localStorage.setItem(K,JSON.stringify(M))}catch(e){return synMsg("Memoria locale piena: sincronizzazione sospesa, nessun dato modificato")}
    D=M;bindAll();syncDictCards();SNAP=snapOf(D);LEXV++;
    if(dataSig(D)!=before&&!SHEET&&!NOTE)render()}
-  const w=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:D,updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
+  const w=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:cloudOf(D),updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
   if(w.error)return synMsg("Invio al cloud non riuscito: "+w.error.message+". I dati di questo dispositivo sono al sicuro.");
   localStorage.setItem("hanzisrs.synced",String(Date.now()));synMsg("Sincronizzato alle "+new Date().toLocaleTimeString("it",{hour:"2-digit",minute:"2-digit"}))}
  catch(e){synMsg("Sincronizzazione non riuscita: "+e.message)}
