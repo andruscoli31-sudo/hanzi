@@ -35,7 +35,8 @@ button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
 button.pri{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:600}button.ok{border-color:var(--ok);color:var(--ok)}button.no{border-color:var(--no);color:var(--no)}button.g{background:none}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 label{display:block;font-size:13px;color:var(--mu)}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp2)}
-h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{font-size:17px}.mu,small{color:var(--mu)}
+h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{font-size:17px}
+.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s ease}.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.mu,small{color:var(--mu)}
 .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2);margin:var(--sp2) 0}.s3 div{background:var(--card);border-radius:var(--r2);padding:10px;text-align:center;font-size:12px;color:var(--mu);box-shadow:var(--sh1)}.s3 b{display:block;font-size:22px;color:var(--fg)}
 .box{background:var(--card);border-radius:var(--r2);padding:var(--sp3) var(--sp4);margin:10px 0;box-shadow:var(--sh1);border:1px solid var(--bd)}
 .zh{font-size:64px;line-height:1.15;font-family:var(--fzh)}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
@@ -830,7 +831,7 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
 /* IMPOSTAZIONI: un solo registro (SETS). Ogni voce ha chiave (anche annidata, es. "ro.max"), sezione, etichetta,
    spiegazione, tipo di controllo e valore consigliato. Dal registro nascono i default, la vista con la ricerca,
    la validazione, il ripristino, l'esportazione e l'importazione. */
-const SEZ={rip:"Ripasso",ver:"Versioni delle carte",es:"Esercizi",asp:"Aspetto",aud:"Audio",ges:"Gesti e tastiera",dati:"Dati e sincronizzazione",ai:"Bozze e AI",adv:"Avanzate"};
+const SEZ={cat:"Gestione categorie",rip:"Ripasso",ver:"Versioni delle carte",es:"Esercizi",asp:"Aspetto",aud:"Audio",ges:"Gesti e tastiera",dati:"Dati e sincronizzazione",ai:"Bozze e AI",adv:"Avanzate"};
 const FACEF={snd:"pulsante audio",py:"pinyin",it:"traduzione",ex:"frase d'esempio",img:"immagine",note:"note"};
 const FRONTOK={recognition:["snd","img"],production:["img"],pinyin:["img"],listening:["img"]};
 const FACEDEF={recognition:{front:["snd"],back:["snd","py","it","ex","img"]},production:{front:[],back:["snd","py","it"]},pinyin:{front:[],back:["snd","py"]},listening:{front:[],back:["snd","py","it"]}};
@@ -967,11 +968,16 @@ function profBox(){const p=D.set.profile,L=[...Object.keys(PROF),...(D.set.custo
  <small class=h>${p=="custom"?"I tuoi valori del ripasso, salvati.":PROF[p].h} Un profilo cambia insieme nuove e ripassi al giorno, ritenzione, mix, durata della sessione e giorni tra versioni. Se ne modifichi uno, il profilo diventa «Personalizzato» e resta salvato. Consigliato: «Consigliato».</small></div>`}
 function set(){return `<div class=row><button class=g aria-label="Indietro" onclick="go('home')">←</button><h2>Impostazioni</h2></div>
  <input id=setq type=search placeholder="Cerca un'impostazione" aria-label="Cerca un'impostazione" value="${esc(SETQ)}" oninput="SETQ=this.value;setFilter()">${profBox()}
- ${Object.keys(SEZ).map(s=>`<section class=box data-sec=${s}><div class=row><h3>${SEZ[s]}</h3>${SETS.some(x=>x.s==s)?`<button class=g onclick="setReset('${s}')">Ripristina consigliato</button>`:""}</div>${SETS.filter(x=>x.s==s).map(setRow).join("")}${SEXTRA[s]?SEXTRA[s]():""}</section>`).join("")}
+ ${Object.keys(SEZ).map(s=>`<details class="box sec" data-sec=${s} ${secOpen(s)?"open":""} ontoggle="secTog(this)"><summary><h3>${SEZ[s]}</h3></summary>${SETS.some(x=>x.s==s)?`<div class=btns><button class=g onclick="setReset('${s}')">Ripristina consigliato</button></div>`:""}${SETS.filter(x=>x.s==s).map(setRow).join("")}${SEXTRA[s]?SEXTRA[s]():""}</details>`).join("")}
  <p class=mu id=setnone style="display:none">Nessuna impostazione trovata.</p>`}
+/* Sezioni a tendina: aperta all'inizio solo «Gestione categorie»; lo stato resta per la sessione (sessionStorage) */
+const SECK="hanzisrs.sezioni",secState=()=>{try{return JSON.parse(sessionStorage.getItem(SECK))||{cat:1}}catch(e){return{cat:1}}};
+const secOpen=s=>!!secState()[s];
+/* Durante una ricerca le sezioni si aprono da sole e lo stato salvato non cambia */
+function secTog(e){if(SETQ.trim())return;const o=secState();o[e.dataset.sec]=e.open?1:0;try{sessionStorage.setItem(SECK,JSON.stringify(o))}catch(x){}}
 function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
  document.querySelectorAll("main .srow").forEach(r=>{const on=!q||r.dataset.q.includes(q);r.style.display=on?"":"none";any|=on});
- document.querySelectorAll("main section[data-sec]").forEach(s=>s.style.display=[...s.querySelectorAll(".srow")].some(r=>r.style.display!="none")?"":"none");
+ document.querySelectorAll("main details[data-sec]").forEach(s=>{const on=[...s.querySelectorAll(".srow")].some(r=>r.style.display!="none");s.style.display=on?"":"none";s.open=q?on:secOpen(s.dataset.sec)});
  const n=$("#setnone");if(n)n.style.display=any?"none":""}
 /* Versioni delle carte: descrizione */
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};

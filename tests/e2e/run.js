@@ -191,8 +191,18 @@ async function blockI(b) {
 async function blockJ(b) {
   const p = await open(b, seed(Date.now()));
   await p.evaluate(() => go("set"));
-  const secs = await p.locator("section[data-sec] h3").allTextContents();
-  ok(secs.join("|") == "Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
+  /* Fase 2 A: sezioni a tendina, all'inizio aperta solo «Gestione categorie»; lo stato resta per la sessione */
+  const st0 = await p.evaluate(() => [...document.querySelectorAll("details[data-sec]")].map(d => d.dataset.sec + ":" + (d.open ? 1 : 0)));
+  ok(st0.filter(x => x.endsWith(":1")).join() == "cat:1", "A2: all'inizio è aperta solo Gestione categorie: " + st0.join(" "));
+  await p.click("details[data-sec=asp] > summary"); await p.waitForTimeout(150);
+  await p.evaluate(() => go("home")); await p.evaluate(() => go("set"));
+  const st1 = await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join());
+  ok(st1 == "cat,asp", "A2: dopo essere tornati, aperte le stesse sezioni: " + st1);
+  await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => go("set"));
+  ok(await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join()) == "cat,asp", "A2: stato ricordato per la sessione (anche dopo ricarica)");
+  await p.evaluate(() => document.querySelectorAll("details[data-sec]").forEach(d => d.open = true));
+  const secs = await p.locator("details[data-sec] h3").allTextContents();
+  ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
   const noHelp = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => !r.querySelector("small.h")).length);
   ok(noHelp == 0, "J: ogni impostazione ha la sua spiegazione");
   await shot(p, "j-impostazioni", true);
@@ -218,7 +228,7 @@ async function blockJ(b) {
   const id = await p.evaluate(() => cur.id);
   await p.keyboard.press("j");
   ok((await p.evaluate(() => D.log.length == 1 && D.log[0].g == 1 && D.log[0].id)) == id, "J: il tasto scelto valuta la carta");
-  await p.evaluate(() => { D.set.theme = "dark"; save(); go("set") });
+  await p.evaluate(() => { D.set.theme = "dark"; save(); go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) });
   await shot(p, "j-impostazioni-scuro");
   await p.close();
 }
@@ -253,13 +263,13 @@ async function blockB(b) {
     await p.evaluate(() => { D.set.skills = SK.slice(); REV = 0; go("ex"); setCat("quiz") }); await check("esercizi");
     await p.evaluate(() => go("stats")); await check("statistiche");
     await p.evaluate(() => go("dict")); await check("dizionario");
-    await p.evaluate(() => go("set")); await check("impostazioni");
+    await p.evaluate(() => { go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await check("impostazioni");
     await p.close();
   }
   ok(bad.length == 0, "B: nessun testo tagliato né scorrimento orizzontale" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
   /* K: il cursore segue i valori, tastiera compresa */
   const p = await open(b, d);
-  await p.evaluate(() => go("set"));
+  await p.evaluate(() => { go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) });
   const r = p.locator("#s_ret");
   await r.focus(); await p.keyboard.press("End");
   ok((await r.getAttribute("aria-valuetext")) == "97%" && (await r.evaluate(e => e.style.getPropertyValue("--p"))) == "100%", "K: tasto Fine → 97%, binario pieno");
@@ -307,7 +317,7 @@ async function blockImg(b) {
   ok(await p.locator("#shb figure.imgb img").count() == 1 && /CC BY-SA/.test(await p.textContent("#shb figcaption")), "Img: immagine e attribuzione nella scheda parola");
   await p.evaluate(() => sheetClose());
   /* E: impostazioni */
-  await p.evaluate(() => { REV = 0; go("set") }); await p.waitForTimeout(200);
+  await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.waitForTimeout(200);
   const r = p.locator("#s_imgOffline");
   ok(await r.count() == 1 && (await r.getAttribute("aria-valuetext")) == "10 immagini", "Img: cursore «Immagini da preparare offline», 10 consigliato");
   await r.focus(); await p.keyboard.press("ArrowRight");
@@ -347,7 +357,7 @@ async function blockD(b) {
   await p.reload(); await p.waitForTimeout(800);
   const st = await p.evaluate(() => [typeof FSRS, typeof pinyinPro, typeof XLSX, typeof supabase, !!document.querySelector("main").innerHTML]);
   ok(st.join() == "object,object,object,object,true", "D: offline l'app si apre con tutte le librerie: " + st.join());
-  await p.evaluate(() => go("set"));
+  await p.evaluate(() => { go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) });
   ok((await p.textContent("#appv")) == ver, "D: versione visibile in Impostazioni");
   await p.click("text=Controlla aggiornamenti");
   ok(/non raggiungibile/.test(await p.textContent("#toast")), "D: offline il controllo aggiornamenti lo dice senza cancellare la cache");
@@ -377,7 +387,7 @@ async function shotsImg(b) {
     await step("retro", "main");
     await p.evaluate(() => dpOpen(cur.zh)); await step("approfondimento", "#dp"); await p.evaluate(() => dpClose());
     await p.evaluate(() => sheetOpen(cur.id)); await step("scheda", "#shb"); await p.evaluate(() => sheetClose());
-    await p.evaluate(() => { REV = 0; go("set") }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
+    await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
     await step("impostazioni", "main");
     await p.close();
   }
