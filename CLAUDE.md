@@ -26,6 +26,7 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 ## Modello dati (`D`, salvato in `localStorage` e sincronizzato su Supabase)
 
 - `D.cards[]`: contenuto delle parole (`id`, `zh`, `py`, `it`, `cats`, `img`, `ex`, `arch`, ecc.). Nessuno stato di ripasso dentro la carta. Le carte nate dal dizionario hanno `dictId` e id `d_<voce>`.
+- Immagini automatiche (Wikimedia Commons), campi facoltativi della carta che restano solo sul dispositivo (`IMGF`: `autoImg`, `imgPref`, `imgBlock`, `imgQuery`, `imgMeta`, `imgNoMatch`, `_imgOff`): non cambiano `u`, `cloudOf` li toglie dal payload, `mergeData` tiene quelli locali. `c.img` (caricata a mano) va ancora nel cloud. Le immagini scaricate stanno nella cache `hanzisrs-imgs-v1`, che `sw.js` non cancella.
 - `D.srs[id]`: stato di ripasso FSRS della parola (`reps, lapses, S, D, due, last, first, lg, cons, eerr`). Le proprietà sono collegate alle carte con `bindSrs`/`Object.defineProperty`.
 - `D.srs["id:competenza"]`: stato di ripasso di una competenza diversa dal riconoscimento.
 - `D.log[]`: storico. Eventi `k:"s"` (flashcard) con `g` (1-4), `sk` (competenza), `ok`, `n` (nuova); eventi `k:"e"` (esercizi) con `sk`, `ok`, `ms`.

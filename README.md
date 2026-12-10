@@ -28,6 +28,12 @@ Impostazioni → Dati e sincronizzazione: scrivi la tua email e apri il link che
 
 Le modifiche si uniscono **parola per parola**: se su un telefono ripassi e sull'altro modifichi una traduzione, si tengono entrambe; per la stessa parola vince la modifica più recente; le parole cancellate non riappaiono; lo storico delle risposte si unisce. Se la rete o il server non rispondono, l'app non modifica nulla e lo dice. Prima della prima unione su ogni dispositivo viene salvata una copia completa dei dati locali.
 
+## Immagini automatiche
+
+Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. «Cambia» ne cerca un'altra, «Tieni» la fissa, «Togli» la spegne per quella parola (si riattiva scrivendo le parole di ricerca nella scheda). Un'immagine caricata a mano ha sempre la precedenza.
+
+Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. Le immagini delle prossime carte vengono preparate per l'uso offline (Impostazioni → Versioni delle carte → «Immagini da preparare offline», 10 consigliato); lì si possono anche spegnere e si svuota la loro cache.
+
 ## Backup
 
 - **Scarica**: Impostazioni → Dati e sincronizzazione → Backup. L'app ricorda quando hai scaricato l'ultimo e ti avvisa dopo 14 giorni.

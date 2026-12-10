@@ -7,7 +7,15 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const DAY = 864e5;
 
 /* Le librerie sono in vendor/: nessuna CDN. Supabase non è raggiungibile nei test. */
-async function routeCdn(page) { await page.route(/supabase\.co/, r => r.abort()) }
+/* Wikimedia finto: ogni ricerca restituisce tre file (uno per pagina di Cambia), le immagini sono icon-512.png */
+const PNG = fs.readFileSync(path.join(ROOT, "icon-512.png"));
+const commons = q => ({ query: { pages: Object.fromEntries([1, 2, 3].map(i => [i, { index: i, imageinfo: [{ url: `https://upload.wikimedia.org/w/${encodeURIComponent(q)}-${i}.png`, thumburl: `https://upload.wikimedia.org/w/thumb/${encodeURIComponent(q)}-${i}.png`, mime: "image/png", width: 800, height: 600, descriptionurl: "https://commons.wikimedia.org/wiki/File:x" + i + ".png", extmetadata: { Artist: { value: "<b>Autore " + i + "</b>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }])) } });
+const IMGLOG = [];
+async function routeCdn(page) {
+  await page.route(/supabase\.co/, r => r.abort());
+  await page.route(/commons\.wikimedia\.org/, r => { const q = new URL(r.request().url()).searchParams; IMGLOG.push(q.get("gsrsearch") + "@" + q.get("gsroffset")); r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify(q.get("gsroffset") == "0" ? commons(q.get("gsrsearch")) : {}) }) });
+  await page.route(/upload\.wikimedia\.org/, r => r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "image/png", body: PNG }));
+}
 /* Voce cinese finta, così la versione Ascolto è attiva */
 const FAKE_VOICE = `(()=>{const s=window.speechSynthesis;if(!s)return;s.getVoices=()=>[{lang:"zh-CN",name:"finta"}];s.speak=()=>{};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}})()`;
 
@@ -268,8 +276,50 @@ async function blockB(b) {
 }
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
+/* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
+async function blockImg(b) {
+  const now = Date.now(), d = seed(now);
+  d.set = { skills: ["recognition"] };
+  const p = await open(b, d);
+  await p.click("text=Inizia ripasso");
+  await p.keyboard.press("Space"); await p.waitForTimeout(400);
+  const img = p.locator("#card figure.imgb img");
+  ok(await img.count() == 1 && /upload\.wikimedia\.org/.test(await img.getAttribute("src")), "Img: immagine automatica sul retro");
+  ok(/Autore 1 · CC BY-SA 4\.0/.test(await p.textContent("#card figcaption")), "Img: autore e licenza sotto l'immagine");
+  const sz = await p.evaluate(() => { const b = document.querySelector(".imgt button"), s = getComputedStyle(b), i = b.querySelector("svg").getBoundingClientRect();
+    const z = document.querySelector("#card .zh"), fs = [...document.querySelectorAll("#card *")].filter(e => e != z && e.childNodes[0] && e.childNodes[0].nodeType == 3).map(e => parseFloat(getComputedStyle(e).fontSize));
+    return { h: b.getBoundingClientRect().height, f: s.fontSize, i: i.width, zh: parseFloat(getComputedStyle(z).fontSize), altri: Math.max(...fs), sopra: z.getBoundingClientRect().bottom <= document.querySelector("#card figure").getBoundingClientRect().top } });
+  ok(sz.h == 28 && sz.f == "12px" && sz.i == 14, "Img: pulsanti 28 px, testo 12 px, icona 14 px: " + JSON.stringify(sz));
+  ok(sz.zh > sz.altri && sz.sopra, "Img: il carattere è il testo più grande e sta sopra l'immagine (" + sz.zh + " px contro " + sz.altri + " px)");
+  const before = await img.getAttribute("src");
+  await p.click(".imgt button:has-text('Cambia')"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => flip) == 1, "Img: Cambia non gira la carta");
+  ok((await p.locator("#card figure.imgb img").getAttribute("src")) != before, "Img: Cambia mostra un'altra immagine");
+  await p.click(".imgt button:has-text('Tieni')"); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !!cur.imgPref) && (await p.getAttribute(".imgt button:has-text('Tieni')", "aria-pressed")) == "true", "Img: Tieni segna la preferita");
+  /* C: approfondimento e scheda usano lo stesso componente */
+  const zh = await p.evaluate(() => cur.zh);
+  await p.evaluate(w => dpOpen(w), zh); await p.waitForTimeout(400);
+  ok(await p.locator("#dpbig figure.imgb img").count() == 1, "Img: immagine sotto la parola grande nell'approfondimento");
+  ok(await p.locator("#dplist .thumb").count() > 0, "Img: miniature nella lista dei risultati");
+  await p.evaluate(() => dpClose());
+  await p.evaluate(() => sheetOpen(cur.id)); await p.waitForTimeout(300);
+  ok(await p.locator("#shb figure.imgb img").count() == 1 && /CC BY-SA/.test(await p.textContent("#shb figcaption")), "Img: immagine e attribuzione nella scheda parola");
+  await p.evaluate(() => sheetClose());
+  /* E: impostazioni */
+  await p.evaluate(() => { REV = 0; go("set") }); await p.waitForTimeout(200);
+  const r = p.locator("#s_imgOffline");
+  ok(await r.count() == 1 && (await r.getAttribute("aria-valuetext")) == "10 immagini", "Img: cursore «Immagini da preparare offline», 10 consigliato");
+  await r.focus(); await p.keyboard.press("ArrowRight");
+  ok(await p.evaluate(() => D.set.imgOffline) == 15, "Img: il cursore va a passi di 5");
+  await p.click("text=Immagini automatiche >> xpath=.. >> input[type=checkbox]");
+  ok(await p.evaluate(() => D.set.imgAuto) == 0, "Img: immagini automatiche spente");
+  await p.close();
+}
+
 /* Blocco D: da un server HTTP locale l'app si installa, poi si apre offline e mostra APP_VERSION */
-async function blockD(b) {
+/* Server HTTP locale con i file del repository (il service worker non funziona da file://) */
+async function serve() {
   const http = require("http"), MIME = { ".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
   const srv = http.createServer((q, r) => {
     const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/$/, "/index.html"));
@@ -277,7 +327,10 @@ async function blockD(b) {
     r.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
   });
   await new Promise(r => srv.listen(0, r));
-  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  return { srv, url: `http://127.0.0.1:${srv.address().port}/index.html` };
+}
+async function blockD(b) {
+  const { srv, url } = await serve();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), logs = [];
   p.on("console", m => { logs.push(m.text()); if (m.type() == "error") errs.push("D: " + m.text()) });
   p.on("pageerror", e => errs.push("D pageerror: " + e.message));
@@ -306,11 +359,70 @@ async function blockD(b) {
   await ctx.close(); srv.close();
 }
 
+/* Screenshot delle parti con immagini: telefono e computer, chiaro e scuro; controllo di testi tagliati e scorrimenti */
+async function shotsImg(b) {
+  const bad = [];
+  const check = (p, sel) => p.evaluate(sel => { const out = [], root = document.querySelector(sel);
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push("pagina più larga dello schermo");
+    if (root && root.scrollWidth > root.clientWidth + 1) out.push("scorrimento orizzontale in " + sel);
+    (root || document).querySelectorAll("button, h2, h3, label, figcaption, .sktag").forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push("tagliato: " + e.textContent.trim().slice(0, 30)) });
+    document.querySelectorAll("#dplist .item").forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push("riga dell'approfondimento più larga della colonna") });
+    (root || document).querySelectorAll(".imgt button").forEach(e => { if (e.offsetParent && e.getBoundingClientRect().height > 30) out.push("pulsante immagine troppo grande") });
+    return out }, sel);
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const d = seed(Date.now()); d.set = { skills: ["recognition"] };
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme }), tag = vw + "-" + scheme;
+    const step = async (name, sel) => { await p.waitForTimeout(500); await shot(p, "img-" + name + "-" + tag); (await check(p, sel)).forEach(x => bad.push(`${tag} ${name}: ${x}`)) };
+    await p.click("text=Inizia ripasso"); await p.keyboard.press("Space");
+    await step("retro", "main");
+    await p.evaluate(() => dpOpen(cur.zh)); await step("approfondimento", "#dp"); await p.evaluate(() => dpClose());
+    await p.evaluate(() => sheetOpen(cur.id)); await step("scheda", "#shb"); await p.evaluate(() => sheetClose());
+    await p.evaluate(() => { REV = 0; go("set") }); await p.evaluate(() => document.querySelector("#s_imgOffline").scrollIntoView({ block: "center" }));
+    await step("impostazioni", "main");
+    await p.close();
+  }
+  ok(bad.length == 0, "Img: 16 screenshot senza testi tagliati, scorrimenti orizzontali o pulsanti troppo grandi" + (bad.length ? ":\n  " + bad.join("\n  ") : ""));
+}
+
+/* Immagini offline: precaricamento nella cache del service worker, uso offline, cache che sopravvive a una nuova versione */
+async function blockImgSW(b) {
+  const { srv, url } = await serve();
+  const d = seed(Date.now()); d.set = { skills: ["recognition"], imgOffline: 5 };
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage();
+  p.on("console", m => { if (m.type() == "error") errs.push("ImgSW: " + m.text()) });
+  p.on("pageerror", e => errs.push("ImgSW pageerror: " + e.message));
+  await ctx.route(/supabase\.co/, r => r.abort());
+  await ctx.route(/commons\.wikimedia\.org/, r => { const q = new URL(r.request().url()).searchParams; r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify(q.get("gsroffset") == "0" ? commons(q.get("gsrsearch")) : {}) }) });
+  await ctx.route(/upload\.wikimedia\.org/, r => r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "image/png", body: PNG }));
+  await p.addInitScript(d => { if (!localStorage.getItem("hanzisrs.v1")) localStorage.setItem("hanzisrs.v1", d) }, JSON.stringify(d));
+  await p.goto(url); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
+  const n = () => p.evaluate(async () => (await caches.has("hanzisrs-imgs-v1")) ? (await (await caches.open("hanzisrs-imgs-v1")).keys()).length : 0);
+  for (let i = 0; i < 40 && await n() < 5; i++) await p.waitForTimeout(250);
+  ok(await n() == 5, "ImgSW: dopo l'apertura della home 5 immagini pronte offline (impostazione 5)");
+  const ver = await p.evaluate(() => APP_VERSION);
+  /* da qui la rete per le immagini non risponde più: quello che si vede arriva dalla cache */
+  await ctx.unroute(/upload\.wikimedia\.org/); await ctx.route(/upload\.wikimedia\.org/, r => r.abort());
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForTimeout(500);
+  await p.click("text=Inizia ripasso"); await p.keyboard.press("Space"); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => { const i = document.querySelector("#card figure img"); return !!i && i.complete && i.naturalWidth > 0 }), "ImgSW: offline l'immagine del retro si vede dalla cache");
+  await ctx.setOffline(false);
+  /* una nuova versione del service worker cancella la cache dell'app vecchia, non quella delle immagini */
+  await p.evaluate(() => navigator.serviceWorker.register("sw.js?v=prova-nuova"));
+  for (let i = 0; i < 40 && !(await p.evaluate(() => caches.has("hanzisrs-prova-nuova")) && !(await p.evaluate(v => caches.has("hanzisrs-" + v), ver))); i++) await p.waitForTimeout(250);
+  const keys = await p.evaluate(() => caches.keys());
+  ok(keys.includes("hanzisrs-prova-nuova") && !keys.includes("hanzisrs-" + ver), "ImgSW: nuova attivazione, cache dell'app aggiornata: " + keys.join(","));
+  ok(await n() == 5, "ImgSW: la cache immagini sopravvive alla nuova attivazione");
+  await p.evaluate(() => imgClear()); await p.waitForTimeout(200);
+  ok(!(await p.evaluate(() => caches.has("hanzisrs-imgs-v1"))), "ImgSW: Svuota cache immagini");
+  await ctx.close(); srv.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

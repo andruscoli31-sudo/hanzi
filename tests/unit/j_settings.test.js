@@ -52,11 +52,12 @@ test("ordine di sblocco: la seconda versione è quella scelta", () => {
 });
 
 test("orario di inizio del giorno: alle 2 di notte si è ancora nel giorno precedente", () => {
-  const night = Date.UTC(2026, 11, 4, 2);
+  /* ore locali: il giorno di studio segue l'orologio del dispositivo, in qualunque fuso */
+  const night = new Date(2026, 11, 4, 2).getTime();
   const app = makeApp({ now: night, data: fresh(1) });
-  assert.equal(app.run("t0()"), Date.UTC(2026, 11, 3, 4), "consigliato: il giorno inizia alle 4");
+  assert.equal(app.run("t0()"), new Date(2026, 11, 3, 4).getTime(), "consigliato: il giorno inizia alle 4");
   app.run("setVal('dayStart',0)");
-  assert.equal(app.run("t0()"), Date.UTC(2026, 11, 4, 0));
+  assert.equal(app.run("t0()"), new Date(2026, 11, 4, 0).getTime());
   /* conteggio: una carta nuova studiata alle 23 conta per lo stesso giorno di studio delle 2 */
   const c = card(), c2 = card();
   const b = makeApp({ now: night, data: data([c, c2], {}, { set: { newPerDay: 1 }, log: [{ t: night - 3 * 36e5, id: "x", k: "s", sk: "recognition", g: 3, ok: 1, n: 1 }] }) });
