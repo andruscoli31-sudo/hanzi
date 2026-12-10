@@ -153,7 +153,7 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
 function bindAll(){D.cards.forEach(bindSrs)}
 const SCHEMA=12;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.10.2";
+const APP_VERSION="2026.12.10.3";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
