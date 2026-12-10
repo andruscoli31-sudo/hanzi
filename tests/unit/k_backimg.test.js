@@ -185,3 +185,85 @@ test("immagini automatiche spente: niente immagine automatica, niente ricerca; q
   assert.match(app.run('cardFace(D.cards[2],"recognition",true)'), /data:image\/png;base64,AAAA/);
   assert.equal(app.run("D.cards[0].autoImg"), "https://u/cat.jpg");
 });
+
+/* Precaricamento: 15 carte in coda, cache e rete finte */
+function prefApp(set = {}, nav = {}) {
+  const cards = [], srs = {};
+  for (let i = 0; i < 15; i++) { const id = "p" + i; cards.push(card({ id, zh: "字" + i, it: "w" + i })); srs[id] = st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - (20 - i) * 6e4) }
+  const app = makeApp({ now: NOW, data: data(cards, srs, { schemaVersion: 10, set: Object.assign({ skills: ["recognition"] }, set) }) });
+  app.ctx.URL = URL; Object.assign(app.ctx.navigator, nav);
+  const C = new Map(), S = app.ctx.__S = { adds: [], fetches: 0, active: 0, max: 0 };
+  const open = name => { if (!C.has(name)) C.set(name, []); const a = C.get(name); return {
+    match: async u => a.includes(typeof u == "string" ? u : u.url) ? {} : undefined,
+    add: async req => { S.active++; S.max = Math.max(S.max, S.active); await new Promise(r => setImmediate(r)); S.active--; S.adds.push(req); a.push(req.url) },
+    keys: async () => a.map(url => ({ url })),
+    delete: async r => { const i = a.indexOf(r.url); if (i >= 0) a.splice(i, 1); return i >= 0 } } };
+  app.ctx.caches = { open: async n => open(n), delete: async n => C.delete(n) };
+  app.ctx.Request = function (u, o) { this.url = u; this.mode = o && o.mode };
+  app.ctx.fetch = async u => { S.fetches++; const q = decodeURIComponent(u.split("gsrsearch=")[1].split("&")[0]).replace(" filetype:bitmap", "");
+    return { ok: true, json: async () => JSON.parse(page([{ src: "https://upload.wikimedia.org/" + encodeURIComponent(q) + ".jpg" }])) } };
+  return { app, C, S };
+}
+const firstIds = (app, n) => app.run(`[...new Set(queue().map(x=>x.c.id))].slice(0,${n})`);
+
+test("precaricamento: le immagini delle prossime N carte in coda, al massimo due insieme, in modalità CORS", async () => {
+  const { app, C, S } = prefApp({ imgOffline: 5 });
+  await app.run("imgPrefetch()");
+  assert.equal(S.adds.length, 5);
+  assert.ok(S.max <= 2, "download insieme: " + S.max);
+  assert.ok(S.adds.every(r => r.mode == "cors"));
+  const ids = firstIds(app, 5);
+  assert.deepEqual([...C.get("hanzisrs-imgs-v1")].sort(), ids.map(id => app.run(`imgShown(D.cards.find(c=>c.id=="${id}"))`)).sort());
+});
+
+test("precaricamento: limite della cache = N × 2; prima via le immagini di carte non più in coda, poi le più vecchie", async () => {
+  const { app, C } = prefApp({ imgOffline: 5 });
+  const old = Array.from({ length: 12 }, (_, i) => "https://upload.wikimedia.org/vecchia-" + i + ".jpg");
+  await app.run("caches.open('hanzisrs-imgs-v1')"); C.set("hanzisrs-imgs-v1", old.slice());
+  await app.run("imgPrefetch()");
+  const left = C.get("hanzisrs-imgs-v1");
+  assert.equal(left.length, 10);
+  assert.deepEqual(left.slice(0, 5), old.slice(7));
+  /* con la coda cambiata, le immagini delle carte uscite vanno via per prime */
+  app.run("D.set.imgOffline=5;D.cards.slice(0,5).forEach(c=>c.arch=true)");
+  await app.run("imgPrefetch()");
+  const kept = firstIds(app, 5).map(id => app.run(`imgShown(D.cards.find(c=>c.id=="${id}"))`));
+  assert.ok(kept.every(Boolean));
+  const now2 = C.get("hanzisrs-imgs-v1");
+  assert.equal(now2.length, 10);
+  assert.ok(kept.every(u => now2.includes(u)));
+});
+
+test("precaricamento: si ferma con connessione lenta, offline o poco spazio", async () => {
+  for (const nav of [{ connection: { effectiveType: "2g" } }, { connection: { effectiveType: "slow-2g" } }, { onLine: false },
+    { storage: { estimate: async () => ({ quota: 2e9, usage: 2e9 - 1e6 }) } }]) {
+    const { app, S } = prefApp({}, nav);
+    await app.run("imgPrefetch()");
+    assert.equal(S.adds.length + S.fetches, 0, JSON.stringify(nav));
+  }
+  const { app, S } = prefApp({ imgOffline: 5 }, { connection: { effectiveType: "4g" }, storage: { estimate: async () => ({ quota: 2e9, usage: 1e6 }) } });
+  await app.run("imgPrefetch()");
+  assert.equal(S.adds.length, 5);
+});
+
+test("precaricamento: niente con le immagini automatiche spente; Svuota cache immagini toglie solo la cache", async () => {
+  const off = prefApp({ imgAuto: 0 });
+  await off.app.run("imgPrefetch()");
+  assert.equal(off.S.adds.length + off.S.fetches, 0);
+  const { app, C } = prefApp({ imgOffline: 5 });
+  await app.run("imgPrefetch()");
+  const before = JSON.stringify(app.run("D.cards"));
+  await app.run("imgClear()");
+  assert.ok(!C.has("hanzisrs-imgs-v1"));
+  assert.match(app.run('document.querySelector("#toast").textContent'), /Cache immagini svuotata/);
+  assert.equal(JSON.stringify(app.run("D.cards")), before);
+});
+
+test("sw.js: cache immagini separata, esclusa dalla pulizia, cache prima per upload.wikimedia.org", () => {
+  const sw = require("fs").readFileSync(require("path").join(require("../harness").ROOT, "sw.js"), "utf8");
+  assert.match(sw, /IMGC = "hanzisrs-imgs-v1"/);
+  assert.match(sw, /k != CACHE && k != IMGC/);
+  assert.match(sw, /upload\.wikimedia\.org[\s\S]*mode: "cors"/);
+  const html = require("fs").readFileSync(require("path").join(require("../harness").ROOT, "index.html"), "utf8");
+  assert.match(html, /const IMGC="hanzisrs-imgs-v1"/);
+});

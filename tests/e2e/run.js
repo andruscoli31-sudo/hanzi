@@ -318,7 +318,8 @@ async function blockImg(b) {
 }
 
 /* Blocco D: da un server HTTP locale l'app si installa, poi si apre offline e mostra APP_VERSION */
-async function blockD(b) {
+/* Server HTTP locale con i file del repository (il service worker non funziona da file://) */
+async function serve() {
   const http = require("http"), MIME = { ".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
   const srv = http.createServer((q, r) => {
     const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/$/, "/index.html"));
@@ -326,7 +327,10 @@ async function blockD(b) {
     r.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
   });
   await new Promise(r => srv.listen(0, r));
-  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  return { srv, url: `http://127.0.0.1:${srv.address().port}/index.html` };
+}
+async function blockD(b) {
+  const { srv, url } = await serve();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), logs = [];
   p.on("console", m => { logs.push(m.text()); if (m.type() == "error") errs.push("D: " + m.text()) });
   p.on("pageerror", e => errs.push("D pageerror: " + e.message));
@@ -355,11 +359,45 @@ async function blockD(b) {
   await ctx.close(); srv.close();
 }
 
+/* Immagini offline: precaricamento nella cache del service worker, uso offline, cache che sopravvive a una nuova versione */
+async function blockImgSW(b) {
+  const { srv, url } = await serve();
+  const d = seed(Date.now()); d.set = { skills: ["recognition"], imgOffline: 5 };
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage();
+  p.on("console", m => { if (m.type() == "error") errs.push("ImgSW: " + m.text()) });
+  p.on("pageerror", e => errs.push("ImgSW pageerror: " + e.message));
+  await ctx.route(/supabase\.co/, r => r.abort());
+  await ctx.route(/commons\.wikimedia\.org/, r => { const q = new URL(r.request().url()).searchParams; r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify(q.get("gsroffset") == "0" ? commons(q.get("gsrsearch")) : {}) }) });
+  await ctx.route(/upload\.wikimedia\.org/, r => r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "image/png", body: PNG }));
+  await p.addInitScript(d => { if (!localStorage.getItem("hanzisrs.v1")) localStorage.setItem("hanzisrs.v1", d) }, JSON.stringify(d));
+  await p.goto(url); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
+  const n = () => p.evaluate(async () => (await caches.has("hanzisrs-imgs-v1")) ? (await (await caches.open("hanzisrs-imgs-v1")).keys()).length : 0);
+  for (let i = 0; i < 40 && await n() < 5; i++) await p.waitForTimeout(250);
+  ok(await n() == 5, "ImgSW: dopo l'apertura della home 5 immagini pronte offline (impostazione 5)");
+  const ver = await p.evaluate(() => APP_VERSION);
+  /* da qui la rete per le immagini non risponde più: quello che si vede arriva dalla cache */
+  await ctx.unroute(/upload\.wikimedia\.org/); await ctx.route(/upload\.wikimedia\.org/, r => r.abort());
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForTimeout(500);
+  await p.click("text=Inizia ripasso"); await p.keyboard.press("Space"); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => { const i = document.querySelector("#card figure img"); return !!i && i.complete && i.naturalWidth > 0 }), "ImgSW: offline l'immagine del retro si vede dalla cache");
+  await ctx.setOffline(false);
+  /* una nuova versione del service worker cancella la cache dell'app vecchia, non quella delle immagini */
+  await p.evaluate(() => navigator.serviceWorker.register("sw.js?v=prova-nuova"));
+  for (let i = 0; i < 40 && !(await p.evaluate(() => caches.has("hanzisrs-prova-nuova")) && !(await p.evaluate(v => caches.has("hanzisrs-" + v), ver))); i++) await p.waitForTimeout(250);
+  const keys = await p.evaluate(() => caches.keys());
+  ok(keys.includes("hanzisrs-prova-nuova") && !keys.includes("hanzisrs-" + ver), "ImgSW: nuova attivazione, cache dell'app aggiornata: " + keys.join(","));
+  ok(await n() == 5, "ImgSW: la cache immagini sopravvive alla nuova attivazione");
+  await p.evaluate(() => imgClear()); await p.waitForTimeout(200);
+  ok(!(await p.evaluate(() => caches.has("hanzisrs-imgs-v1"))), "ImgSW: Svuota cache immagini");
+  await ctx.close(); srv.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, W: blockImgSW })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

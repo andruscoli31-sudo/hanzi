@@ -232,6 +232,27 @@ function imgDrop(id){const c=D.cards.find(x=>x.id===id),s=c&&imgShown(c);if(!s||
  toast("Immagine tolta. Per cercarne un'altra scrivi le parole di ricerca nella scheda della parola")}
 /* Se l'immagine tenuta non si carica si mostra quella automatica (la preferenza resta); senza alternative l'immagine si nasconde */
 function imgFail(e){const a=e.dataset.alt;if(a){e.removeAttribute("data-alt");e.src=a;const f=e.parentNode.querySelector("figcaption");if(f)f.innerHTML=e.dataset.altcap||""}else{e.style.display="none";const f=e.parentNode.querySelector("figcaption");if(f)f.style.display="none"}}
+/* Precaricamento offline: le immagini delle prossime carte in coda (quante dice D.set.imgOffline) vanno nella cache IMGC,
+   che sw.js serve anche senza rete e non cancella mai da solo. Al massimo due download insieme; ci si ferma senza rete,
+   con connessione lenta (2g) o con meno di IMG_FREE byte liberi. */
+const IMGC="hanzisrs-imgs-v1",IMG_FREE=50e6;let PREF=null,PFT=null;
+async function imgNetOk(){const n=navigator,cn=n.connection;if(n.onLine===false||cn&&/2g/.test(cn.effectiveType||""))return false;
+ try{const e=n.storage&&n.storage.estimate&&await n.storage.estimate();if(e&&e.quota&&e.quota-(e.usage||0)<IMG_FREE)return false}catch(x){}return true}
+function imgPrefetchSoon(){clearTimeout(PFT);PFT=setTimeout(imgPrefetch,3000)}
+function imgPrefetch(){if(PREF||!imgOn()||typeof caches=="undefined")return PREF;
+ const n=D.set.imgOffline,ids=[...new Set(queue().map(x=>x.c.id))].slice(0,n),todo=ids.map(id=>D.cards.find(c=>c.id==id)).filter(c=>c&&!c.img);
+ if(!todo.length)return null;
+ PREF=(async()=>{const cache=await caches.open(IMGC);let i=0;
+  const work=async()=>{while(i<todo.length){const c=todo[i++];if(!await imgNetOk())return;
+   try{const s=await resolveCardBackImg(c);if(s&&!await cache.match(s,{ignoreVary:true}))await cache.add(new Request(s,{mode:"cors"}))}catch(e){}}};
+  await Promise.all([work(),work()]);
+  await imgPrune(cache,todo.map(imgShown).filter(Boolean),n*2)})().catch(()=>{}).finally(()=>{PREF=null});
+ return PREF}
+/* Oltre il limite si tolgono prima le immagini di carte non più in coda, poi le più vecchie (le chiavi sono in ordine di inserimento) */
+async function imgPrune(cache,keep,max){const ks=await cache.keys(),K2=new Set(keep.map(u=>new URL(u,location.href).href)),
+ drop=ks.filter(r=>!K2.has(r.url)).concat(ks.filter(r=>K2.has(r.url)));
+ for(let k=0;k<ks.length-max;k++)await cache.delete(drop[k])}
+async function imgClear(){const ok=typeof caches!="undefined"&&await caches.delete(IMGC);toast(ok?"Cache immagini svuotata. Le immagini si riscaricano quando servono.":"La cache immagini era già vuota")}
 const imgCap=m=>m?`${esc(m.a)}${m.l?" · "+esc(m.l):""} · ${m.d?`<a href="${esc(m.d)}" target=_blank rel=noopener onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Wikimedia Commons</a>`:"Wikimedia Commons"}`:"";
 /* Un solo componente immagine: retro della carta, approfondimento, scheda. tools = pulsanti Cambia, Tieni, Togli */
 function imgBox(c,tools){const src=imgShown(c);if(!src)return"";const man=!!c.img,M=c.imgMeta||{},alt=!man&&c.imgPref&&c.autoImg&&c.autoImg!==c.imgPref?c.autoImg:"";
@@ -359,7 +380,7 @@ function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n
    D.set.swipe = distanza orizzontale minima in pixel (quella verticale è 2/3) */
 function swipeRating(dx,dy){const t=D.set.swipe;if(Math.abs(dx)<t||Math.abs(dy)<t*2/3)return 0;return D.set.gest[(dx<0?"l":"r")+(dy>0?"b":"t")]}
 let SAID="";
-function afterHome(){const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&(D.set.faces[CURSK]||FACEDEF[CURSK]).back.includes("img"))imgEnsure(cur)
+function afterHome(){imgPrefetchSoon();const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&(D.set.faces[CURSK]||FACEDEF[CURSK]).back.includes("img"))imgEnsure(cur)
  let x0=null,y0=null,dx=0,dy=0;
  const reset=()=>{e.style.transform="";e.style.background="";e.style.borderColor=""};
  e.onpointerdown=v=>{x0=v.clientX;y0=v.clientY;dx=0;dy=0;e.setPointerCapture(v.pointerId)};
@@ -938,6 +959,7 @@ const SEXTRA={
  dati:()=>`<div class=srow data-q="sincronizzazione email accesso supabase dispositivi"><b class=sl>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}"><div class=btns><button class=pri onclick="synLogin()">Accedi con email</button><button onclick="synCheck()">Verifica accesso</button><button onclick="sync()">Sincronizza ora</button><button class=g onclick="synLogout()">Esci</button></div><small class=h>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi. Le modifiche fatte su dispositivi diversi si uniscono parola per parola; le cancellazioni non riappaiono.</small><p><b>Cambia password</b></p><input id=spw1 type=password placeholder="Nuova password (almeno 8 caratteri)" autocomplete=new-password><input id=spw2 type=password placeholder="Ripeti la nuova password" autocomplete=new-password><div class=btns><button onclick="synChangePassword()">Salva nuova password</button></div><small class=h>Serve l'account connesso su questo dispositivo. La password vale anche per Interactive Hanzi.</small></div>
   <div class=srow data-q="backup scarica copia dati">${bkBox()}</div>
   <div class=srow data-q="esporta importa impostazioni file json"><b class=sl>Impostazioni su file</b><div class=btns><button onclick="dlFile('hanzi-impostazioni-'+new Date().toISOString().slice(0,10)+'.json',setExport())">Esporta impostazioni</button><label class=btnf>Importa impostazioni<input type=file accept=".json,application/json" onchange="setImportFile(this.files[0]);this.value=''"></label></div><small class=h>Un file JSON con le sole impostazioni, separato dai dati: utile per portarle su un altro dispositivo.</small></div>`,
+ ver:()=>`<div class=srow data-q="svuota cache immagini offline spazio"><b class=sl>Cache delle immagini</b><button onclick="imgClear()">Svuota cache immagini</button><small class=h>Libera lo spazio delle immagini preparate offline. Parole, progressi e scelte delle immagini non cambiano.</small></div>`,
  adv:()=>`<div class=srow data-q="versione aggiornamenti app aggiorna"><b class=sl>Versione dell'app: <span id=appv>${APP_VERSION}</span></b><button onclick="appUpdate()">Controlla aggiornamenti</button><small class=h>Dopo aver caricato una nuova versione su GitHub, premi qui: se il numero cambia, l'aggiornamento è arrivato. L'app funziona anche offline dopo il primo caricamento.</small></div>
   <div class=srow data-q="ripristina tutte impostazioni consigliate reset"><b class=sl>Tutte le impostazioni</b><button onclick="setResetAll()">Ripristina tutte le impostazioni consigliate</button><small class=h>Riporta ogni impostazione al valore consigliato. Parole, note e progressi non cambiano.</small></div>`};
 function profBox(){const p=D.set.profile,L=[...Object.keys(PROF),...(D.set.custom?["custom"]:[])];
