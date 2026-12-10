@@ -5,7 +5,7 @@
    all'attivazione (la riempie e la limita index.html, vedi imgPrefetch). */
 const V = new URL(self.location).searchParams.get("v") || "0", CACHE = "hanzisrs-" + V, IMGC = "hanzisrs-imgs-v1";
 const CORE = ["./", "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png",
-  "vendor/ts-fsrs.umd.js", "vendor/supabase.js", "vendor/xlsx.full.min.js", "vendor/pinyin-pro.js", "vendor/cedict-words.js"];
+  "vendor/ts-fsrs.umd.js", "vendor/supabase.js", "vendor/xlsx.full.min.js", "vendor/pinyin-pro.js", "vendor/cedict-words.js", "vendor/hsk30.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });

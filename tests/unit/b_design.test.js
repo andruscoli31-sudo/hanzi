@@ -65,3 +65,26 @@ test("icone colorate al posto giusto: navigazione, intestazione, pulsante delle 
   assert.match(h, /class="g ia" aria-label="Impostazioni"/);
   assert.match(css, /#isl\{[^}]*background:var\(--ic-blu\)/);
 });
+
+/* Fase 3 D: tinte dei colori di sezione (color-mix in srgb) con testo normale; bordi di sezione e badge di stato */
+const mix = (a, b, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, "0")).join("");
+test("tinte delle parole HSK iniziate, delle parole nuove nel testo e della scheda attiva: testo leggibile (4,5:1)", () => {
+  const tints = [];
+  for (const m of css.matchAll(/([^{}]+)\{[^}]*color-mix\(in srgb,var\(--(ic-\w+)\) (\d+)%,var\(--card\)\)[^}]*\}/g)) tints.push([m[1].trim(), m[2], +m[3] / 100]);
+  const sels = tints.map(t => t[0]);
+  for (const s of [".hk.on", ".st-unk", ".sg button[aria-pressed=true]"]) assert.ok(sels.includes(s), s);
+  const low = [];
+  for (const [name, P] of [["chiaro", LIGHT], ["scuro", DARK]]) for (const [s, k, p] of tints) for (const t of ["fg", "mu"]) {
+    const r = ratio(P[t], mix(P[k], P.card, p)); if (r < 4.5) low.push(`${name} ${s} ${t}: ${r.toFixed(2)}`) }
+  assert.deepEqual(low, []);
+});
+test("bordi di sezione e badge di stato usano solo i colori delle icone (3:1 su carta e sfondo, già verificato sopra)", () => {
+  const sec = [...css.matchAll(/main\[data-v=(\w+)\](?:,main\[data-v=(\w+)\])?\{--sec:var\(--(ic-\w+)\)\}/g)];
+  const views = Object.fromEntries(sec.flatMap(m => [[m[1], m[3]], m[2] && [m[2], m[3]]].filter(Boolean)));
+  assert.deepEqual(views, { ex: "ic-rosso", drafts: "ic-ocra", notes: "ic-blu", dict: "ic-blu", stats: "ic-verde", set: "ic-ardesia" });
+  for (const s of ["new", "learn", "cons", "rec"]) assert.match(css, new RegExp("\\.b-" + s + "\\{--bc:var\\(--ic-\\w+\\)\\}"), s);
+  /* il testo dei badge resta nel colore del testo, non nel colore dell'icona */
+  assert.match(css, /\.badge\[class\*=" b-"\]\{[^}]*color:var\(--fg\)/);
+  /* l'accento rosso dei pulsanti principali non cambia */
+  assert.ok(!/button\.pri\{[^}]*--ic-/.test(css) && !/\.pri\{[^}]*--ic-/.test(css));
+});

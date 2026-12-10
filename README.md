@@ -30,7 +30,7 @@ Le modifiche si uniscono **parola per parola**: se su un telefono ripassi e sull
 
 ## Immagini automatiche
 
-Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. La ricerca automatica parte solo per i nomi di cose concrete (animali, cibi, oggetti, luoghi: elenco nel codice) e tiene solo i file il cui titolo contiene la parola cercata. «Cerca immagine» mostra fino a 4 proposte: si salva solo quella che scegli. «Togli» la spegne per quella parola. Un'immagine caricata a mano ha sempre la precedenza.
+Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. La ricerca automatica parte solo per i nomi di cose concrete (animali, cibi, oggetti, luoghi: elenco nel codice) e cerca il nome in inglese (i titoli su Wikimedia sono quasi tutti in inglese), tenendo solo i file il cui titolo contiene la parola cercata. «Cerca immagine» mostra fino a 4 proposte: si salva solo quella che scegli. «Togli» la spegne per quella parola. Un'immagine caricata a mano ha sempre la precedenza.
 
 Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. Le immagini delle prossime carte vengono preparate per l'uso offline (Impostazioni → Versioni delle carte → «Immagini da preparare offline», 10 consigliato); lì si possono anche spegnere e si svuota la loro cache.
 
@@ -46,16 +46,22 @@ Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. 
 - Dizionario personale: righe `caratteri;pinyin;tag;traduzione. frase_esempio`, oppure CSV/Excel `caratteri, pinyin, tag, traduzione, frase`.
 - Vocabolario: CSV con caratteri, pinyin, traduzione, categorie, tag, frase, pinyin frase, traduzione frase (categorie e tag separati da `|`).
 - Le righe scartate vengono mostrate con il motivo e si possono copiare per correggerle.
+- Leggi un testo (Dizionario): incolla un testo cinese, le parole che non hai ancora sono evidenziate e con «+ Bozze» vanno nelle Bozze. Il testo resta solo sullo schermo finché non tocchi «Salva testo», che lo salva come nota. L'app non apre pagine di altri siti: incolla il testo, non il link.
+- Approfondisci (scheda della parola): apre Interactive Hanzi in una nuova scheda con la parola in primo piano (pinyin e significati). Passa solo la parola: nessun altro dato esce dall'app. Se Interactive Hanzi non è disponibile, la scheda nuova mostra solo l'errore del sito; Hanzi SRS non cambia.
+
+## Parole HSK
+
+Statistiche → «Parole HSK»: la lista HSK 3.0 (livelli 1-6 e 7-9) a riquadri. Verde con ✓ = parola iniziata; • = tra le tue parole ma non ancora studiata; grigio = non ancora aggiunta. Toccando una parola non aggiunta, «Studia» la mette tra le nuove (la traduzione è in inglese: puoi cambiarla).
 
 ## File
 
 - `index.html`: l'intera applicazione (HTML, CSS, JavaScript).
 - `sw.js`: service worker per l'uso offline.
 - `manifest.json`, `icon.svg`, `icon-192.png`, `icon-512.png`: installazione come app.
-- `vendor/`: librerie in locale (ts-fsrs, supabase-js, SheetJS, pinyin-pro) ed elenco di parole CC-CEDICT, con licenze e hash (vedi `vendor/README.md`).
+- `vendor/`: librerie in locale (ts-fsrs, supabase-js, SheetJS, pinyin-pro) elenco di parole CC-CEDICT e parole HSK 3.0, con licenze e hash (vedi `vendor/README.md`).
 - `.nojekyll`: GitHub Pages non elabora la cartella.
 - `tests/`: test automatici (vedi `tests/README.md`).
 
 ## Licenze di terze parti
 
-ts-fsrs, supabase-js e pinyin-pro (MIT), SheetJS (Apache-2.0), elenco di parole da CC-CEDICT (CC BY-SA 4.0). I testi delle licenze sono in `vendor/`.
+ts-fsrs, supabase-js e pinyin-pro (MIT), SheetJS (Apache-2.0), elenco di parole da CC-CEDICT (CC BY-SA 4.0), parole HSK 3.0 da complete-hsk-vocabulary (MIT). I testi delle licenze sono in `vendor/`.

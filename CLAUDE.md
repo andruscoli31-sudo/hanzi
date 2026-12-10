@@ -26,24 +26,28 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 ## Modello dati (`D`, salvato in `localStorage` e sincronizzato su Supabase)
 
 - `D.cards[]`: contenuto delle parole (`id`, `zh`, `py`, `it`, `cats`, `img`, `ex`, `arch`, ecc.). Nessuno stato di ripasso dentro la carta. Le carte nate dal dizionario hanno `dictId` e id `d_<voce>`.
-- Immagini automatiche (Wikimedia Commons), campi facoltativi della carta che restano solo sul dispositivo (`IMGF`: `autoImg`, `imgPref`, `imgBlock`, `imgQuery`, `imgMeta`, `imgNoMatch`): non cambiano `u`, `cloudOf` li toglie dal payload, `mergeData` tiene quelli locali. `c.img` (caricata a mano) va ancora nel cloud. Le immagini scaricate stanno nella cache `hanzisrs-imgs-v1`, che `sw.js` non cancella. Ricerca automatica solo per i nomi concreti di `IMG_NOUNS`, con filtro sul titolo del file; scelta manuale con «Cerca immagine» (`imgPref`).
+- Immagini automatiche (Wikimedia Commons), campi facoltativi della carta che restano solo sul dispositivo (`IMGF`: `autoImg`, `imgPref`, `imgBlock`, `imgQuery`, `imgMeta`, `imgNoMatch`): non cambiano `u`, `cloudOf` li toglie dal payload, `mergeData` tiene quelli locali. `c.img` (caricata a mano) va ancora nel cloud. Le immagini scaricate stanno nella cache `hanzisrs-imgs-v1`, che `sw.js` non cancella. Ricerca automatica solo per i nomi concreti di `IMG_NOUNS` (nome italiano → termine inglese per la ricerca), con filtro sul titolo del file; scelta manuale con «Cerca immagine» (`imgPref`).
 - `D.srs[id]`: stato di ripasso FSRS della parola (`reps, lapses, S, D, due, last, first, lg, cons, eerr`). Le proprietà sono collegate alle carte con `bindSrs`/`Object.defineProperty`.
 - `D.srs["id:competenza"]`: stato di ripasso di una competenza diversa dal riconoscimento.
 - `D.log[]`: storico. Eventi `k:"s"` (flashcard) con `g` (1-4), `sk` (competenza), `ok`, `n` (nuova); eventi `k:"e"` (esercizi) con `sk`, `ok`, `ms`.
 - `D.sents`, `D.dict` (dizionario personale: le voci senza pinyin o traduzione sono le «Bozze»; campo facoltativo `seg` = scomposizione in parole), `D.notes` (`ref={tipo,id}` se collegata), `D.set` (impostazioni: un solo registro `SETS` in `index.html` con default consigliati; `profile`, `custom`), `D.undo`.
 - Sincronizzazione per elemento: `u` (ultima modifica) su carte, frasi, note, voci e schede, assegnato da `save()`; `D.del` = lapidi delle cancellazioni (`"tipo:id"` → momento); `D.setU` per le impostazioni.
-- `schemaVersion` attuale: 11 (v11: tolte le immagini automatiche senza scelta a mano).
+- `schemaVersion` attuale: 12 (v11: tolte le immagini automatiche senza scelta a mano; v12: tolto il segno «nessuna immagine» delle vecchie ricerche).
+
+## Ponte con Interactive Hanzi
+
+«Approfondisci» nella scheda della parola apre `https://andruscoli31-sudo.github.io/interactive-hanzi/?q=<parola>` (nuova scheda, `noopener`) e scrive in `localStorage` la chiave `hanzi-bridge` = `{v:1, focus, ts}` (stessa origine su GitHub Pages). La chiave non è in `D`, non va nel cloud; Interactive Hanzi la legge all'avvio (meno di 10 minuti) e la toglie.
 
 ## Colori delle icone
 
-Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo.
+Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo. Usati anche per i bordi di sezione (`main[data-v]` → `--sec`, bordo a sinistra dei titoli `h2`), per il bordo dei badge di stato (`.b-new` ardesia, `.b-learn` ocra, `.b-cons` verde, `.b-rec` rosso; testo sempre `--fg`) e per le tinte con `color-mix` (`.hk.on`, `.st-unk`, `.sg`), controllate a 4,5:1 con il testo. L'accento rosso dei pulsanti principali (`--acl`/`--acd`) non cambia.
 
 ## Regole di ripasso
 
 - Valutazione FSRS a 4 livelli: 1 Again, 2 Hard, 3 Good, 4 Easy. Gesti diagonali: sinistra-basso 1, sinistra-alto 2, destra-basso 3, destra-alto 4. Tastiera: frecce, spazio, Z.
 - Sessione mista: `mixOrder` alterna ripassi e nuove parole (ogni `D.set.mixEvery`, default 3). `spaceOut` evita ripetizioni ravvicinate della stessa parola.
 - Valutazione dai pulsanti (quattro livelli) o dai gesti; mappa dei gesti e tasti configurabili in Impostazioni (consigliato: frecce ← ↓ → ↑, spazio, Z).
-- Librerie in `vendor/`: `ts-fsrs@5.4.1` (nome globale `FSRS`), `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5, `pinyin-pro@3.29.5`, elenco di parole CC-CEDICT. `seedrandom` non è più usato.
+- Librerie in `vendor/`: `ts-fsrs@5.4.1` (nome globale `FSRS`), `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5, `pinyin-pro@3.29.5`, elenco di parole CC-CEDICT, parole HSK 3.0 (`vendor/hsk30.js`, complete-hsk-vocabulary, MIT; caricate solo nella griglia delle Statistiche). `seedrandom` non è più usato.
 
 ## Come si verifica
 

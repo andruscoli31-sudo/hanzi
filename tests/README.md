@@ -19,18 +19,19 @@ node --test unit/*.test.js
 | `unit/h_segment.test.js` | scomposizione in parole, Riordina |
 | `unit/i_notes.test.js` | note collegate, filtri, nota → bozza / frase |
 | `unit/j_settings.test.js` | ogni impostazione cambia il comportamento, profili, ripristino, export/import |
-| `unit/b_design.test.js` | contrasto WCAG AA dei colori, nessun colore fuori dalle variabili |
+| `unit/b_design.test.js` | contrasto WCAG AA dei colori (anche tinte dei colori di sezione, bordi di sezione, badge di stato), nessun colore fuori dalle variabili |
 | `unit/c_sync.test.js` | fusione per elemento, lapidi, due dispositivi, errori di rete |
 | `unit/e_clean.test.js` | ogni `onclick` richiama una funzione esistente, nessuna funzione inutilizzata, conferme e righe scartate |
 | `unit/k_backimg.test.js` | immagini: solo nomi concreti, filtro sul titolo, «Cerca immagine», Togli, precaricamento, sincronizzazione, migrazione v11 con 50 carte |
 | `unit/l_fase2.test.js` | eliminazione delle categorie, suoni, gesto Indietro, niente doppioni nell'Approfondimento |
+| `unit/m_fase3.test.js` | griglia HSK (stato, zoom, Studia), Leggi un testo (scomposizione, evidenziazione, Bozze, escape), ponte con Interactive Hanzi |
 
 ## Test nell'interfaccia (Playwright)
 
 ```sh
 cd tests
 node e2e/run.js            # tutti i blocchi
-node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W)
+node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P)
 ```
 
 Se Playwright è installato globalmente: `NODE_PATH=$(npm root -g) node e2e/run.js`.
