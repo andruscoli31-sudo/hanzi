@@ -276,6 +276,30 @@ async function blockB(b) {
 }
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
+/* Immagini: retro, pulsanti piccoli, Cambia senza girare la carta */
+async function blockImg(b) {
+  const now = Date.now(), d = seed(now);
+  d.set = { skills: ["recognition"] };
+  const p = await open(b, d);
+  await p.click("text=Inizia ripasso");
+  await p.keyboard.press("Space"); await p.waitForTimeout(400);
+  const img = p.locator("#card figure.imgb img");
+  ok(await img.count() == 1 && /upload\.wikimedia\.org/.test(await img.getAttribute("src")), "Img: immagine automatica sul retro");
+  ok(/Autore 1 · CC BY-SA 4\.0/.test(await p.textContent("#card figcaption")), "Img: autore e licenza sotto l'immagine");
+  const sz = await p.evaluate(() => { const b = document.querySelector(".imgt button"), s = getComputedStyle(b), i = b.querySelector("svg").getBoundingClientRect();
+    const z = document.querySelector("#card .zh"), fs = [...document.querySelectorAll("#card *")].filter(e => e != z && e.childNodes[0] && e.childNodes[0].nodeType == 3).map(e => parseFloat(getComputedStyle(e).fontSize));
+    return { h: b.getBoundingClientRect().height, f: s.fontSize, i: i.width, zh: parseFloat(getComputedStyle(z).fontSize), altri: Math.max(...fs), sopra: z.getBoundingClientRect().bottom <= document.querySelector("#card figure").getBoundingClientRect().top } });
+  ok(sz.h == 28 && sz.f == "12px" && sz.i == 14, "Img: pulsanti 28 px, testo 12 px, icona 14 px: " + JSON.stringify(sz));
+  ok(sz.zh > sz.altri && sz.sopra, "Img: il carattere è il testo più grande e sta sopra l'immagine (" + sz.zh + " px contro " + sz.altri + " px)");
+  const before = await img.getAttribute("src");
+  await p.click(".imgt button:has-text('Cambia')"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => flip) == 1, "Img: Cambia non gira la carta");
+  ok((await p.locator("#card figure.imgb img").getAttribute("src")) != before, "Img: Cambia mostra un'altra immagine");
+  await p.click(".imgt button:has-text('Tieni')"); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !!cur.imgPref) && (await p.getAttribute(".imgt button:has-text('Tieni')", "aria-pressed")) == "true", "Img: Tieni segna la preferita");
+  await p.close();
+}
+
 /* Blocco D: da un server HTTP locale l'app si installa, poi si apre offline e mostra APP_VERSION */
 async function blockD(b) {
   const http = require("http"), MIME = { ".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
@@ -318,7 +342,7 @@ async function blockD(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

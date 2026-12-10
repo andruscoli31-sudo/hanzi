@@ -133,3 +133,12 @@ test("nessun risultato: imgNoMatch, e nessuna nuova richiesta alla prossima aper
   await app.run("resolveCardBackImg(D.cards[0])");
   assert.equal(app.ctx.__req.length, 2);
 });
+
+test("pulsanti delle immagini piccoli e in secondo piano: 28 px, testo 12 px, icona 14 px, solo variabili di colore", () => {
+  const css = require("fs").readFileSync(require("path").join(require("../harness").ROOT, "index.html"), "utf8");
+  const rule = sel => (css.match(new RegExp(sel.replace(/[.[\]=]/g, "\\$&") + "\\{([^}]*)\\}")) || [])[1] || "";
+  const b = rule(".imgt button");
+  assert.match(b, /min-height:28px/); assert.match(b, /height:28px/); assert.match(b, /font-size:12px/); assert.match(b, /color:var\(--mu\)/);
+  assert.match(rule(".imgt svg.ic"), /width:14px;height:14px/);
+  for (const s of [".imgb", ".imgb figcaption", ".imgt", ".imgt button", ".imgt button[aria-pressed=true]"]) assert.doesNotMatch(rule(s), /#[0-9a-f]{3,6}|rgb/i, s);
+});
