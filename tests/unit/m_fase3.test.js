@@ -1,0 +1,60 @@
+/* Fase 3: griglia HSK, importazione di testi, ponte con Interactive Hanzi */
+const test = require("node:test"), assert = require("node:assert");
+const fs = require("fs"), path = require("path");
+const { makeApp, card, data, st, DAY, ROOT } = require("../harness");
+const NOW = Date.UTC(2026, 11, 10, 10);
+const HSKJS = fs.readFileSync(path.join(ROOT, "vendor", "hsk30.js"), "utf8");
+const withHsk = app => { app.run(HSKJS); app.run("loadHsk()"); return app };
+
+test("lista HSK 3.0: 10969 parole, livelli 1-6 e 7-9, fonte e licenza dichiarate", () => {
+  const app = withHsk(makeApp({ now: NOW, data: data([]) }));
+  assert.equal(app.run("HSK.length"), 10969);
+  assert.deepEqual(app.run("[1,2,3,4,5,6,7].map(l=>HSK.filter(w=>w.l==l).length)"), [506, 750, 953, 972, 1059, 1123, 5606]);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.run("HSK.find(w=>w.zh=='我')"))), { i: 2, l: 1, zh: "我", py: "wǒ", en: "I; me; my" });
+  assert.match(HSKJS, /licenza MIT/); assert.ok(fs.existsSync(path.join(ROOT, "vendor", "LICENSE-hsk-vocabulary.txt")));
+  assert.match(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), /"vendor\/hsk30\.js"/, "disponibile offline");
+});
+
+test("griglia HSK: verde solo per le parole con progressi, testo oltre al colore; la vista non crea carte", () => {
+  const cards = [card({ id: "a", zh: "我" }), card({ id: "b", zh: "你" }), card({ id: "c", zh: "猫" })];
+  const srs = { a: st(NOW - 9 * DAY, NOW - DAY, NOW + DAY), "c:production": st(NOW - 9 * DAY, NOW - DAY, NOW + DAY) };
+  const app = withHsk(makeApp({ now: NOW, data: data(cards, srs, { schemaVersion: 12 }) }));
+  const before = JSON.stringify([app.run("D.cards"), app.run("D.srs"), app.run("D.log")]);
+  app.run("ST.v='hsk';ST.lv=1;go('stats')");
+  const h = app.main();
+  assert.match(h, /<button class="hk on" data-i=\d+ aria-label="我, iniziata"><i aria-hidden=true>✓<\/i>我/);
+  assert.match(h, /<button class="hk in" data-i=\d+ aria-label="你, tra le tue parole, non ancora studiata"><i aria-hidden=true>•<\/i>你/);
+  assert.match(h, /<button class="hk no" data-i=\d+ aria-label="他, non ancora aggiunta">他/);
+  assert.match(h, /iniziate: 1</); assert.match(h, /tra le tue parole: 1</); assert.match(h, /non ancora aggiunte: 504</);
+  app.run("ST.lv=2;render()");
+  assert.match(app.main(), /aria-label="猫, iniziata"/, "basta una versione con progressi");
+  assert.equal(JSON.stringify([app.run("D.cards"), app.run("D.srs"), app.run("D.log")]), before, "guardare la griglia non cambia nulla");
+});
+
+test("griglia HSK: dimensione dei riquadri ricordata nelle impostazioni (piccoli, medi, grandi)", () => {
+  const app = withHsk(makeApp({ now: NOW, data: data([], {}, { schemaVersion: 12 }) }));
+  assert.equal(app.run("D.set.hskZoom"), "m");
+  app.run("ST.v='hsk';go('stats')");
+  assert.match(app.main(), /<div class=hkg data-z=m /); assert.doesNotMatch(app.main(), /<small>wǒ<\/small>/);
+  app.run("setVal('hskZoom','l')");
+  assert.equal(app.run("D.set.hskZoom"), "l"); assert.match(app.main(), /data-z=l/); assert.match(app.main(), /我<small>wǒ<\/small>/);
+  assert.equal(JSON.parse(app.store.getItem("hanzisrs.v1")).set.hskZoom, "l");
+  assert.equal(app.run("setValid(SE('hskZoom'),'xx')"), undefined);
+  const css = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.match(css, /\.hkg\{--hk:56px;display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--hk\),1fr\)\)/);
+});
+
+test("griglia HSK: «Studia» aggiunge una sola carta nuova, senza progressi; nessun doppione; una carta esistente apre la sua scheda", async () => {
+  const app = withHsk(makeApp({ now: NOW, data: data([card({ id: "a", zh: "我" })], { a: st(NOW - 9 * DAY, NOW - DAY, NOW + DAY) }, { schemaVersion: 12 }) }));
+  const srs0 = JSON.stringify(app.run("D.srs"));
+  const i = app.run("HSK.find(w=>w.zh=='你').i");
+  app.run(`hskAdd(${i})`);
+  const c = app.run("D.cards.find(c=>c.zh=='你')");
+  assert.equal(c.py, "nǐ"); assert.deepEqual([...c.cats], ["HSK 3.0/1"]); assert.equal(c.it, "you (informal, as opposed to courteous 您)");
+  assert.equal(JSON.stringify(app.run("D.srs")), srs0, "nessun progresso cambiato o creato");
+  assert.ok(app.run("queue().some(x=>x.c.zh=='你')") || app.run("D.cards.length") == 2);
+  app.run(`hskAdd(${i})`);
+  assert.equal(app.run("D.cards.filter(c=>c.zh=='你').length"), 1);
+  await app.run(`hskTap(${app.run("HSK.find(w=>w.zh=='我').i")})`);
+  assert.equal(app.run("SHEET&&SHEET.id"), "a");
+});

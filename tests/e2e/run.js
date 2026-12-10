@@ -389,6 +389,35 @@ async function blockZ(b) {
     await p.close();
   }
 }
+/* Fase 3 A: Statistiche → Parole HSK → riquadro → Studia; nessuno scorrimento orizzontale; screenshot */
+async function blockHsk(b) {
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const d = seed(Date.now()), tag = vw + "-" + scheme;
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme });
+    await p.click("nav button[data-v=stats]"); await p.click(".sg button:has-text('Parole HSK')");
+    await p.waitForSelector(".hkg .hk", { timeout: 5000 });
+    const lay = async () => p.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, cut: [...document.querySelectorAll(".sg button, .hkl span")].filter(e => e.scrollWidth > e.clientWidth + 1).length }));
+    const z = {};
+    for (const k of ["s", "m", "l"]) { await p.evaluate(k => setVal("hskZoom", k), k); await p.waitForTimeout(100); z[k] = await lay() }
+    ok(Object.values(z).every(x => x.sw <= x.w && !x.cut), "HSK " + tag + ": nessuno scorrimento orizzontale né testo tagliato con riquadri piccoli, medi e grandi: " + JSON.stringify(z));
+    if (vw == 390 && scheme == "light") {
+      await p.evaluate(() => setVal("hskZoom", "m"));
+      ok(await p.locator(".hkg .hk.on").count() > 0 && await p.locator(".hkg .hk.on").count() == await p.evaluate(() => HSK.filter(w => w.l == 1 && hskStateFn()(w)[0] == "on").length), "HSK: riquadri verdi per le parole iniziate");
+      const n0 = await p.evaluate(() => D.cards.length), srs0 = await p.evaluate(() => JSON.stringify(D.srs));
+      await p.click(".hkg .hk.no >> nth=0"); await p.waitForTimeout(150);
+      ok(await p.locator("text=Non ancora tra le tue parole").count() == 1 && await p.evaluate(() => D.cards.length) == n0, "HSK: la scheda della parola si apre senza creare carte");
+      await shot(p, "f3-hsk-scheda-" + tag);
+      await p.click("button:has-text('Studia')"); await p.waitForTimeout(150);
+      ok(await p.evaluate(() => D.cards.length) == n0 + 1 && await p.evaluate(() => JSON.stringify(D.srs)) == srs0, "HSK: Studia aggiunge una carta nuova, progressi invariati");
+      ok(await p.locator(".hkg .hk.in").count() >= 1, "HSK: la parola aggiunta compare come «tra le tue parole»");
+      await p.click(".hkg .hk.on >> nth=0"); await p.waitForTimeout(300);
+      ok(await p.evaluate(() => !!SHEET), "HSK: una parola già studiata apre la sua scheda");
+      await p.evaluate(() => sheetClose());
+    }
+    await p.evaluate(() => { setVal("hskZoom", "m"); scrollTo(0, 0) }); await p.waitForTimeout(150); await shot(p, "f3-hsk-" + tag);
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
@@ -556,7 +585,7 @@ async function blockImgSW(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

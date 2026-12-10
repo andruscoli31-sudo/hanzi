@@ -43,7 +43,7 @@ Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra`
 - Valutazione FSRS a 4 livelli: 1 Again, 2 Hard, 3 Good, 4 Easy. Gesti diagonali: sinistra-basso 1, sinistra-alto 2, destra-basso 3, destra-alto 4. Tastiera: frecce, spazio, Z.
 - Sessione mista: `mixOrder` alterna ripassi e nuove parole (ogni `D.set.mixEvery`, default 3). `spaceOut` evita ripetizioni ravvicinate della stessa parola.
 - Valutazione dai pulsanti (quattro livelli) o dai gesti; mappa dei gesti e tasti configurabili in Impostazioni (consigliato: frecce ← ↓ → ↑, spazio, Z).
-- Librerie in `vendor/`: `ts-fsrs@5.4.1` (nome globale `FSRS`), `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5, `pinyin-pro@3.29.5`, elenco di parole CC-CEDICT. `seedrandom` non è più usato.
+- Librerie in `vendor/`: `ts-fsrs@5.4.1` (nome globale `FSRS`), `@supabase/supabase-js@2.45.4`, SheetJS 0.18.5, `pinyin-pro@3.29.5`, elenco di parole CC-CEDICT, parole HSK 3.0 (`vendor/hsk30.js`, complete-hsk-vocabulary, MIT; caricate solo nella griglia delle Statistiche). `seedrandom` non è più usato.
 
 ## Come si verifica
 

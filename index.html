@@ -49,6 +49,12 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .imgb{margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}.imgb figcaption{font-size:11px;line-height:1.3;color:var(--mu);max-width:240px;text-align:center;overflow-wrap:anywhere}.imgb figcaption a{color:inherit}
 .thumb{flex:none;width:36px;height:36px;max-width:none;border-radius:var(--r1);object-fit:cover;background:var(--bg2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:20px;font-family:var(--fzh)}
 .imgt{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp1)}.imgt button{flex:none;min-height:28px;height:28px;padding:0 10px;font-size:12px;color:var(--mu);border-radius:var(--rp);display:inline-flex;align-items:center;gap:4px}.imgt svg.ic{width:14px;height:14px}
+.sg{display:flex;flex-wrap:wrap;gap:4px;margin:var(--sp2) 0}.sg button{flex:1 1 auto;min-width:44px;padding:6px 10px}.sg button[aria-pressed=true]{border-color:var(--ic-verde);background:color-mix(in srgb,var(--ic-verde) 14%,var(--card));color:var(--fg)}
+.hkg{--hk:56px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--hk),1fr));gap:4px}.hkg[data-z=s]{--hk:40px}.hkg[data-z=l]{--hk:84px}
+.hk{position:relative;min-height:var(--hk);height:auto;padding:6px 2px;border-radius:var(--r1);font:400 calc(var(--hk)*.36)/1.2 var(--fzh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow-wrap:anywhere;min-width:0}
+.hk.no{background:var(--bg2);color:var(--mu);border:1px dashed var(--bd)}.hk.in{background:var(--card);color:var(--fg);border:1px solid var(--bd)}.hk.on{background:color-mix(in srgb,var(--ic-verde) 16%,var(--card));color:var(--fg);border:1px solid var(--ic-verde)}
+.hk i{position:absolute;top:1px;right:4px;font:700 11px/1.2 var(--font)}.hk.on i{color:var(--ic-verde)}.hk.in i{color:var(--mu)}.hk small{font:11px/1.2 var(--font);color:var(--mu)}
+.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
 .btns{display:flex;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
 .card{position:relative;background:var(--card);border:2px solid var(--bd);border-top:6px solid var(--vc,var(--bd));border-radius:var(--r3);min-height:min(52vh,420px);padding:var(--sp5) var(--sp4);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--sp2);touch-action:none;user-select:none;margin:var(--sp3) 0;box-shadow:var(--sh2)}
@@ -122,7 +128,7 @@ input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-w
 const K="hanzisrs.v1",DAY=864e5,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese"};
 const LB={new:"Nuova",learn:"In apprendimento",cons:"Consolidata",rec:"Da recuperare"};
-let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:""};
+let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:"",v:"g",lv:1};
 /* Versioni della carta (competenze). Ogni versione ha la propria scheda FSRS:
    recognition usa D.srs[id], le altre D.srs["id:versione"], create alla prima valutazione. */
 const SK=["recognition","production","pinyin","listening"],SKN={recognition:"Riconoscimento",production:"Produzione",pinyin:"Pinyin",listening:"Ascolto"};
@@ -883,7 +889,9 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  const RV=SK.map(k=>{const a=S.filter(l=>(l.sk||"recognition")==k&&!l.n);return[k,a.length,a.filter(l=>l.ok).length]}),SC={new:"var(--mu)",learn:"var(--g2)",cons:"var(--ok)",rec:"var(--no)"};
  const tot=D.cards.length||1,hard=[...D.cards].map(c=>[c,(c.lapses||0)+(c.eerr||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10);
  const tm=Math.round(D.log.reduce((a,l)=>a+l.ms,0)/6e4),box=(n,l)=>`<div><b>${n}</b>${l}</div>`;
- return `<h2>Statistiche</h2><select onchange="ST.r=this.value;render()">${[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]].map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
+ const tabs=`<div class=sg role=group aria-label="Vista delle statistiche">${[["g","Andamento"],["hsk","Parole HSK"]].map(([v,l])=>`<button aria-pressed=${ST.v==v} onclick="ST.v='${v}';render()">${l}</button>`).join("")}</div>`;
+ if(ST.v=="hsk")return `<h2>Statistiche</h2>${tabs}${hskView()}`;
+ return `<h2>Statistiche</h2>${tabs}<select onchange="ST.r=this.value;render()">${[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]].map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
  ${r=="c"?`<div class=row><input type=date value="${ST.a}" onchange="ST.a=this.value;render()"><input type=date value="${ST.b}" onchange="ST.b=this.value;render()"></div>`:""}
  <div class=s3>${box(D.cards.length,"totali")}${box(cnt.new,"nuove")}${box(cnt.learn,"in apprendimento")}${box(cnt.cons,"consolidate")}${box(D.cards.filter(c=>c.reps&&c.due<=now).length,"da ripassare")}${box(cnt.rec,"da recuperare")}${box(ac(S),"corrette SRS")}${box(ac(E),"corrette esercizi")}${box(S.filter(l=>l.g==1&&!l.n).length,"dimenticate")}${box(D.cards.filter(c=>c.cons>=now-7*DAY).length,"apprese 7 gg")}${box(D.cards.filter(c=>c.cons>=now-30*DAY).length,"apprese 30 gg")}${box(st,"giorni di serie")}</div>
  <p class=mu>Tempo totale di studio: ${tm} min · risposte nel periodo: ${L.length}</p>
@@ -892,6 +900,38 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  <div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
  <div class=box><b>Parole consolidate nel tempo</b>${bars("c","","Parole consolidate")}</div>
  <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class=badge>${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
+/* GRIGLIA HSK 3.0 (Statistiche → Parole HSK). La lista (vendor/hsk30.js) si carica solo qui e non tocca D.cards:
+   una parola diventa carta solo con «Studia». Stato: "on" iniziata (ha progressi in D.srs), "in" tra le carte ma non studiata, "no" non aggiunta. */
+let HSK=null,HSKP=null;
+function loadHsk(){if(HSK)return Promise.resolve();
+ const done=()=>{HSK=window.HSK30.split("\n").map((r,i)=>{const[l,zh,py,en]=r.split("\t");return{i,l:+l,zh,py,en}});delete window.HSK30};
+ if(window.HSK30){done();return Promise.resolve()}
+ return HSKP||(HSKP=new Promise(res=>{const e=document.createElement("script");e.src="vendor/hsk30.js";
+  e.onload=()=>{if(window.HSK30)done();res();if(V=="stats")render()};e.onerror=()=>{HSKP=null;res()};document.head.appendChild(e)}))}
+const hskLab=l=>l==7?"7–9":String(l),HSKT={on:"iniziata",in:"tra le tue parole, non ancora studiata",no:"non ancora aggiunta"};
+/* Funzione parola HSK → [stato, carta] calcolata una volta per vista */
+function hskStateFn(){const Z=new Map(),S=new Set(Object.keys(D.srs).map(k=>k.split(":")[0]));
+ D.cards.forEach(c=>{const a=Z.get(c.zh)||[];a.push(c);Z.set(c.zh,a)});
+ return w=>{const C=Z.get(w.zh);if(!C)return["no",null];const o=C.find(c=>S.has(c.id));return o?["on",o]:["in",C[0]]}}
+function hskView(){if(!HSK){loadHsk();return `<p class=mu>Carico la lista HSK…</p>`}
+ const lv=ST.lv,f=hskStateFn(),z=D.set.hskZoom,n={on:0,in:0,no:0};
+ const T=HSK.filter(w=>w.l==lv).map(w=>{const s=f(w)[0];n[s]++;
+  return `<button class="hk ${s}" data-i=${w.i} aria-label="${esc(w.zh)}, ${HSKT[s]}">${s!="no"?`<i aria-hidden=true>${s=="on"?"✓":"•"}</i>`:""}${esc(w.zh)}${z=="l"?`<small>${esc(w.py)}</small>`:""}</button>`}).join("");
+ const sg=(lab,L,cur,js)=>`<div class=sg role=group aria-label="${lab}">${L.map(([v,l])=>`<button aria-pressed=${String(v)===String(cur)} onclick="${js(v)}">${l}</button>`).join("")}</div>`;
+ return `<div class=box><b>HSK 3.0</b>${sg("Livello",[1,2,3,4,5,6,7].map(l=>[l,hskLab(l)]),lv,v=>`ST.lv=${v};render()`)}
+  ${sg("Dimensione dei riquadri",SE("hskZoom").o,z,v=>`setVal('hskZoom','${v}')`)}
+  <p class=hkl><span><i class="hk on" aria-hidden=true>✓</i> iniziate: ${n.on}</span><span><i class="hk in" aria-hidden=true>•</i> tra le tue parole: ${n.in}</span><span><i class="hk no" aria-hidden=true></i> non ancora aggiunte: ${n.no}</span></p>
+  <div class=hkg data-z=${z} onclick="const b=event.target.closest('.hk[data-i]');if(b)hskTap(+b.dataset.i)">${T}</div>
+  <p><small>Lista HSK 3.0: complete-hsk-vocabulary (licenza MIT). Significati in inglese: CC-CEDICT (CC BY-SA 4.0).</small></p></div>`}
+/* Tocco su un riquadro: la scheda della parola se è già una carta, altrimenti una scheda con «Studia» */
+async function hskTap(i){const w=HSK[i],[,c]=hskStateFn()(w);if(c)return sheetOpen(c.id);
+ const ok=await askDlg(`<p class=zh style="font-size:48px;margin:0">${esc(w.zh)}</p><p class=py style="font-size:20px;margin:4px 0">${esc(w.py)}</p><p>${esc(w.en)}<br><small>Significato in inglese (CC-CEDICT) · HSK 3.0 livello ${hskLab(w.l)}</small></p><p><small>Non ancora tra le tue parole.</small></p>`,
+  [{t:"Chiudi",v:false,c:"g"},{t:"Studia",v:true,c:"pri"}]);
+ if(ok)hskAdd(i)}
+/* «Studia»: una carta nuova (nessun progresso), con la categoria del livello. La traduzione è quella inglese, da cambiare a piacere */
+function hskAdd(i){const w=HSK[i];if(D.cards.some(c=>c.zh==w.zh))return toast("«"+w.zh+"» è già tra le tue parole");
+ const c={id:uid(),src:"percorso",added:Date.now(),zh:w.zh,py:w.py,it:w.en,cats:["HSK 3.0/"+hskLab(w.l)],tags:[],img:null,ex:"",exPy:"",exIt:""};
+ D.cards.push(c);bindSrs(c);Q=null;save();render();toast("«"+w.zh+"» aggiunta alle parole nuove. La traduzione è in inglese: puoi cambiarla nella scheda")}
 /* IMPOSTAZIONI: un solo registro (SETS). Ogni voce ha chiave (anche annidata, es. "ro.max"), sezione, etichetta,
    spiegazione, tipo di controllo e valore consigliato. Dal registro nascono i default, la vista con la ricerca,
    la validazione, il ripristino, l'esportazione e l'importazione. */
@@ -921,7 +961,8 @@ const SETS=[
  {k:"imgAuto",s:"ver",l:"Immagini automatiche",h:"Sul retro, nell'approfondimento e nella scheda compare una foto da Wikimedia Commons. Le immagini restano solo su questo dispositivo e non vanno nel cloud.",t:"bool",def:1},
  {k:"imgOffline",s:"ver",l:"Immagini da preparare offline",h:"Più immagini restano pronte offline, ma occupano più spazio e più dati sulla prima sincronizzazione.",t:"range",min:5,max:30,step:5,def:10,f:v=>v+" immagini"},
  {k:"types",s:"es",l:"Tipi di esercizio attivi",h:"Gli esercizi a scelta usano solo i tipi spuntati.",t:"multi",o:Object.entries(EX),def:Object.keys(EX),c:"tutti"},
- {k:"sounds",s:"es",l:"Suoni",h:"Un breve suono per la risposta giusta e uno per quella sbagliata, in Speedy match e nel Quiz.",t:"bool",def:1},
+ {k:"hskZoom",s:"asp",l:"Griglia HSK: dimensione dei riquadri",h:"Nelle Statistiche, Parole HSK. Riquadri grandi mostrano anche il pinyin.",t:"sel",o:[["s","Piccoli"],["m","Medi"],["l","Grandi"]],def:"m"},
+{k:"sounds",s:"es",l:"Suoni",h:"Un breve suono per la risposta giusta e uno per quella sbagliata, in Speedy match e nel Quiz.",t:"bool",def:1},
  {k:"choices",s:"es",l:"Risposte sbagliate nelle domande a scelta",h:"Quante alternative sbagliate (esche) accanto a quella giusta.",t:"num",min:1,max:5,def:3},
  {k:"exTime",s:"es",l:"Tempo per rispondere (secondi)",h:"Nelle domande a scelta, allo scadere la risposta conta come sbagliata. 0 = senza tempo.",t:"num",min:0,max:120,def:0},
  {k:"flashMs",s:"es",l:"Durata del riscontro in Accoppia (millisecondi)",h:"Per quanto restano colorate le due tessere dopo un tentativo.",t:"num",min:200,max:3000,def:600},
