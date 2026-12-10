@@ -84,6 +84,9 @@ nav .nb{position:absolute;top:4px;left:calc(50% + 8px)}
 .opts{display:grid;gap:var(--sp2)}.opt{text-align:left;padding:14px;border-radius:var(--r2)}.opt.zh{font-size:28px}.opt.ok{background:var(--ok);color:var(--onac);border-color:var(--ok)}.opt.no{background:var(--no);color:var(--onac);border-color:var(--no)}
 .qp{font-size:32px;text-align:center;margin:var(--sp4) 0}.item{display:flex;gap:var(--sp3);align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.item .zh{font-size:26px;min-width:70px}
 .badge{margin-left:auto;font-size:11px;color:var(--mu)}
+.badge[class*=" b-"]{border:1px solid var(--bc);border-radius:var(--rp);padding:1px 8px;color:var(--fg)}.b-new{--bc:var(--ic-ardesia)}.b-learn{--bc:var(--ic-ocra)}.b-cons{--bc:var(--ic-verde)}.b-rec{--bc:var(--ic-rosso)}
+main[data-v=ex]{--sec:var(--ic-rosso)}main[data-v=drafts]{--sec:var(--ic-ocra)}main[data-v=notes],main[data-v=dict]{--sec:var(--ic-blu)}main[data-v=stats]{--sec:var(--ic-verde)}main[data-v=set]{--sec:var(--ic-ardesia)}
+main:is([data-v=ex],[data-v=drafts],[data-v=notes],[data-v=dict],[data-v=stats],[data-v=set]) h2{border-left:3px solid var(--sec);padding-left:var(--sp2)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp2) 0}.tabs button{border-radius:var(--rp);padding:8px 14px}.tabs button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 /* Toni: colore + segno; il tono neutro ha il punto davanti, così non serve distinguere i colori */
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.py .t5::before{content:"·"}
@@ -366,7 +369,7 @@ if(HIS){try{history.replaceState({v:"home",id:null,p:null,n:HN},"")}catch(e){}ad
 function go(v,id){const ch=v!=V||(id||null)!=(eid||null);V=v;eid=id||null;if(ch)navPush();render()}
 /* Dopo un nuovo disegno il fuoco torna sull'elemento con lo stesso id (tastiera e lettori di schermo non perdono il punto) */
 function render(){applyLook();const fid=document.activeElement&&document.activeElement.id;
- $("main").innerHTML=VIEW[V]();if(fid){const f=document.getElementById(fid);if(f&&f!==document.activeElement&&f.focus)f.focus()}(AFTER[V]||(()=>{}))();roAttach();const nv=["ex","stats","drafts","notes"].includes(V)?V:"home",n=drafts().length;document.querySelectorAll("nav button").forEach(b=>{const k=b.dataset.v,on=k==nv;if(!b.firstChild)b.innerHTML=ic(k,NAVN[k])+(k=="drafts"?"<span id=drn class=nb></span>":"");b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
+ $("main").dataset.v=V;$("main").innerHTML=VIEW[V]();if(fid){const f=document.getElementById(fid);if(f&&f!==document.activeElement&&f.focus)f.focus()}(AFTER[V]||(()=>{}))();roAttach();const nv=["ex","stats","drafts","notes"].includes(V)?V:"home",n=drafts().length;document.querySelectorAll("nav button").forEach(b=>{const k=b.dataset.v,on=k==nv;if(!b.firstChild)b.innerHTML=ic(k,NAVN[k])+(k=="drafts"?"<span id=drn class=nb></span>":"");b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
  const bd=$("#drn");if(bd){bd.textContent=n||"";bd.setAttribute("aria-label",n+" bozze")}const il=$("#isl");if(il&&!il.firstChild)il.innerHTML=ic("notes");document.querySelectorAll("input[type=range]").forEach(rgSync)}
 const NAVN={ex:"Allenamento",home:"Home",drafts:"Bozze",notes:"Note",stats:"Statistiche"};
 const catOpts=(s)=>`<option value="">Tutte le categorie</option>`+cats().map(c=>`<option ${c==s?"selected":""}>${esc(c)}</option>`).join("");
@@ -737,7 +740,7 @@ const tabB=(k,l)=>`<button class="${LT==k?"on":""}" aria-pressed=${LT==k} onclic
 function list(){const q=(($("#q")||{}).value||"").toLowerCase().trim(),fc=($("#fc")||{}).value||"";if($("#fs"))$("#fs").value=STF;
  const txt=c=>(c.zh+" "+c.py+" "+c.it+" "+(c.ex||"")+" "+(c.tags||[]).join(" ")+" "+c.cats.join(" ")).toLowerCase();
  const fsOk=c=>(STF=="arch")==!!c.arch&&(!STF||STF=="arch"||(STF=="hard"?(c.lapses||0)+(c.eerr||0)>=2||c.D>=7:stOf(c)==STF));
- const row=c=>`<div class=item data-id="${c.id}" style="touch-action:pan-y"><span class=zh>${c.fav?"★ ":""}${esc(c.zh)}</span>${SND(c.zh)}<span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class=badge>${LB[stOf(c)]}</span><button class=g onclick="event.stopPropagation();go('edit','${c.id}')">✎</button></div>`;
+ const row=c=>`<div class=item data-id="${c.id}" style="touch-action:pan-y"><span class=zh>${c.fav?"★ ":""}${esc(c.zh)}</span>${SND(c.zh)}<span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class="badge b-${stOf(c)}">${LB[stOf(c)]}</span><button class=g onclick="event.stopPropagation();go('edit','${c.id}')">✎</button></div>`;
  let h="";
  if(LT=="stato"){h=Object.keys(LB).map(k=>`<div class=item onclick="STF='${k}';LT='voc';render()"><span>${LB[k]}</span><span class=badge>${D.cards.filter(c=>stOf(c)==k).length} parole</span></div>`).join("")+
   `<div class=item onclick="STF='hard';LT='voc';render()"><span>Parole difficili</span><span class=badge>${D.cards.filter(c=>(c.lapses||0)+(c.eerr||0)>=2||c.D>=7).length} parole</span></div><p><small>Tocca uno stato per vedere le parole corrispondenti.</small></p>`}
@@ -910,7 +913,7 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  <div class=box><b>Ritenzione per versione</b><p><small>Ripassi ricordati nel periodo, carte nuove escluse.</small></p>${RV.map(([k,n,o])=>hbar(SKN[k],o,n,n?Math.round(100*o/n)+"%":"–",k)).join("")}</div>
  <div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
  <div class=box><b>Parole consolidate nel tempo</b>${bars("c","","Parole consolidate")}</div>
- <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class=badge>${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
+ <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class="badge b-rec">${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
 /* GRIGLIA HSK 3.0 (Statistiche → Parole HSK). La lista (vendor/hsk30.js) si carica solo qui e non tocca D.cards:
    una parola diventa carta solo con «Studia». Stato: "on" iniziata (ha progressi in D.srs), "in" tra le carte ma non studiata, "no" non aggiunta. */
 let HSK=null,HSKP=null;

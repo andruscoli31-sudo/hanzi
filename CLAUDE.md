@@ -40,7 +40,7 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 
 ## Colori delle icone
 
-Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo.
+Variabili in `:root` (chiaro e scuro): `--ic-blu` dizionario e note, `--ic-ocra` approfondimento e bozze, `--ic-verde` statistiche, `--ic-ardesia` impostazioni, `--ic-rosso` allenamento. Sono colori di icone (contrasto minimo 3:1, verificato in `tests/unit/b_design.test.js`), non di testo. Usati anche per i bordi di sezione (`main[data-v]` → `--sec`, bordo a sinistra dei titoli `h2`), per il bordo dei badge di stato (`.b-new` ardesia, `.b-learn` ocra, `.b-cons` verde, `.b-rec` rosso; testo sempre `--fg`) e per le tinte con `color-mix` (`.hk.on`, `.st-unk`, `.sg`), controllate a 4,5:1 con il testo. L'accento rosso dei pulsanti principali (`--acl`/`--acd`) non cambia.
 
 ## Regole di ripasso
 
