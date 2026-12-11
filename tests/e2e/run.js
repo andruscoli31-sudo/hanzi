@@ -627,11 +627,31 @@ async function blockImgSW(b) {
   await ctx.close(); srv.close();
 }
 
+/* Tappa 2 / Fase 6: Bozze arrivate da Interactive Hanzi (data e ora, categoria, tag, inglese provvisorio, nessun doppione) */
+async function blockT2(b) {
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) {
+    const p = await open(b, Object.assign(seed(Date.now()), { schemaVersion: 13 }), { viewport: { width: vw, height: vh } });
+    await p.evaluate(() => {
+      const row = (id, characters, pinyin, hz) => ({ id, characters, pinyin, created_at: "2026-12-02T09:30:00Z", extra: { hanzi: hz } });
+      const items = [row("a", "银行", "yínháng", { py: "yínháng", enProv: "bank", tags: ["HSK3"], cat: "Vocaboli" }), row("b", "公园", "gōngyuán", { py: "gōngyuán", it: "", enProv: "park" })];
+      ihImport(items, [{ lexical_item_id: "a", created_at: "2026-12-02T09:30:00Z" }]);
+      ihImport(items, []);
+      save(); go("drafts");
+    });
+    await p.waitForTimeout(200);
+    const r = await p.evaluate(() => ({ n: drafts().length, txt: document.querySelector("main").innerText, sw: document.documentElement.scrollWidth, w: innerWidth }));
+    ok(r.n == 2 && /银行/.test(r.txt) && /公园/.test(r.txt), "T2 " + vw + ": due bozze arrivate, nessun doppione al secondo arrivo");
+    ok(/creata il 02\/12\/2026/.test(r.txt) && /inglese provvisorio: bank/.test(r.txt) && /Vocaboli · HSK3/.test(r.txt), "T2 " + vw + ": data, inglese provvisorio, categoria e tag nell'elenco");
+    ok(r.sw <= r.w, "T2 " + vw + ": nessuno scorrimento orizzontale");
+    await shot(p, "t2-bozze-" + vw);
+    await p.close();
+  }
+}
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2 })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

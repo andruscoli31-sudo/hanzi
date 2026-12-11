@@ -151,9 +151,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=12;
+const SCHEMA=13;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.10.3";
+const APP_VERSION="2026.12.11.1";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -166,6 +166,8 @@ console.info("Hanzi SRS "+APP_VERSION);
         Gli elementi esistenti restano senza u (vale 0): a parità vince l'archivio salvato più di recente, come prima.
    v11: immagini. Si toglie l'immagine automatica (autoImg e il suo autore) dove non c'è una scelta a mano (img o imgPref): verrà cercata di nuovo,
         solo per le parole concrete e con il filtro sul titolo. img, imgPref, imgBlock e imgQuery non cambiano; _imgOff non serve più.
+   v13: Tappa 2 (parole da Interactive Hanzi): campi facoltativi sulle voci del dizionario, ihId (id della parola in lexical_items) ed enProv
+        (inglese provvisorio, mai preso per la traduzione). Nessun dato esistente cambia.
    v12: immagini. Le ricerche della v11 (cinese + italiano) non trovavano quasi nulla e segnavano imgNoMatch: il segno si toglie dove non c'è
         un'immagine tolta a mano (imgBlock vuoto), così la parola viene cercata di nuovo con il termine inglese. Nessun altro campo cambia. */
 function migrate(o){const v=o.schemaVersion||0;
@@ -1309,6 +1311,26 @@ function syncDictCards(){const byDict=new Map(),reps=id=>Object.keys(D.srs).filt
   c.zh=x.zh;c.py=x.py||"";c.it=x.it||"";c.cats=cats;c.tags=tags;c.ex=x.ex||"";c.exPy="";c.exIt=""});
  const gone=D.cards.filter(c=>c.dictId&&!keep.has(c.dictId)).map(c=>c.id);
  if(gone.length){D.cards=D.cards.filter(c=>!c.dictId||keep.has(c.dictId));Object.keys(D.srs).forEach(k=>{if(gone.includes(k.split(":")[0]))delete D.srs[k]})}}
+/* TAPPA 2 · Parole da Interactive Hanzi. Sola lettura: Hanzi legge lexical_items (e drafts per la data di creazione) e non scrive nulla
+   nel database condiviso (un solo scrittore per dato). Arrivano le parole inviate da Interactive Hanzi (extra.hanzi). Chiave naturale:
+   caratteri + pinyin senza toni. Le parole già qui (stesso carattere e stesso pinyin, o pinyin ancora vuoto) non si duplicano; le voci
+   nate in Hanzi (legacy_dict_id / legacy_card_id) restano com'erano; una voce cancellata qui (lapide) non torna. Il ripasso resta
+   collegato alla carta per id: la carta nasce da syncDictCards solo quando la voce ha pinyin e traduzione. */
+const pyKey=p=>String(p||"").normalize("NFD").replace(/[\u0300-\u036f\s\d]/g,"").toLowerCase();
+const tms=v=>typeof v=="number"?v:Date.parse(v)||0;
+function ihImport(items,drs){let n=0;
+ const when=new Map();(drs||[]).forEach(d=>{const t=tms(d.created_at);if(d.lexical_item_id&&t&&!(when.get(d.lexical_item_id)<=t))when.set(d.lexical_item_id,t)});
+ (items||[]).forEach(r=>{const hz=r.extra&&r.extra.hanzi,zh=dnormZ(r.characters);if(!hz||!zh||r.legacy_dict_id||r.legacy_card_id)return;
+  const id="ih_"+r.id,py=hz.py||r.pinyin||"",k=pyKey(py),tags=Array.isArray(hz.tags)?hz.tags.filter(Boolean):[],
+   cat=["Vocaboli","Frasi","Testi"].includes(hz.cat)?hz.cat:catOf(zh),ex=D.dict.find(x=>x.id==id);
+  if(ex){/* già arrivata: i campi nuovi riempiono solo i vuoti */
+   [["py",py],["it",hz.it],["ex",hz.ex],["enProv",hz.enProv]].forEach(([f,v])=>{if(v&&!ex[f])ex[f]=v});
+   if(tags.length&&!(ex.tags||[]).length)ex.tags=tags;return}
+  if(D.del["dict:"+id])return;
+  const same=x=>dnormZ(x.zh)==zh&&(!x.py||pyKey(x.py)==k);
+  if(D.dict.some(same)||D.cards.some(c=>!c.dictId&&same(c)))return;
+  D.dict.push({id,ihId:r.id,zh:r.characters,py,pos:"",it:hz.it||"",enProv:hz.enProv||"",tags,ex:hz.ex||"",tit:"",cat,ts:when.get(r.id)||tms(r.created_at)||Date.now()});n++});
+ return n}
 /* BOZZE */
 /* Aggiunge una parola alle Bozze (da qualsiasi punto dell'app). Restituisce la voce, o null se esiste già. */
 function draftAdd(zh,o={}){zh=String(zh||"").trim();if(!cjk(zh))return toast("Serve almeno un carattere cinese"),null;
@@ -1343,6 +1365,7 @@ function draftApply(){const P=DRPV;if(!P)return;const now=Date.now();
  P.add.forEach(({e})=>D.dict.push({id:uid(),zh:e.zh,py:e.py,pos:"",it:e.it,tags:e.tags,ex:e.ex,tit:"",cat:catOf(e.zh),ts:now}));
  const n=P.upd.length+P.add.length;DRPV=null;save();toast(n+(n==1?" carta creata":" carte create")+(P.dup.length?" · "+P.dup.length+" già presenti":""));render()}
 function draftDel(id){D.dict=D.dict.filter(x=>x.id!=id);delete DRSEL[id];save();render()}
+const fdtFull=n=>new Date(n).toLocaleString("it",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 function draftView(){const L=drafts(),fd=n=>new Date(n).toLocaleDateString("it",{day:"numeric",month:"short"});
  const P=DRPV,pv=P?`<div class=box><b>Anteprima</b>
   <p><small>${P.upd.length} bozze completate · ${P.add.length} parole nuove · ${P.dup.length} già presenti (saltate) · ${P.bad.length} righe scartate</small></p>
@@ -1356,7 +1379,7 @@ function draftView(){const L=drafts(),fd=n=>new Date(n).toLocaleDateString("it",
  <div class=row style="gap:6px"><button class=pri style="flex:1;font-size:17px;padding:14px" onclick="draftCopy()">Copia tutto per l'AI</button>
  <select aria-label="Cosa copiare" style="width:auto;margin:0" onchange="DRMODE=this.value">${[["all","tutte"],["sel","solo le selezionate"],["new","solo non ancora copiate"]].map(([v,l])=>`<option value=${v} ${v==DRMODE?"selected":""}>${l}</option>`).join("")}</select></div>
  ${L.some(x=>x.sent)?`<button class=g onclick="draftUnsent()">Segna tutte come non inviate</button>`:""}
- <div class=box>${L.length?L.map(x=>`<div class=item style="cursor:default"><input type=checkbox aria-label="Seleziona" ${DRSEL[x.id]?"checked":""} onchange="DRSEL['${x.id}']=this.checked" style="width:auto;margin:0"><span class=zh style="min-width:0">${esc(x.zh)}</span><span style="flex:1"><small>${esc(x.py||"pinyin mancante")}<br>${esc(x.it||"traduzione mancante")}</small></span>
+ <div class=box>${L.length?L.map(x=>`<div class=item style="cursor:default"><input type=checkbox aria-label="Seleziona" ${DRSEL[x.id]?"checked":""} onchange="DRSEL['${x.id}']=this.checked" style="width:auto;margin:0"><span class=zh style="min-width:0">${esc(x.zh)}</span><span style="flex:1"><small>${esc(x.py||"pinyin mancante")}<br>${esc(x.it||"traduzione mancante")}${!x.it&&x.enProv?`<br><i class=mu>inglese provvisorio: ${esc(x.enProv)}</i>`:""}<br><span class=mu>${esc(x.cat||"")}${(x.tags||[]).length?" · "+esc(x.tags.join(", ")):""}${x.ts?` · creata il ${fdtFull(x.ts)}`:""}</span></small></span>
   ${x.sent?`<span class=badge>inviata ${fd(x.sent)} <button class=g style="padding:2px 6px" aria-label="Annulla segno di invio" onclick="draftUnsent('${x.id}')">✕</button></span>`:""}
   <button class=g aria-label="Modifica" onclick="sheetOpen('${x.id}','edit')">✎</button><button class=g aria-label="Elimina" onclick="draftDel('${x.id}')">🗑</button></div>`).join(""):"<p class=mu>Nessuna bozza. Le parole nuove senza pinyin o traduzione compaiono qui.</p>"}</div>
  <div class=box><b>Incolla la risposta dell'AI</b><textarea id=drai rows=5 placeholder="学生;xuésheng;HSK1;studente. 我是学生。">${P?esc(P.raw):""}</textarea><button onclick="draftRead()">Leggi la risposta</button></div>${pv}`}
@@ -1533,6 +1556,9 @@ async function sync(){if(!synInit())return synMsg("Sincronizzazione non disponib
    try{localStorage.setItem(K,JSON.stringify(M))}catch(e){return synMsg("Memoria locale piena: sincronizzazione sospesa, nessun dato modificato")}
    D=M;bindAll();syncDictCards();SNAP=snapOf(D);LEXV++;
    if(dataSig(D)!=before&&!SHEET&&!NOTE)render()}
+  try{const [li,dr]=await Promise.all([SB.from("lexical_items").select("id,characters,pinyin,extra,legacy_card_id,legacy_dict_id,created_at").is("deleted_at",null),
+    SB.from("drafts").select("lexical_item_id,created_at").eq("kind","word").is("deleted_at",null)]);
+   if(!li.error&&ihImport(li.data,dr.error?[]:dr.data)){D.updatedAt=Date.now();syncDictCards();stamp();localStorage.setItem(K,JSON.stringify(D));LEXV++;if(!SHEET&&!NOTE)render()}}catch(e){}
   const w=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:cloudOf(D),updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
   if(w.error)return synMsg("Invio al cloud non riuscito: "+w.error.message+". I dati di questo dispositivo sono al sicuro.");
   localStorage.setItem("hanzisrs.synced",String(Date.now()));synMsg("Sincronizzato alle "+new Date().toLocaleTimeString("it",{hour:"2-digit",minute:"2-digit"}))}
