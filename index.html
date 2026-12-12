@@ -5,7 +5,7 @@
 /* SISTEMA DI DESIGN: tutti i colori, gli spazi, i raggi, le ombre e i caratteri sono variabili qui.
    Chiaro di default; scuro con il sistema (tema Automatico) o con data-theme=dark. */
 :root{--bg:#f5f4f1;--bg2:#ecebe6;--fg:#1b1a19;--mu:#615e58;--card:#ffffff;--bd:#dedbd4;--onac:#ffffff;--scrim:rgba(20,18,16,.5);
- --acl:#b4332b;--acd:#f07a70;--ac:var(--acl);--ok:#2b7a4b;--no:#b4332b;
+ --acl:#b4332b;--acd:#f07a70;--ac:var(--acl);--ok:#2b7a4b;--no:#b4332b;--vio:#8a2cff;
  --g1:#c0392b;--g2:#a35200;--g3:#2b7a4b;--g4:#1d5fbf;
  --v-recognition:#1d5fbf;--v-production:#7b2fbe;--v-pinyin:#b34700;--v-listening:#0d7470;
  --t1:#c62828;--t2:#a35200;--t3:#2e7d32;--t4:#1565c0;--t5:#5f5f5f;
@@ -23,6 +23,7 @@
  --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--ic-blu:#7fb0dc;--ic-ocra:#e0a64a;--ic-verde:#5cc28a;--ic-ardesia:#a3abb3;--ic-rosso:#f07a70;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}
 /* Colore di accento (Impostazioni → Aspetto): [chiaro, scuro] */
 [data-accent=blu]{--acl:#1d5fbf;--acd:#7aa7ff}[data-accent=verde]{--acl:#2b7a4b;--acd:#5cc28a}[data-accent=viola]{--acl:#6d3fb5;--acd:#b49cf0}[data-accent=arancio]{--acl:#a34a00;--acd:#f0a24b}[data-accent=ardesia]{--acl:#3d4f63;--acd:#a9bdd2}
+.free{background:var(--vio);color:#fff;border:1px solid transparent}.free:focus-visible{outline:3px solid color-mix(in srgb,var(--vio) 40%,transparent);outline-offset:2px}
 /* Colori dei toni: contrasto alto o disattivati */
 :root[data-tones=alto]{--t1:#a31515;--t2:#7a3d00;--t3:#1b5e20;--t4:#0d47a1;--t5:#424242}
 @media(prefers-color-scheme:dark){:root[data-tones=alto]:not([data-theme="light"]){--t1:#ffa39e;--t2:#ffcc80;--t3:#a5d6a7;--t4:#a8ceff;--t5:#e0e0e0}}:root[data-theme=dark][data-tones=alto]{--t1:#ffa39e;--t2:#ffcc80;--t3:#a5d6a7;--t4:#a8ceff;--t5:#e0e0e0}
@@ -397,6 +398,7 @@ function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length
  return head+`<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
  ${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
+ <button class="free big" onclick="frOpen()">Ripasso illimitato</button>
  <button class=g style="width:100%" onclick="selOpen()">Contenuti: ${selLabel()}</button>`}
 /* CURSORE (un solo componente per tutti gli input range): parte percorsa, tacche per i valori discreti,
    etichetta del valore che segue la maniglia durante il trascinamento. Tastiera e lettori di schermo: nativi + aria-valuetext */
@@ -891,6 +893,33 @@ document.addEventListener("dblclick",e=>{const w=e.target.closest&&e.target.clos
 document.addEventListener("keydown",e=>{if(NOTE&&e.key=="Escape"){e.preventDefault();back();return}if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();back();return}
  if(e.key=="Tab"){const f=[...document.querySelectorAll("#sheet button,#sheet input,#sheet textarea")];if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}});
+/* RIPASSO ILLIMITATO: senza scadenze né limiti giornalieri, fuori dall'algoritmo di ripasso e dalle statistiche.
+   Non tocca D.srs né D.log: nessuna valutazione, solo carte da girare. Filtri e ordine valgono per la sessione. */
+const FRF={cats:[],sk:"all",order:"casuale",list:null,i:0,back:0};
+function frPool(){const A=FRF.sk=="all"?SK:[FRF.sk],cs=FRF.cats;
+ return D.cards.filter(okc).filter(c=>!cs.length||c.cats.some(x=>cs.includes(x))).flatMap(c=>A.map(sk=>({c,sk})))}
+function frBuild(){const L=frPool();
+ if(FRF.order=="casuale")for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
+ FRF.list=L;FRF.i=0;FRF.back=0}
+function frOpen(){FRF.list=null;go("free")}
+function frNext(d){const n=FRF.list.length;if(!n)return;FRF.i=(FRF.i+d+n)%n;FRF.back=0;render()}
+function frCat(k){const s=FRF.cats;FRF.cats=s.includes(k)?s.filter(x=>x!=k):[...s,k];FRF.list=null;render()}
+function frSet(k,v){FRF[k]=v;FRF.list=null;render()}
+function freeView(){if(!D.cards.length)return `<div class=row><h2>Ripasso illimitato</h2></div><div class=box>Il tuo archivio è vuoto.</div>`;
+ if(!FRF.list)frBuild();
+ const cats=[...new Set(D.cards.filter(okc).flatMap(c=>c.cats))].sort();
+ const chip=(on,lab,attr)=>`<button aria-pressed=${on} class="${on?"pri":""}" ${attr}>${lab}</button>`;
+ const filters=`<div class=box><b>Filtri</b>
+  <div class=btns role=group aria-label="Categorie">${cats.map(k=>chip(FRF.cats.includes(k),esc(k),`onclick="frCat(this.dataset.k)" data-k="${esc(k)}"`)).join("")||"<small class=mu>Nessuna categoria</small>"}</div>
+  <div class=btns role=group aria-label="Modalità di apprendimento">${["all",...SK].map(k=>chip(FRF.sk==k,k=="all"?"Tutte":SKN[k],`onclick="frSet('sk','${k}')"`)).join("")}</div>
+  <div class=btns role=group aria-label="Ordine">${[["casuale","Casuale"],["ordine","In ordine"]].map(([k,l])=>chip(FRF.order==k,l,`onclick="frSet('order','${k}')"`)).join("")}</div></div>`;
+ const L=FRF.list;
+ if(!L.length)return `<div class=row><h2>Ripasso illimitato</h2></div>${filters}<div class=box>Nessuna carta con questi filtri.</div>`;
+ const it=L[FRF.i%L.length];
+ return `<div class=row><h2>Ripasso illimitato</h2><small>${FRF.i%L.length+1}/${L.length}</small></div>${filters}
+ <div id=card class=card data-sk="${it.sk}" data-word="${it.c.id}" aria-live=polite>${cardFace(it.c,it.sk,FRF.back)}</div>
+ <div class=acts><button class=g onclick="frNext(-1)">← Precedente</button><button class=g onclick="FRF.back=1-FRF.back;render()">↻ Gira</button><button class="free" onclick="frNext(1)">Avanti →</button></div>
+ <p><small>Nessun punteggio: questi ripassi non cambiano il ripasso programmato e non entrano nelle statistiche.</small></p>`}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
@@ -1113,7 +1142,7 @@ function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
  const n=$("#setnone");if(n)n.style.display=any?"none":""}
 /* Versioni delle carte: descrizione */
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView},AFTER={home:afterHome,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView},AFTER={home:afterHome,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
@@ -1418,7 +1447,7 @@ function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disp
  const Z=zhVoices(),v=Z.find(x=>x.name==D.set.voice)||Z[0];if(v)u.voice=v;speechSynthesis.speak(u)}
 /* NOTE: un solo sistema. Una nota è libera oppure collegata a un elemento: n.ref={tipo,id}
    tipo: "parola" (carta), "frase" (Frasario), "testo" (Testo del Dizionario), "voce" (voce del Dizionario o bozza) */
-const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note"};
+const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso illimitato"};
 const NTIPI={parola:"Parola",frase:"Frase",testo:"Testo",voce:"Voce del dizionario"};
 /* Elemento collegato a una nota: {zh, open} oppure null */
 function noteTarget(r){if(!r)return null;
