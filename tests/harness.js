@@ -66,7 +66,7 @@ function makeApp(opts = {}) {
           ? { eq: () => ({ maybeSingle: () => srv.fail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: cp(srv.row), error: null }) }) }
           /* lexical_items / drafts (opts.server.tables): sola lettura, righe non cancellate */
           : { is: () => srv.fail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: cp((srv.tables || {})[table] || []), error: null }), eq: () => ({ is: () => Promise.resolve({ data: cp((srv.tables || {})[table] || []), error: null }) }) },
-        upsert: row => { if (srv.fail) return Promise.resolve({ error: { message: "offline" } }); srv.writes = (srv.writes || 0) + 1; srv.row = cp(row); return Promise.resolve({ error: null }) }
+        upsert: row => { if (srv.fail) return Promise.resolve({ error: { message: "offline" } }); if (srv.rls) return Promise.resolve({ error: { code: "42501", message: 'new row violates row-level security policy for table "user_data"' } }); srv.writes = (srv.writes || 0) + 1; srv.row = cp(row); return Promise.resolve({ error: null }) }
       })
     };
     ctx.supabase = { createClient: () => client };

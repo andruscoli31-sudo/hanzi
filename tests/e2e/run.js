@@ -634,7 +634,7 @@ async function blockT2(b) {
     await p.evaluate(() => {
       const row = (id, characters, pinyin, hz) => ({ id, characters, pinyin, created_at: "2026-12-02T09:30:00Z", extra: { hanzi: hz } });
       const items = [row("a", "银行", "yínháng", { py: "yínháng", enProv: "bank", tags: ["HSK3"], cat: "Vocaboli" }), row("b", "公园", "gōngyuán", { py: "gōngyuán", it: "", enProv: "park" })];
-      ihImport(items, [{ lexical_item_id: "a", created_at: "2026-12-02T09:30:00Z" }]);
+      ihImport(items, [{ lexical_item_id: "a", created_at: "2026-12-02T09:30:00Z", extra: { sent_at: Date.UTC(2026, 11, 3, 8, 15) } }]);
       ihImport(items, []);
       save(); go("drafts");
     });
@@ -642,6 +642,7 @@ async function blockT2(b) {
     const r = await p.evaluate(() => ({ n: drafts().length, txt: document.querySelector("main").innerText, sw: document.documentElement.scrollWidth, w: innerWidth }));
     ok(r.n == 2 && /银行/.test(r.txt) && /公园/.test(r.txt), "T2 " + vw + ": due bozze arrivate, nessun doppione al secondo arrivo");
     ok(/creata il 02\/12\/2026/.test(r.txt) && /inglese provvisorio: bank/.test(r.txt) && /Vocaboli · HSK3/.test(r.txt), "T2 " + vw + ": data, inglese provvisorio, categoria e tag nell'elenco");
+    ok(/inviata da Interactive Hanzi il 0?3\/12\/2026/.test(r.txt), "T2 " + vw + ": data di invio nell'elenco");
     ok(r.sw <= r.w, "T2 " + vw + ": nessuno scorrimento orizzontale");
     await shot(p, "t2-bozze-" + vw);
     await p.close();
