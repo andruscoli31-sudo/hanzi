@@ -32,7 +32,11 @@ L'interfaccia è in italiano. Il codice, i commenti e i messaggi di commit posso
 - `D.log[]`: storico. Eventi `k:"s"` (flashcard) con `g` (1-4), `sk` (competenza), `ok`, `n` (nuova); eventi `k:"e"` (esercizi) con `sk`, `ok`, `ms`.
 - `D.sents`, `D.dict` (dizionario personale: le voci senza pinyin o traduzione sono le «Bozze»; campo facoltativo `seg` = scomposizione in parole), `D.notes` (`ref={tipo,id}` se collegata), `D.set` (impostazioni: un solo registro `SETS` in `index.html` con default consigliati; `profile`, `custom`), `D.undo`.
 - Sincronizzazione per elemento: `u` (ultima modifica) su carte, frasi, note, voci e schede, assegnato da `save()`; `D.del` = lapidi delle cancellazioni (`"tipo:id"` → momento); `D.setU` per le impostazioni.
-- `schemaVersion` attuale: 12 (v11: tolte le immagini automatiche senza scelta a mano; v12: tolto il segno «nessuna immagine» delle vecchie ricerche).
+- `schemaVersion` attuale: 13 (v11: tolte le immagini automatiche senza scelta a mano; v12: tolto il segno «nessuna immagine» delle vecchie ricerche; v13: campi facoltativi `ihId` ed `enProv` sulle voci del dizionario, nessun dato cambia).
+
+## Parole da Interactive Hanzi (Tappa 2)
+
+A ogni `sync()` Hanzi **legge** (mai scrive) `lexical_items` e `drafts` dal database condiviso. `ihImport` porta nelle Bozze le parole inviate da Interactive Hanzi (`extra.hanzi`): voce `D.dict` con id `ih_<id>`, `ihId`, data di creazione in `ts` (la più vecchia tra le bozze della parola), `enProv` = inglese provvisorio (mostrato come tale, mai al posto dell'italiano), `tags`, `cat`, `ex`. Chiave naturale: caratteri + pinyin senza toni; le voci già presenti (anche con pinyin vuoto), quelle nate in Hanzi (`legacy_dict_id`/`legacy_card_id`) e quelle cancellate qui (lapide) non si ricreano. Un nuovo arrivo riempie solo i campi vuoti. La carta di ripasso nasce solo con pinyin e traduzione italiana (`syncDictCards`), il ripasso resta collegato per id come prima. Non scritto: `legacy_card_id` nel database (un solo scrittore per dato). Test: `tests/unit/n_tappa2.test.js`, blocco e2e `Q`.
 
 ## Ponte con Interactive Hanzi
 

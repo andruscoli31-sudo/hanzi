@@ -25,6 +25,7 @@ node --test unit/*.test.js
 | `unit/k_backimg.test.js` | immagini: solo nomi concreti, filtro sul titolo, «Cerca immagine», Togli, precaricamento, sincronizzazione, migrazione v11 con 50 carte |
 | `unit/l_fase2.test.js` | eliminazione delle categorie, suoni, gesto Indietro, niente doppioni nell'Approfondimento |
 | `unit/m_fase3.test.js` | griglia HSK (stato, zoom, Studia), Leggi un testo (scomposizione, evidenziazione, Bozze, escape), ponte con Interactive Hanzi |
+| `unit/n_tappa2.test.js` | parole da Interactive Hanzi: migrazione v13 con backup, arrivo, chiave naturale senza doppioni, campi mancanti, data e ora nelle Bozze, sync in sola lettura |
 
 ## Test nell'interfaccia (Playwright)
 

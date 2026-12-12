@@ -61,8 +61,11 @@ function makeApp(opts = {}) {
     const srv = opts.server, cp = o => o == null ? o : JSON.parse(JSON.stringify(o));
     const client = {
       auth: { getSession: () => Promise.resolve({ data: { session: srv.session || null } }), onAuthStateChange() {}, signOut: () => Promise.resolve({}) },
-      from: () => ({
-        select: () => ({ eq: () => ({ maybeSingle: () => srv.fail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: cp(srv.row), error: null }) }) }),
+      from: table => ({
+        select: () => table == "user_data"
+          ? { eq: () => ({ maybeSingle: () => srv.fail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: cp(srv.row), error: null }) }) }
+          /* lexical_items / drafts (opts.server.tables): sola lettura, righe non cancellate */
+          : { is: () => srv.fail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: cp((srv.tables || {})[table] || []), error: null }), eq: () => ({ is: () => Promise.resolve({ data: cp((srv.tables || {})[table] || []), error: null }) }) },
         upsert: row => { if (srv.fail) return Promise.resolve({ error: { message: "offline" } }); srv.writes = (srv.writes || 0) + 1; srv.row = cp(row); return Promise.resolve({ error: null }) }
       })
     };

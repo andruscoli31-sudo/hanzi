@@ -187,7 +187,7 @@ test("impostazioni: dati vecchi senza le voci immagini prendono i valori consigl
   assert.equal(app.run("D.set.imgOffline"), 10);
   assert.equal(app.run("D.set.imgAuto"), 1);
   assert.equal(app.run("D.set.newPerDay"), 7); assert.equal(app.run("D.set.theme"), "dark"); assert.equal(app.run("D.set.ro.max"), 9);
-  assert.equal(app.run("D.schemaVersion"), 12);
+  assert.equal(app.run("D.schemaVersion"), 13);
   const x = app.run('SE("imgOffline")');
   assert.deepEqual([x.min, x.max, x.step, x.def, x.t], [5, 30, 5, 10, "range"]);
   assert.equal(app.run('setValid(SE("imgOffline"),17)'), 15);
@@ -360,7 +360,7 @@ test("dati reali finti: 50 carte con progressi FSRS e immagini vecchie; migrazio
   const real = makeApp({ now: NOW, server: srv, data: JSON.parse(JSON.stringify(before)) });
   Object.assign(real.ctx, { URL, caches: app.ctx.caches, Request: app.ctx.Request, fetch: app.ctx.fetch });
   /* migrazione v11: backup completo, immagini automatiche senza scelta a mano tolte, il resto identico */
-  const bk = Object.keys(real.store).filter(k => /^hanzisrs\.backup-v12-/.test(k));
+  const bk = Object.keys(real.store).filter(k => /^hanzisrs\.backup-v\d+-/.test(k));
   assert.equal(bk.length, 1, "backup prima della migrazione");
   assert.equal(JSON.stringify(JSON.parse(real.store[bk[0]]).cards), JSON.stringify(before.cards), "il backup contiene i dati di prima");
   const C = real.run("D.cards");
@@ -384,7 +384,7 @@ test("dati reali finti: 50 carte con progressi FSRS e immagini vecchie; migrazio
   assert.ok(srv.writes >= 2);
   const p1 = prog(); if (p1 != p0) { let i = 0; while (p1[i] == p0[i]) i++; assert.fail("differenza: …" + p0.slice(i - 120, i + 60) + " ⟶ " + p1.slice(i - 120, i + 60)) }
   assert.equal(JSON.stringify(srv.row.payload.srs), JSON.stringify(before.srs), "nel cloud gli stessi progressi");
-  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 12);
+  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 13);
 });
 
 test("migrazione v12: con backup, il segno «nessuna immagine» delle vecchie ricerche si toglie; quello di «Togli» resta; nient'altro cambia", () => {
@@ -393,12 +393,12 @@ test("migrazione v12: con backup, il segno «nessuna immagine» delle vecchie ri
   const srs = { a: st(NOW - 9 * DAY, NOW - 5 * DAY, NOW + DAY, { reps: 4 }) }, log = [{ k: "s", t: NOW - DAY, id: "a", sk: "recognition", g: 3, ok: true }];
   const before = data0(cards, srs, { schemaVersion: 11, log });
   const app = makeApp({ now: NOW, data: JSON.parse(JSON.stringify(before)) });
-  const bk = Object.keys(app.store).filter(k => /^hanzisrs\.backup-v12-/.test(k));
+  const bk = Object.keys(app.store).filter(k => /^hanzisrs\.backup-v\d+-/.test(k));
   assert.equal(bk.length, 1); assert.equal(JSON.stringify(JSON.parse(app.store[bk[0]]).cards), JSON.stringify(before.cards));
   const C = app.run("D.cards");
   assert.equal(C[0].imgNoMatch, undefined); assert.equal(C[0].u, 7);
   assert.equal(C[1].imgNoMatch, 1);
   assert.equal(C[2].img, "data:image/png;base64,AAAA"); assert.equal(C[2].imgPref, "https://u/p.jpg"); assert.equal(C[2].imgQuery, "pesce rosso");
   assert.equal(JSON.stringify(app.run("D.srs")), JSON.stringify(before.srs)); assert.equal(JSON.stringify(app.run("D.log")), JSON.stringify(before.log));
-  assert.equal(app.run("D.schemaVersion"), 12);
+  assert.equal(app.run("D.schemaVersion"), 13);
 });
