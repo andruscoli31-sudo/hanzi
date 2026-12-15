@@ -1,5 +1,5 @@
 /* Esercizio frase per frase con i toni: pinyin senza segni, prima i caratteri e poi i toni (pannello acceso), niente soluzioni fino
-   alla fine, confronto con caratteri e toni, registro separato (k:"c" caratteri, k:"t" toni), esito salvato, migrazione v17 → v18 */
+   alla fine, confronto con caratteri e toni, registro separato (k:"c" caratteri, k:"t" toni), esito salvato, migrazione da v17 */
 const test = require("node:test"), assert = require("node:assert");
 const { makeApp, card, st, data, DAY } = require("../harness");
 const NOW = Date.UTC(2026, 11, 15, 18), SZ = 300;
@@ -76,14 +76,14 @@ test("interrompere l'esercizio non scrive nulla nel registro", async () => {
   assert.deepEqual([app.run("WX"), app.run("TN"), app.run("D.log").length], [null, null, 0]);
 });
 
-test("migrazione v17 → v18: backup completo, nessun dato cambia", () => {
+test("migrazione da v17 alla versione attuale: backup completo, nessun dato cambia", () => {
   const d = deck({ wrPanel: true }, { schemaVersion: 17, log: [{ k: "t", t: NOW - DAY, id: "a", zh: "你", sy: "ni", e: 3, g: 3, ok: 1, m: "solo", x: "carte", ms: 2000 }] });
   const before = JSON.parse(JSON.stringify(d));
   const app = makeApp({ now: NOW, data: d });
-  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v18-"));
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + app.run("SCHEMA") + "-"));
   assert.equal(bk.length, 1);
   assert.deepEqual(JSON.parse(app.store.getItem(bk[0])), before);
   const D = app.run("D");
-  assert.equal(D.schemaVersion, 18);
+  assert.equal(D.schemaVersion, app.run("SCHEMA"));
   assert.deepEqual(JSON.parse(JSON.stringify([D.cards, D.srs, D.log, D.writes])), [before.cards, before.srs, before.log, before.writes]);
 });

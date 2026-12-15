@@ -65,6 +65,17 @@ Scrittura → «Pannello dei toni» → «Attiva pannello di scrittura» (spento
 
 Con il pannello acceso, anche l'esercizio frase per frase di «Testo da pinyin» (e «Esercizio su tutte le frasi») cambia: la frase si vede in pinyin senza segni, scrivi prima i caratteri e poi, dopo «Avanti», disegni i toni della stessa frase. Alla fine il confronto mostra caratteri e toni; una frase è corretta se sono giusti tutti e due.
 
+## Toni e scrittura nel ripasso
+
+Impostazioni → Ripasso, due interruttori spenti di default:
+
+- **Pannello dei toni nel ripasso**: nel ripasso e nel Ripasso infinito, sulle carte con il pinyin, compare «♪ Toni». Si apre lo stesso pannello della sezione Scrittura, con la carta in alto: disegni i toni e tocchi «Verifica». L'app evidenzia una valutazione (Non la so, Difficile, Bene, Facile) ma non la sceglie: la confermi tu, con i pulsanti o con lo swipe sulla carta come sempre. Nel Ripasso infinito i toni vanno solo nelle statistiche.
+- **Scrittura obbligatoria**: nel ripasso il pannello si apre da solo su ogni carta e scrivi la faccia nascosta. Se vedi la traduzione (o senti l'audio) scrivi il carattere nel pannello, poi i toni; se vedi il carattere scrivi le lettere del pinyin e i toni (modalità «Lettere + tono» fissa). Anche qui l'esito suggerisce una valutazione e decidi tu. La ✕ chiude il pannello per quella carta.
+
+Swipe sulla barra del pannello = cambia modalità; swipe sulla carta = valutazione, come prima.
+
+Statistiche → «Scrittura e toni»: confronto tra toni e caratteri, successo per tipo di esercizio, andamento per settimana o per mese (con filtri), caratteri con errori ricorrenti, tratti più difficili (solo con almeno 20 caratteri scritti nella scrittura obbligatoria), punti di forza. Dove mancano i dati: «Nessun dato ancora». Da qui si esportano in CSV i toni e i caratteri.
+
 ## Scrittura a mano
 
 Nelle versioni Produzione e Ascolto, «✍ Scrivi» apre un riquadro dove scrivere il carattere con il dito o il mouse. Il riconoscimento avviene nel telefono, senza internet. Mostra il carattere giusto e suggerisce una valutazione, che scegli tu. Funziona meglio con l'ordine dei tratti standard; se non riconosce bene, puoi scrivere nel campo di testo con qualsiasi tastiera.

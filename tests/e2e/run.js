@@ -1065,11 +1065,151 @@ async function blockT2(b) {
     await p.close();
   }
 }
+/* Fasi B + C: pannello dei toni nel ripasso e nel Ripasso infinito, scrittura obbligatoria (carattere visibile → pinyin e toni;
+   traduzione visibile → carattere nel pannello, poi toni), valutazione suggerita confermata, swipe sulla barra e sulla carta,
+   statistiche «Scrittura e toni». Telefono, tablet orizzontale, computer in tema scuro. Screenshot in docs/screenshots/fase-b-c/ */
+const RTS = path.join(ROOT, "docs", "screenshots", "fase-b-c");
+function rtSeed(now, set) {
+  const S = (due, D) => ({ reps: 3, lapses: 0, S: 4, D: D || 5, due, last: now - 4 * DAY, first: now - 20 * DAY, lg: 3, cons: 0, eerr: 0 });
+  return { schemaVersion: 18, cards: [{ id: "n1", src: "esterno", zh: "你好", py: "nǐ hǎo", it: "ciao", cats: ["HSK 1"], tags: [] }, { id: "p1", src: "esterno", zh: "大", py: "dà", it: "grande", cats: ["HSK 1"], tags: [] }],
+    srs: { n1: S(now - 9e4), p1: S(now + 9 * DAY), "p1:production": S(now - 6e4) }, log: [], sents: [], notes: [], dict: [], set: Object.assign({ hskAuto: false, skills: ["recognition", "production"] }, set) };
+}
+const DA = [[[.2, .38], [.8, .36]], [[.5, .15], [.49, .45], [.38, .68], [.2, .85]], [[.52, .48], [.65, .68], [.83, .85]]];
+/* tratti in un quadrato al centro del pannello (il pannello del ripasso è più largo che alto) */
+async function padDraw(p, lines) { const c = await p.locator("#padc").boundingBox(), s = Math.min(c.width, c.height), X = c.x + (c.width - s) / 2, Y = c.y + (c.height - s) / 2;
+  for (const L of lines) { await p.mouse.move(X + L[0][0] * s, Y + L[0][1] * s); await p.mouse.down();
+    for (const [x, y] of L.slice(1)) await p.mouse.move(X + x * s, Y + y * s, { steps: 6 }); await p.mouse.up() } }
+/* swipe dal centro dell'elemento; sulla carta dal bordo sinistro (al centro c'è il pulsante dell'audio, che non avvia il gesto) */
+async function swipe(p, sel, dx, dy) { const r = await p.locator(sel).boundingBox(), x = r.x + (sel.includes("#card") ? 14 : r.width / 2), y = r.y + r.height / 2;
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(200) }
+async function blockRipToni(b) {
+  fs.mkdirSync(RTS, { recursive: true });
+  const snap = (p, n) => p.screenshot({ path: path.join(RTS, n + ".png") });
+  /* 1. impostazioni spente di default, poi accese; migrazione v18 → v19 con backup */
+  let now = Date.now(), p = await open(b, rtSeed(now), { dpr: 2 });
+  const mg = await p.evaluate(() => ({ v: D.schemaVersion, bk: Object.keys(localStorage).filter(k => k.startsWith("hanzisrs.backup-v19-")).length, a: D.set.rvPanel, w: D.set.rvWrite }));
+  ok(mg.v == 19 && mg.bk == 1 && mg.a === false && mg.w === false, "Ripasso toni: migrazione v18 → v19 con backup, impostazioni spente " + JSON.stringify(mg));
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  ok(await p.locator("text=♪ Toni").count() == 0 && await p.locator(".tnw").count() == 0, "Ripasso toni: spento, ripasso come prima");
+  await p.evaluate(() => { REV = 0; go("set"); document.querySelector("details[data-sec=rip]").open = true }); await p.waitForTimeout(150);
+  await p.locator(".srow:has-text('Pannello dei toni nel ripasso') label.ck").click(); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !!D.set.rvPanel), "Ripasso toni: interruttore «Pannello dei toni nel ripasso» acceso dalle Impostazioni");
+  await p.locator(".srow:has-text('Scrittura obbligatoria') label.ck").scrollIntoViewIfNeeded(); await snap(p, "01-impostazioni-ripasso");
+  /* 2. ripasso classico con il pannello (telefono) */
+  await p.evaluate(() => { go("home") }); await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  if (await p.evaluate(() => CURSK != "recognition")) await p.evaluate(() => ans(3));
+  await p.waitForSelector("#card[data-sk=recognition]");
+  await p.click("button:has-text('♪ Toni')"); await p.waitForSelector(".tnw #tnc");
+  const L = await p.evaluate(() => { const c = document.querySelector(".tnw #card").getBoundingClientRect(), q = document.querySelector(".tnp").getBoundingClientRect(); return { H: innerHeight, c: [c.top, c.bottom], q: [q.top, q.height], sw: document.documentElement.scrollWidth, W: innerWidth } });
+  ok(L.c[0] < L.q[0] && L.q[1] > L.H * .28 && L.q[1] < L.H * .4 && L.sw <= L.W, "Ripasso toni 390: carta sopra, pannello in basso " + JSON.stringify(L));
+  await snap(p, "02-ripasso-pannello-telefono");
+  const srs0 = await p.evaluate(() => JSON.stringify(D.srs));
+  await drawTone(p, 3); await drawTone(p, 3);
+  await p.click(".tnw button:has-text('Verifica')"); await p.waitForTimeout(150);
+  const v = await p.evaluate(() => ({ sug: TN.sug, flip, t: D.log.filter(l => l.k == "t").map(l => l.x + l.ok), s: D.log.filter(l => l.k == "s").length }));
+  ok((v.sug == 3 || v.sug == 4) && v.flip == 1 && v.t.join() == "ripasso1,ripasso1" && v.s == 0 && await p.evaluate(s => JSON.stringify(D.srs) == s, srs0), "Ripasso toni: Verifica → Good (o Easy se veloce) suggerito, carta girata, toni nel registro, FSRS fermo " + JSON.stringify(v));
+  ok(await p.locator(".tnw .rate .sug").count() == 1 && await p.locator(`.tnw .rate .g${v.sug}.sug`).count() == 1, "Ripasso toni: pulsante suggerito evidenziato");
+  await p.locator(".tnw .rate").scrollIntoViewIfNeeded(); await snap(p, "03-ripasso-verifica-suggerimento");
+  /* swipe sulla carta = valutazione come prima (destra-basso = Bene) */
+  await p.locator(".tnw #card").scrollIntoViewIfNeeded();
+  await swipe(p, ".tnw #card", 160, 160);
+  const a = await p.evaluate(() => ({ s: D.log.filter(l => l.k == "s").map(l => l.g), tn: !!TN }));
+  ok(a.s.join() == "3" && !a.tn && await p.evaluate(s => JSON.stringify(D.srs) != s, srs0), "Ripasso toni: swipe sulla carta conferma la valutazione (Good), FSRS aggiornato, pannello chiuso " + JSON.stringify(a));
+  /* swipe sulla barra delle modalità: una carta nuova da ripassare */
+  await p.evaluate(() => { D.srs.n1.due = Date.now() - 1000; Q = null; flip = 0; render(); for (let k = 0; k < 3 && cur && cur.id != "n1"; k++) ans(3) }); await p.waitForSelector("#card[data-word=n1]");
+  await p.click("button:has-text('♪ Toni')"); await p.waitForSelector(".tnw #tnc");
+  await swipe(p, ".tnbar", -140, 0);
+  ok(await p.evaluate(() => D.set.tnMode) == "lettere" && await p.locator("#tnin").count() == 1, "Ripasso toni: swipe sulla barra → «Lettere + tono»");
+  await p.fill("#tnin", "nihao"); await p.locator(".tns").first().click(); await drawTone(p, 3); await drawTone(p, 3);
+  await snap(p, "04-swipe-barra-lettere-tono");
+  await swipe(p, ".tnbar", 140, 0);
+  ok(await p.evaluate(() => D.set.tnMode) == "solo", "Ripasso toni: swipe a destra → «Solo tono»");
+  await p.click(".tnw button[aria-label='Chiudi il pannello']"); await p.waitForTimeout(100);
+  ok(await p.locator(".tnw").count() == 0 && await p.locator("#card").count() == 1, "Ripasso toni: chiudi il pannello → carta normale");
+  /* 3. Ripasso infinito */
+  await p.evaluate(() => { REV = 0; FRF.sk = "recognition"; frOpen() }); await p.waitForSelector("#card");
+  await p.evaluate(() => { for (let k = 0; k < 20 && FRF.cur.c.id != "n1"; k++) frNext() }); await p.waitForSelector("#card[data-word=n1]");
+  await p.click("button:has-text('♪ Toni')"); await p.waitForSelector(".tnw #tnc");
+  ok(await p.locator(".tnw >> text=Ripasso infinito").count() >= 1 && await p.locator(".tnw .rate button[onclick='frAns(3)']").count() == 1, "Ripasso infinito: pannello con i pulsanti del Ripasso infinito");
+  await snap(p, "05-ripasso-infinito-pannello");
+  const srs1 = await p.evaluate(() => JSON.stringify(D.srs));
+  await drawTone(p, 3); await drawTone(p, 4);
+  await p.click(".tnw button:has-text('Verifica')"); await p.waitForTimeout(150);
+  const fi = await p.evaluate(() => ({ sug: TN.sug, t: D.log.filter(l => l.k == "t" && l.x == "infinito").map(l => l.e + ">" + l.g) }));
+  ok(fi.sug == 2 && fi.t.join() == "3>3,3>4" && await p.locator(".tnw .rate .g2.sug").count() == 1, "Ripasso infinito: un tono sbagliato → Difficile suggerito, toni nel registro (x:infinito) " + JSON.stringify(fi));
+  await p.locator(".tnw .rate").scrollIntoViewIfNeeded(); await snap(p, "06-ripasso-infinito-verifica");
+  await p.click(".tnw .rate .g2"); await p.waitForTimeout(150);
+  ok(await p.evaluate(s => JSON.stringify(D.srs) == s && D.log.some(l => l.k == "i"), srs1), "Ripasso infinito: D.srs mai toccato");
+  await p.close();
+  /* 4. scrittura obbligatoria (telefono): carattere visibile → pinyin e toni */
+  now = Date.now(); p = await open(b, rtSeed(now, { rvWrite: true }), { dpr: 2 });
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector(".tnw");
+  const first = await p.evaluate(() => CURSK);
+  const doRec = async () => {
+    ok(await p.locator(".tnw >> text=fissa nella scrittura obbligatoria").count() == 1 && await p.locator(".tnw .zh:has-text('你好')").count() == 1 && await p.locator("#tnin").count() == 1, "Obbligatoria: carattere visibile, pannello aperto da solo, «Lettere + tono» fissa");
+    await snap(p, "07-obbligatoria-carattere-visibile");
+    await swipe(p, ".tnbar", -140, 0);
+    ok(await p.evaluate(() => D.set.tnMode) == "solo" && await p.locator("#tnin").count() == 1, "Obbligatoria: lo swipe sulla barra non cambia la modalità fissa");
+    await p.fill("#tnin", "nihao"); await p.locator(".tns").first().click(); await drawTone(p, 3); await drawTone(p, 2);
+    await p.click(".tnw button:has-text('Verifica')"); await p.waitForTimeout(150);
+    ok(await p.evaluate(() => TN.sug == 2 && D.log.filter(l => l.k == "t" && l.x == "obbligatoria" && l.m == "lettere").length == 2) && await p.locator(".tnw .rate .g2.sug").count() == 1, "Obbligatoria: un tono sbagliato → Difficile suggerito, toni nel registro");
+    await p.locator(".tnw .rate").scrollIntoViewIfNeeded(); await snap(p, "08-obbligatoria-carattere-verifica");
+    await p.click(".tnw .rate .g2"); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => D.log.filter(l => l.k == "s").slice(-1)[0].g == 2), "Obbligatoria: valutazione confermata (Difficile)");
+  };
+  const doProd = async () => {
+    await p.waitForSelector(".tnw #padc"); await p.waitForFunction(() => !!HZT, null, { timeout: 15000 });
+    ok(await p.locator(".tnw .it:has-text('grande')").count() >= 1 && await p.locator("#tnc").count() == 0, "Obbligatoria: traduzione visibile, si scrive il carattere nel pannello");
+    await padDraw(p, DA); await snap(p, "09-obbligatoria-traduzione-visibile");
+    await p.click(".tnp button:has-text('Controlla')"); await p.waitForSelector(".tnw #tnc", { timeout: 15000 });
+    const c = await p.evaluate(() => D.log.filter(l => l.k == "c").map(l => [l.id, l.zh, l.v, l.x, Array.isArray(l.bs), l.got]));
+    ok(c.length == 1 && c[0].join() == "p1,大,ok,obbligatoria,true,大", "Obbligatoria: 大 scritto con il mouse, evento k:\"c\" con i tratti " + JSON.stringify(c));
+    ok(await p.locator(".tnw >> text=Ora i toni").count() == 1 && await p.evaluate(() => !!(TN.res === null || TN.res === undefined || !TN.done)), "Obbligatoria: poi i toni nel pannello");
+    await drawTone(p, 4); await snap(p, "10-obbligatoria-traduzione-toni");
+    await p.click(".tnw button:has-text('Verifica')"); await p.waitForTimeout(150);
+    const s = await p.evaluate(() => ({ sug: TN.sug, flip }));
+    ok((s.sug == 3 || s.sug == 4) && s.flip == 1 && await p.locator(".tnw >> text=✓ Caratteri").count() == 1, "Obbligatoria: carattere e tono giusti → Good o Easy suggerito " + JSON.stringify(s));
+    await p.locator(".tnw .rate").scrollIntoViewIfNeeded(); await snap(p, "11-obbligatoria-traduzione-verifica");
+    await p.click(".tnw .rate .g3"); await p.waitForTimeout(200);
+  };
+  if (first == "recognition") { await doRec(); await p.waitForSelector(".tnw"); await doProd() } else { await doProd(); await p.waitForSelector(".tnw"); await doRec() }
+  ok(await p.evaluate(() => D.log.filter(l => l.k == "s").length == 2), "Obbligatoria: due carte valutate");
+  await p.close();
+  /* 5. tablet orizzontale e computer scuro: pannello a destra */
+  for (const [vw, vh, sc, n] of [[1024, 768, "light", "12-tablet-orizzontale"], [1280, 800, "dark", "13-computer-scuro"]]) {
+    now = Date.now(); p = await open(b, rtSeed(now, { rvWrite: true }), { viewport: { width: vw, height: vh }, scheme: sc });
+    await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector(".tnw");
+    const r = await p.evaluate(() => { const c = document.querySelector(".tncard").getBoundingClientRect(), q = document.querySelector(".tnp").getBoundingClientRect(); return { c: [c.left, c.right], q: [q.left, q.width], W: innerWidth, sw: document.documentElement.scrollWidth } });
+    ok(r.q[0] >= r.c[1] - 1 && r.q[1] >= 300 && r.q[1] <= r.W * .41 && r.sw <= r.W, "Obbligatoria " + vw + ": pannello a destra della carta " + JSON.stringify(r));
+    if (await p.locator("#padc").count()) { await p.waitForFunction(() => !!HZT, null, { timeout: 15000 }); await padDraw(p, DA) }
+    await snap(p, n); await p.close();
+  }
+  /* 6. statistiche «Scrittura e toni» */
+  now = Date.now();
+  const d = rtSeed(now); d.schemaVersion = 19;
+  const T = (i, zh, e, g, x) => ({ k: "t", t: now - (i % 20) * DAY - i * 1000, id: "n1", zh, sy: zh == "你" ? "ni" : "hao", e, g, ok: e == g ? 1 : 0, m: "solo", x, ms: 0 });
+  for (let i = 0; i < 40; i++) d.log.push(T(i, i % 2 ? "好" : "你", 3, i % 5 == 0 ? 2 : 3, ["ripasso", "infinito", "obbligatoria", "carte"][i % 4]));
+  for (let i = 0; i < 24; i++) d.log.push({ k: "c", t: now - (i % 15) * DAY - i * 999, id: "p1", zh: "大", got: i % 4 ? "大" : "人", v: i % 4 ? "ok" : "no", ok: i % 4 ? 1 : 0, x: "obbligatoria", ms: 0, bs: i % 4 ? [] : [3] });
+  p = await open(b, d, { dpr: 2 });
+  const log0 = await p.evaluate(() => JSON.stringify(D.log));
+  await p.evaluate(() => go("stats")); await p.click("button:has-text('Scrittura e toni')"); await p.waitForTimeout(150);
+  const t = await p.evaluate(() => document.querySelector("main").innerText);
+  ok(/Toni e caratteri a confronto/.test(t) && /Successo per tipo di esercizio/.test(t) && /Andamento nel tempo/.test(t) && /Caratteri con errori ricorrenti/.test(t) && /Tratti più difficili/.test(t) && /tratto 3/.test(t) && /Punti di forza/.test(t), "Statistiche: tutti i riquadri con dati di prova");
+  await snap(p, "14-statistiche-telefono");
+  await p.selectOption("select[aria-label='Tipo']", "c"); await p.click("button:has-text('Mesi')"); await p.waitForTimeout(100);
+  await p.locator(".box:has-text('Andamento nel tempo')").evaluate(e => e.scrollIntoView()); await snap(p, "15-statistiche-andamento-filtri");
+  ok(await p.evaluate(l => JSON.stringify(D.log) == l, log0), "Statistiche: il registro non cambia");
+  await p.close();
+  p = await open(b, rtSeed(Date.now()), { viewport: { width: 1280, height: 800 } });
+  await p.evaluate(() => { ST.v = "sc"; go("stats") }); await p.waitForTimeout(100);
+  ok(await p.locator("text=Nessun dato ancora").count() == 6, "Statistiche: senza dati «Nessun dato ancora» in ogni riquadro");
+  await snap(p, "16-statistiche-senza-dati-computer"); await p.close();
+}
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
