@@ -209,7 +209,7 @@ test("esercizio da pinyin frase per frase: niente caratteri giusti fino alla fin
   /* frase 3: non scritta */
   app.run("wxNext()");
   h = app.main();
-  assert.ok(h.includes("Confronto finale · 1 su 3 frasi corrette"), "confronto");
+  assert.ok(h.includes("Confronto finale · 1 su 3 frasi fatte corrette") && !h.includes("Termina ora") && !h.includes("Non fatte"), "confronto");
   assert.ok(h.includes("我去市场") && h.includes("苹果很好吃") && h.includes("✗ errata") && h.includes("✓ corretta"), "caratteri giusti ed esiti");
   assert.ok(h.includes('<span class=wx-inc>丢</span>') && h.includes('<span class=wx-no>巾</span>'), "riconosciuti, con errori e incerti segnati");
   const o = app.run("WX.out").map(x => [x.got, x.ok]);
@@ -226,6 +226,30 @@ test("esercizio da pinyin frase per frase: niente caratteri giusti fino alla fin
   assert.deepEqual([app.run("D.writes.length"), app.run("D.writes[0].runs.length")], [1, 2]);
   app.run("wxStop()");
   assert.equal(app.run("WX"), null);
+});
+
+test("«Termina ora»: correzione solo sulle frasi fatte, la parte non fatta segnalata", () => {
+  const app = makeApp({ now: NOW, data: deck() });
+  app.run("go('wr')");
+  const T = "TITOLO: Corto\nTESTO:\n1. 我好。\n2. 你好。\n3. 他好。\n4. 我们好。\nPINYIN:\n1. Wǒ hǎo.\n2. Nǐ hǎo.\n3. Tā hǎo.\n4. Wǒmen hǎo.\nTRADUZIONE:\n1. a\n2. b\n3. c\n4. d";
+  app.run(`WR.paste=${JSON.stringify(T)};wxStart(WR.paste,'py')`);
+  assert.ok(app.main().includes("Termina ora"));
+  app.run("$('#padtxt').value='我好';padCheck();wxNext()");
+  /* frase 2 iniziata (un carattere): conta; 3 e 4 non fatte */
+  app.run("PAD.res=[{ch:'你',top:['你'],v:'ok'}];PAD.i=1;wxEnd()");
+  let h = app.main();
+  assert.ok(h.includes("Confronto finale · 1 su 2 frasi fatte corrette"), "punteggio solo sulle fatte");
+  assert.ok(h.includes("Non fatte: 2 di 4") && h.includes("(3, 4)") && h.includes("Parte non fatta") && h.includes("他好") && h.includes("我们好") && h.includes("— non fatta"), "parte non fatta segnalata con la soluzione");
+  assert.deepEqual(app.run("WX.out").map(x => [x.got, x.ok]), [["我好", 1], ["你·", 0]]);
+  app.run("wxSave()");
+  const r = app.run("D.writes[0].runs[0]");
+  assert.deepEqual([r.ok, r.n, r.items.length], [1, 2, 2]);
+  /* frase in corso senza niente di scritto: non conta */
+  app.run("wxStop();wxStart(D.writes[0].text,'py',D.writes[0].id);wxEnd()");
+  h = app.main();
+  assert.ok(h.includes("Nessuna frase fatta") && h.includes("Non fatte: 4 di 4") && /disabled>Salva risultato/.test(h));
+  app.run("wxSave()");
+  assert.equal(app.run("D.writes[0].runs.length"), 1, "niente da salvare");
 });
 
 test("altri tipi: testo intero, traduzione con l'italiano e soluzione nascosta, pad facoltativo per frase o su tutte", async () => {

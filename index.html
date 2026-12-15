@@ -155,7 +155,7 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
 function bindAll(){D.cards.forEach(bindSrs)}
 const SCHEMA=16;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.15.3";
+const APP_VERSION="2026.12.15.4";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -1212,23 +1212,27 @@ function wxOut(P,zh){const z=han(zh),C=[...z];if(!C.length)return{zh,got:"",v:[]
  const R=P?P.res:[],v=C.map((c,j)=>R[j]?R[j].v:"miss");return{zh,got:C.map((c,j)=>R[j]?(R[j].top&&R[j].top[0])||c:"·").join(""),v,ok:v.every(x=>x!="no"&&x!="miss")?1:0}}
 function wxNext(){if(!WX||WX.end)return;const P=PAD&&PAD.key==WR.pk?PAD:null;WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh);PAD=null;WX.i++;
  if(WX.i>=WX.items.length){WX.end=1;WR.pk=null;render();$("main").scrollTop=0}else wxPad()}
+/* «Termina ora»: la frase in corso conta solo se c'è qualcosa di scritto; le altre restano «non fatte» (fuori da WX.out e dal punteggio) */
+function wxEnd(){if(!WX||WX.end)return;const P=PAD&&PAD.key==WR.pk?PAD:null;if(P&&(P.res.length||P.S.length))WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh);
+ PAD=null;WX.end=1;WR.pk=null;render();$("main").scrollTop=0}
 async function wxStop(){if(!WX.end&&!await confirmDlg("Interrompere l'esercizio? Le frasi scritte finora non vengono salvate.","Interrompi"))return;WX=null;PAD=null;WR.pk=null;render()}
-function wxSave(){if(!WX||!WX.end||WX.saved)return;const run={ts:Date.now(),src:WX.src,ok:WX.out.filter(o=>o.ok).length,n:WX.out.length,items:WX.out.map(o=>({zh:o.zh,got:o.got,ok:o.ok}))};
+function wxSave(){if(!WX||!WX.end||WX.saved||!WX.out.length)return;const run={ts:Date.now(),src:WX.src,ok:WX.out.filter(o=>o.ok).length,n:WX.out.length,items:WX.out.map(o=>({zh:o.zh,got:o.got,ok:o.ok}))};
  let w=WX.wid&&D.writes.find(x=>x.id==WX.wid);if(!w){const P=WR.P||[];w={id:uid(),ts:Date.now(),type:WX.type,title:wrTitle(WX.text),text:WX.text,words:P.map(x=>x.c.zh),prompt:P.length?WR.msg:"",runs:[]};D.writes.unshift(w);WX.wid=w.id;if(WR.paste.trim()==WX.text.trim())WR.paste=""}
  w.runs=(w.runs||[]).concat(run);WX.saved=1;save();render();toast("Risultato salvato in archivio")}
 const wxCh=(o,j,c)=>{const v=o.v[j];return v=="ok"||v=="na"?esc(c):`<span class=wx-${v=="inc"?"inc":"no"}>${esc(c)}</span>`};
 function wxView(h){const X=WX,n=X.items.length,src=X.src=="it"?"italiano":"pinyin";
  const warn=X.warn?`<div class=box role=status><b>Attenzione</b><p><small>Le frasi in TESTO (${X.warn.nz}) e in ${WRSRC[X.src]} (${X.warn.na}) non hanno la stessa numerazione: le uso nell'ordine in cui arrivano, quindi qualche frase potrebbe non corrispondere.</small></p></div>`:"";
- if(X.end){const ok=X.out.filter(o=>o.ok).length;
-  return h+`<div class=box role=status><b>Confronto finale · ${ok} su ${n} ${n==1?"frase corretta":"frasi corrette"}</b><p><small>Per ogni frase: in alto i caratteri giusti, sotto quelli che il riconoscitore ha letto (o che hai scritto con la tastiera). In rosso e sottolineati gli errori, sottolineati a puntini gli incerti (contano giusti); · = carattere non scritto.</small></p></div>${warn}
-  <div class=box>${X.items.map((it,i)=>{const o=X.out[i];return `<div class=wxr><div class=row><small class=mu>${it.n}. ${esc(X.src=="it"?it.it:it.py)}</small><b style="color:var(--${o.ok?"ok":"no"})">${o.ok?"✓ corretta":"✗ errata"}</b></div>
-   <div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span><span>${[...o.got].map((c,j)=>wxCh(o,j,c)).join("")||"<small class=mu>(niente)</small>"}</span></div></div>`}).join("")}</div>
-  <div class=btns><button class=pri onclick="wxSave()" ${X.saved?"disabled":""}>${X.saved?"Salvato in archivio":"Salva risultato in archivio"}</button><button class=g onclick="wxStart(WX.text,WX.src,WX.wid)">Ricomincia</button><button class=g onclick="wxStop()">Chiudi</button></div>`}
+ if(X.end){const ok=X.out.filter(o=>o.ok).length,m=X.out.length,miss=X.items.slice(m);
+  return h+`<div class=box role=status><b>${m?`Confronto finale · ${ok} su ${m} ${m==1?"frase fatta corretta":"frasi fatte corrette"}`:"Nessuna frase fatta"}</b>${miss.length?`<p><small><b>Non fatte: ${miss.length} di ${n}</b> (${miss.map(it=>it.n).join(", ")}): non contano nel punteggio, le trovi in fondo con la soluzione.</small></p>`:""}<p><small>Per ogni frase: in alto i caratteri giusti, sotto quelli che il riconoscitore ha letto (o che hai scritto con la tastiera). In rosso e sottolineati gli errori, sottolineati a puntini gli incerti (contano giusti); · = carattere non scritto.</small></p></div>${warn}
+  ${m?`<div class=box>${X.items.slice(0,m).map((it,i)=>{const o=X.out[i];return `<div class=wxr><div class=row><small class=mu>${it.n}. ${esc(X.src=="it"?it.it:it.py)}</small><b style="color:var(--${o.ok?"ok":"no"})">${o.ok?"✓ corretta":"✗ errata"}</b></div>
+   <div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span><span>${[...o.got].map((c,j)=>wxCh(o,j,c)).join("")||"<small class=mu>(niente)</small>"}</span></div></div>`}).join("")}</div>`:""}
+  ${miss.length?`<div class=box><b>Parte non fatta</b>${miss.map(it=>`<div class=wxr><div class=row><small class=mu>${it.n}. ${esc(X.src=="it"?it.it:it.py)}</small><b class=mu>— non fatta</b></div><div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span></div></div>`).join("")}</div>`:""}
+  <div class=btns><button class=pri onclick="wxSave()" ${X.saved||!m?"disabled":""}>${X.saved?"Salvato in archivio":"Salva risultato in archivio"}</button><button class=g onclick="wxStart(WX.text,WX.src,WX.wid)">Ricomincia</button><button class=g onclick="wxStop()">Chiudi</button></div>`}
  const it=X.items[X.i];
  return `<div class=revbar><button class=g aria-label="Interrompi l'esercizio" onclick="wxStop()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${X.i} aria-label="Frasi"><i style="width:${100*X.i/n}%"></i></div><small>${X.i+1}/${n}</small></div>${warn}
   <div class=box><small class=mu>${esc(X.title||WR_TYPES[X.type]?.[0]||"")} · frase ${X.i+1} di ${n} · scrivi in caratteri la frase in ${src}</small><p class=wxq ${X.src=="py"?"lang=zh-Latn":""}>${esc(X.src=="it"?it.it:it.py)||"<small class=mu>(manca: la frase non c'è nella risposta)</small>"}</p></div>
-  ${padHtml()}<div class=btns><button class=pri onclick="wxNext()">${X.i+1<n?"Avanti":"Vai al confronto"}</button></div>
-  <p><small>I caratteri giusti si vedono solo alla fine. Puoi passare avanti anche senza finire la frase: i caratteri mancanti contano come errori.</small></p>`}
+  ${padHtml()}<div class=btns><button class=pri onclick="wxNext()">${X.i+1<n?"Avanti":"Vai al confronto"}</button>${X.i+1<n?`<button class=g onclick="wxEnd()">Termina ora</button>`:""}</div>
+  <p><small>I caratteri giusti si vedono solo alla fine. Puoi passare avanti anche senza finire la frase: i caratteri mancanti contano come errori. «Termina ora» porta subito alla correzione: contano solo le frasi fatte (anche quella in corso, se hai scritto qualcosa); le altre sono segnate come non fatte.</small></p>`}
 /* Pad su una sola frase, dalla lettura di un testo (tipi diversi da «Testo da pinyin»): l'esito si vede subito */
 function wrPadOpen(wid,j){const w=D.writes.find(x=>x.id==wid),it=w&&wrPairs(wrParse(w.text),WR_TYPES[w.type][2]).items[j];if(!it)return;
  const z=han(it.zh);WR.pk="r"+wid+":"+j;PAD={key:WR.pk,zh:z,chars:[...z],i:0,S:[],res:[],done:0,sug:0,ex:1,show:1,j};loadStrokes();render()}
