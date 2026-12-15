@@ -55,7 +55,7 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .hk{position:relative;min-height:var(--hk);height:auto;padding:6px 2px;border-radius:var(--r1);font:400 calc(var(--hk)*.36)/1.2 var(--fzh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow-wrap:anywhere;min-width:0}
 .hk.no{background:var(--bg2);color:var(--mu);border:1px dashed var(--bd)}.hk.in{background:var(--card);color:var(--fg);border:1px solid var(--bd)}.hk.on{background:color-mix(in srgb,var(--ic-verde) 16%,var(--card));color:var(--fg);border:1px solid var(--ic-verde)}
 .hk i{position:absolute;top:1px;right:4px;font:700 11px/1.2 var(--font)}.hk.on i{color:var(--ic-verde)}.hk.in i{color:var(--mu)}.hk small{font:11px/1.2 var(--font);color:var(--mu)}
-.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
+.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}#padc{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:var(--sp2) auto;border:1px solid var(--bd);border-radius:var(--r2);background:var(--card);touch-action:none;cursor:crosshair}.pad label{display:block;margin-top:var(--sp2)}.rate .sug{outline:3px solid currentColor;outline-offset:2px}.infg{position:absolute;top:var(--sp2);right:var(--sp3);color:var(--mu);font-size:12px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
 .btns{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--r1);background:var(--card);color:var(--fg);text-decoration:none;flex:1;text-align:center}a.ih{border-color:var(--ic-ocra)}a.ih span{color:var(--ic-ocra)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
@@ -152,9 +152,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=13;
+const SCHEMA=14;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.11.1";
+const APP_VERSION="2026.12.15.1";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -170,7 +170,9 @@ console.info("Hanzi SRS "+APP_VERSION);
    v13: Tappa 2 (parole da Interactive Hanzi): campi facoltativi sulle voci del dizionario, ihId (id della parola in lexical_items) ed enProv
         (inglese provvisorio, mai preso per la traduzione). Nessun dato esistente cambia.
    v12: immagini. Le ricerche della v11 (cinese + italiano) non trovavano quasi nulla e segnavano imgNoMatch: il segno si toglie dove non c'è
-        un'immagine tolta a mano (imgBlock vuoto), così la parola viene cercata di nuovo con il termine inglese. Nessun altro campo cambia. */
+        un'immagine tolta a mano (imgBlock vuoto), così la parola viene cercata di nuovo con il termine inglese. Nessun altro campo cambia.
+   v14: Ripasso infinito. Nel registro un nuovo tipo di evento k:"i" {t,id,sk,g,ok,ms}: conta solo nelle Statistiche («Ripasso infinito»),
+        mai nel ripasso programmato. Nessun dato esistente cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -221,8 +223,9 @@ const imgIt=c=>String(c.it||"").split(/[;,/()]/)[0].trim().toLowerCase().replace
 function imgNounOf(c){if(!c)return"";const w=imgIt(c).split(/\s+/).filter(Boolean);
  return String(c.zh||"").replace(/[\s，。！？、,.!?]/g,"").length<=4&&w.length>0&&w.length<=3?imgNoun(w[0]):""}
 const imgConcrete=c=>!!c&&(!!c.imgQuery||!!imgNounOf(c));
-/* Parole di ricerca: quelle scritte a mano, poi il termine inglese del nome concreto, poi la prima parola italiana, infine il cinese */
-const imgQueryOf=c=>c.imgQuery||IMG_NOUNS.get(imgNounOf(c))||imgIt(c).split(/\s+/)[0]||c.zh||"";
+/* Parole di ricerca (Fase 4): quelle scritte a mano (imgQuery); altrimenti il carattere cinese e, se non trova nulla, il termine
+   inglese del nome concreto. Mai la traduzione italiana. imgQueryOf = prima ricerca (proposta anche in «Cerca immagine») */
+const imgQs=c=>c.imgQuery?[c.imgQuery]:[...new Set([c.zh,IMG_NOUNS.get(imgNounOf(c))].filter(Boolean))],imgQueryOf=c=>imgQs(c)[0]||"";
 /* Parole che il titolo del file deve contenere, come parole intere (plurale inglese ammesso). Le parole italiane lunghe valgono
    anche con un'altra desinenza (gatto, gatti). I caratteri cinesi possono stare ovunque nel titolo. */
 const HZ=/[㐀-鿿]/,IMG_STOP=new Set("del della dei delle degli dello con per and the".split(" "));
@@ -251,11 +254,11 @@ async function imgCands(q,skip=[],n=4){const T=imgTerms(q),out=[];
   r.hits.forEach(h=>{if(out.length<n&&imgTitleOk(h.t,T)&&!out.some(x=>x.src==h.src))out.push(h)});if(r.end)break}
  return out}
 const imgM=h=>({a:h.a,l:h.l,d:h.d});
-/* Ricerca automatica (solo parole concrete): prima il termine inglese (o imgQuery), poi il nome italiano. URL oppure null */
+/* Ricerca automatica (solo parole concrete): imgQs in ordine (carattere cinese, poi termine inglese; oppure imgQuery). URL oppure null */
 async function resolveCardBackImg(c){
  if(!c)return null;if(c.img)return c.img;if(!imgOn())return null;if(c.imgPref||c.autoImg)return c.imgPref||c.autoImg;if(c.imgNoMatch||!imgConcrete(c))return null;
  if(IMG_PEND.has(c.id))return IMG_PEND.get(c.id);
- const prom=(async()=>{const q=imgQueryOf(c),it=imgNounOf(c),qs=[q];if(!c.imgQuery&&it&&it!==q)qs.push(it);let hit=null;
+ const prom=(async()=>{const qs=imgQs(c);let hit=null;
   for(const x of qs){hit=(await imgCands(x,c.imgBlock||[],1))[0];if(hit)break}
   if(hit){c.autoImg=hit.src;c.imgMeta={[hit.src]:imgM(hit)};delete c.imgNoMatch}else c.imgNoMatch=1;
   imgSave();return hit?hit.src:null})();
@@ -266,21 +269,26 @@ function imgRefresh(id){if(SHEET&&SHEET.mode!="edit"&&wordOf(SHEET.id).c===D.car
 /* Prima ricerca automatica, quando l'immagine serve e non c'è ancora */
 function imgEnsure(c){if(!c||c.img||!imgOn()||c.imgPref||c.autoImg||c.imgNoMatch||!imgConcrete(c)||IMG_PEND.has(c.id))return;
  resolveCardBackImg(c).then(s=>{if(s)imgRefresh(c.id)}).catch(()=>{})}
-/* «Cerca immagine»: fino a 4 candidati con la parola nel titolo; si salva solo quello che si sceglie (diventa imgPref) */
+/* «Cerca immagine»: fino a 4 candidati con la parola nel titolo; si salva solo quello che si sceglie (diventa imgPref).
+   Si parte dal carattere; se non trova nulla si riprova da sé con il termine inglese. «Carica un'immagine» salva una foto
+   propria in c.img, che ha sempre la precedenza sulla ricerca (anche quando la ricerca non trova nulla). */
 function imgSearch(id){const c=D.cards.find(x=>x.id===id);if(!c)return;let H=[];
  const o=document.createElement("div");o.className="imgdlg";o.setAttribute("role","dialog");o.setAttribute("aria-label","Cerca immagine");
- o.innerHTML=`<div><b>Cerca immagine</b><div class=imgq><input aria-label="Parole da cercare" value="${esc(imgQueryOf(c))}"><button class=pri>Cerca</button></div><p class=mu id=imgst></p><div class=imgc></div><div class=btns><button class=g>Annulla</button></div></div>`;
+ o.innerHTML=`<div><b>Cerca immagine</b><div class=imgq><input aria-label="Parole da cercare" value="${esc(imgQueryOf(c))}"><button class=pri>Cerca</button></div><p class=mu id=imgst></p><div class=imgc></div><div class=btns><label class=btnf>Carica un'immagine<input type=file accept="image/*"></label><button class=g>Annulla</button></div></div>`;
  const close=()=>{o.remove();document.removeEventListener("keydown",esc_,true)},esc_=e=>{if(e.key=="Escape"){e.preventDefault();e.stopPropagation();close()}};
  const inp=o.querySelector("input"),st=o.querySelector("#imgst"),box=o.querySelector(".imgc");
  const run=async()=>{const q=inp.value.trim();if(!q)return;st.textContent="Cerco…";box.innerHTML="";
-  try{H=await imgCands(q,c.imgBlock||[],4)}catch(e){st.textContent="Ricerca non riuscita: controlla la connessione";return}
-  if(!o.isConnected)return;st.textContent=H.length?"Tocca l'immagine da tenere":`Nessuna immagine con «${q}» nel titolo. Prova altre parole.`;
+  try{H=await imgCands(q,c.imgBlock||[],4);const Q=imgQs(c);if(!H.length&&q==Q[0]&&Q[1]&&o.isConnected){inp.value=Q[1];H=await imgCands(Q[1],c.imgBlock||[],4)}}
+  catch(e){st.textContent="Ricerca non riuscita: controlla la connessione, oppure carica un'immagine tua.";return}
+  if(!o.isConnected)return;st.textContent=H.length?"Tocca l'immagine da tenere":`Nessuna immagine trovata per «${q}»${inp.value!=q?` né per «${inp.value}»`:""}. Prova altre parole oppure carica un'immagine tua.`;
   box.innerHTML=H.map((h,i)=>`<button type=button data-i=${i} aria-label="Scegli immagine ${i+1}"><img src="${esc(h.src)}" alt="" onerror="this.parentNode.remove()"><small>${esc(h.a)}${h.l?" · "+esc(h.l):""}</small></button>`).join("")};
  box.onclick=e=>{const t=e.target.closest("button[data-i]");if(!t)return;const h=H[+t.dataset.i],M={};
   if(c.autoImg&&c.imgMeta&&c.imgMeta[c.autoImg])M[c.autoImg]=c.imgMeta[c.autoImg];M[h.src]=imgM(h);
   Object.assign(c,{imgPref:h.src,imgMeta:M});delete c.imgNoMatch;imgSave();close();imgRefresh(id);toast("Immagine scelta")};
  o.querySelector(".imgq button").onclick=run;inp.onkeydown=e=>{if(e.key=="Enter")run()};o.onkeydown=e=>e.stopPropagation();
  o.querySelector(".btns button").onclick=close;o.onclick=e=>{if(e.target===o)close()};o.onpointerdown=e=>e.stopPropagation();
+ o.querySelector("input[type=file]").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await imgResize(f);if(!u)return toast("Immagine non leggibile");
+  c.img=u;save();close();imgRefresh(id);toast("Immagine caricata: ha la precedenza sulla ricerca")};
  document.addEventListener("keydown",esc_,true);document.body.appendChild(o);run()}
 /* «Togli»: nessuna immagine automatica per questa parola (se ne può sempre scegliere una con «Cerca immagine») */
 function imgDrop(id){const c=D.cards.find(x=>x.id===id),s=c&&imgShown(c);if(!s||c.img)return;
@@ -383,7 +391,7 @@ const ring=(a,b)=>{const C=2*Math.PI*52,p=b?a/b:0;return `<svg class=ring width=
 /* HOME: riepilogo del giorno; il ripasso parte con «Inizia ripasso» (REV=1) */
 let REV=0,FLA=0;
 function doFlip(){flip=1-flip;FLA=1;render()}
-function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,tot=done+q.length,it=q[0];cur=null;
+function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 parola nuova aggiunta dalla lista HSK":auto+" parole nuove aggiunte dalla lista HSK"),0);const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,tot=done+q.length,it=q[0];cur=null;
  const head=`<div class=row><div><small>${new Date().toLocaleDateString("it",{weekday:"long",day:"numeric",month:"long"})}</small><h2 style="margin-top:0">Oggi</h2></div><span class=hb><button class="g ib" aria-label="Aggiungi parole" title="Aggiungi parole" onclick="go('dict')">${ic("plus")}</button><button class="g ib" aria-label="Vocabolario" title="Vocabolario" onclick="go('lib')">${ic("book")}</button><button class="g ia" aria-label="Impostazioni" title="Impostazioni" onclick="go('set')">${ic("gear")}</button></span></div>`;
  if(!D.cards.length)return head+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(REV){const top=`<div class=revbar><button class=g aria-label="Chiudi il ripasso" onclick="REV=0;render()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${tot} aria-valuenow=${done} aria-label="Avanzamento"><i style="width:${tot?100*done/tot:0}%"></i></div><small>${done}/${tot}</small></div>`;
@@ -391,14 +399,14 @@ function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length
   if(runOver())return top+`<div class=box><b>Pausa?</b><p>Hai studiato ${Math.round((Date.now()-RUN.t)/6e4)} minuti di fila: è un buon momento per fermarti. Il resto aspetta.</p><button onclick="RUN.more=1;render()">Continua comunque</button></div>`;
   const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;
   return top+`<div id=card class="card${fl?" fl":""}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${cardFace(c,CURSK,flip)}</div>
-  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class=g${g} onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
-  <div class=acts><button class=g onclick="doFlip()">↻ Gira</button><button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
+  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class="g${g}${padSug(g)}" onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
+  ${padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip?"":padBtn(CURSK)}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
   <p><small>Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.</small></p>`}
  const by={};q.forEach(x=>by[x.sk]=(by[x.sk]||0)+1);const sk=streak();
- return head+`<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
+ return head+`${HSKERR&&D.set.hskAuto?`<div class=box role=status>Lista HSK non disponibile: per ora non posso aggiungere parole nuove automaticamente. Il ripasso funziona come sempre.</div>`:""}<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
  ${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
- <button class="free big" onclick="frOpen()">Ripasso illimitato</button>
+ <button class="free big" onclick="frOpen()">Ripasso infinito</button>
  <button class=g style="width:100%" onclick="selOpen()">Contenuti: ${selLabel()}</button>`}
 /* CURSORE (un solo componente per tutti gli input range): parte percorsa, tacche per i valori discreti,
    etichetta del valore che segue la maniglia durante il trascinamento. Tastiera e lettori di schermo: nativi + aria-valuetext */
@@ -451,19 +459,32 @@ function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n
 function swipeRating(dx,dy){const t=D.set.swipe;if(Math.abs(dx)<t||Math.abs(dy)<t*2/3)return 0;return D.set.gest[(dx<0?"l":"r")+(dy>0?"b":"t")]}
 let SAID="";
 function afterHome(){imgPrefetchSoon();const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&(D.set.faces[CURSK]||FACEDEF[CURSK]).back.includes("img"))imgEnsure(cur)
- let x0=null,y0=null,dx=0,dy=0;
+ cardGest(e,ans,doFlip);padAttach()}
+/* Gesti sulla carta (Home e Ripasso infinito): trascinare oltre la soglia valuta (rate), un tocco senza
+   spostamento gira (flip). Ogni pressione riparte da zero, quindi il tocco gira sempre, anche dopo uno
+   scorrimento annullato. Mouse, penna e dito passano tutti dai pointer event.
+   onClick (Ripasso infinito): il tocco gira la carta sull'evento click della carta stessa, non su pointerup.
+   Così, sul telefono, il click che il browser genera dopo il tocco non cade su un pulsante del retro appena
+   disegnato (es. «Cerca immagine»), che bloccherebbe i tocchi successivi. La Home resta com'era. */
+function cardGest(e,rate,flipFn,onClick){let x0=null,y0=null,dx=0,dy=0,tap=0;
  const reset=()=>{e.style.transform="";e.style.background="";e.style.borderColor=""};
- e.onpointerdown=v=>{x0=v.clientX;y0=v.clientY;dx=0;dy=0;e.setPointerCapture(v.pointerId)};
+ e.onpointerdown=v=>{if(v.button>0)return;x0=v.clientX;y0=v.clientY;dx=0;dy=0;try{e.setPointerCapture(v.pointerId)}catch(_){}};
  e.onpointermove=v=>{if(x0==null)return;dx=v.clientX-x0;dy=v.clientY-y0;
   const g=swipeRating(dx,dy),a=Math.min(.5,Math.max(Math.abs(dx),Math.abs(dy))/220);
   e.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/25}deg)`;
   e.style.background=g?`color-mix(in srgb,var(--g${g}) ${Math.round(a*100)}%,var(--card))`:"";e.style.borderColor=g?`var(--g${g})`:""};
  e.onpointercancel=()=>{x0=null;reset()};
  e.onpointerup=()=>{if(x0==null)return;x0=null;if(LP&&LP.fired){reset();return}const g=swipeRating(dx,dy);
-  if(g){ans(g);return}
-  if(Math.abs(dx)<8&&Math.abs(dy)<8){doFlip();return}
-  reset()}}
-document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a||!cur)return;e.preventDefault();if(a=="flip")doFlip();else if(a=="undo")undo();else ans(+a)});
+  if(g){rate(g);return}
+  if(Math.abs(dx)<8&&Math.abs(dy)<8){if(!onClick){flipFn();return}tap=1}
+  reset()};
+ if(onClick)e.onclick=v=>{const t=tap;tap=0;if(!t||v.target.closest("button,a,input,select,textarea,label"))return;flipFn()}}
+function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);padAttach();
+ const x=FRF.cur,said="i"+infKey(x)+FRF.hist.length+FRF.back,ap=D.set.autoplay;
+ if((!FRF.back&&(x.sk=="listening"||ap=="front")||FRF.back&&ap=="back")&&SAID!=said){SAID=said;speak(x.c.zh)}}
+document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
+ if(V=="free"){if(!FRF.cur||a=="undo")return;e.preventDefault();if(a=="flip")frFlip();else frAns(+a);return}
+ if(!cur)return;e.preventDefault();if(a=="flip")doFlip();else if(a=="undo")undo();else ans(+a)});
 /* ESERCIZI */
 const TM={a:"āáǎà",e:"ēéěè",i:"īíǐì",o:"ōóǒò",u:"ūúǔù","ü":"ǖǘǚǜ"},RV={};for(const[b,s]of Object.entries(TM))[...s].forEach((c,i)=>RV[c]=[b,i+1]);
 function syl(s){let t=5,b="";for(const c of s){if(RV[c]){b+=RV[c][0];t=RV[c][1]}else b+=c}return[b,t]}
@@ -809,7 +830,10 @@ function editorHtml(id){const{c,x}=id=="new"?{}:wordOf(id),o=x||c||{cats:[],tags
   return k=="zh"&&big?`<label>${l}<textarea id=f_zh rows=4>${esc(v)}</textarea></label>`:`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`}).join("")
  +(x&&!c?"":`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${imgT?`<img src="${imgT}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`)
  +(c?`<label>Parole per cercare l'immagine automatica (facoltativo)<input id=f_imgQuery value="${esc(c.imgQuery||"")}" placeholder="${esc(imgQueryOf(Object.assign({},c,{imgQuery:""})))}"></label>`:"")}
-function pimg(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgT=c.toDataURL("image/jpeg",.75);$("#ip").innerHTML=`<img src="${imgT}">`};im.src=r.result};r.readAsDataURL(f)}
+/* Immagine caricata a mano: ridotta a 240 px al massimo, JPEG (data URL). null se il file non è un'immagine leggibile */
+function imgResize(f){return new Promise(res=>{const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onerror=()=>res(null);
+ im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.75))};im.src=r.result};r.readAsDataURL(f)})}
+async function pimg(i){const f=i.files[0];if(!f)return;const u=await imgResize(f);if(!u)return toast("Immagine non leggibile");imgT=u;$("#ip").innerHTML=`<img src="${imgT}">`}
 /* Salva i campi dell'editor. Restituisce l'id della parola salvata, oppure null. */
 function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||"").trim():""},sp=s=>s.split(",").map(x=>x.trim()).filter(Boolean),zh=g("zh"),py=g("py"),it=g("it");
  if(!zh)return toast("Scrivi almeno i caratteri"),null;
@@ -870,7 +894,7 @@ function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(
   ${c?`<div class=box><b>Ripasso per versione</b>${sts}</div>`:`<p class=mu><small>Bozza: diventa una carta quando ha pinyin e traduzione.</small></p>`}
   <div class=box><b>Note</b>${notesOf(wordRef(id)).map(n=>`<div class=row><span style="white-space:pre-wrap">${esc(n.text)}</span><small class=mu>${fdt(n.ts)}</small></div>`).join("")||"<p class=mu><small>Nessuna nota.</small></p>"}
    <input id=shnt placeholder="Aggiungi una nota veloce" onkeydown="if(event.key=='Enter')sheetNote()"><button onclick="sheetNote()">Salva nota</button></div>
-  ${L.length?`<div class=box><b>Ultime risposte</b>${L.map(l=>`<div class=row><small>${fdt(l.t)} · ${l.k=="s"?SKN[l.sk||"recognition"]:"esercizio"}</small><small style="color:var(--${l.ok?"ok":"no"})">${l.k=="s"?GL[l.g]||"":l.ok?"✓ giusta":"✗ sbagliata"}</small></div>`).join("")}</div>`:""}
+  ${L.length?`<div class=box><b>Ultime risposte</b>${L.map(l=>`<div class=row><small>${fdt(l.t)} · ${l.k=="s"?SKN[l.sk||"recognition"]:l.k=="i"?"Ripasso infinito · "+SKN[l.sk||"recognition"]:"esercizio"}</small><small style="color:var(--${l.ok?"ok":"no"})">${l.k!="e"?GL[l.g]||"":l.ok?"✓ giusta":"✗ sbagliata"}</small></div>`).join("")}</div>`:""}
   ${x&&x.cat!="Vocaboli"?`<button onclick="const r='d:${x.id}';sheetClose();segOpen(r)">Scomponi in parole</button> `:""}<button class="g no" onclick="sheetDel()">Elimina parola</button>`;
  const cl=b.querySelector("button[aria-label=Chiudi]");if(cl)cl.focus();imgEnsure(c)}
 function sheetNote(){if(noteAdd($("#shnt").value,wordRef(SHEET.id))){sheetRender();if(V=="home"||V=="notes")render()}}
@@ -893,37 +917,158 @@ document.addEventListener("dblclick",e=>{const w=e.target.closest&&e.target.clos
 document.addEventListener("keydown",e=>{if(NOTE&&e.key=="Escape"){e.preventDefault();back();return}if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();back();return}
  if(e.key=="Tab"){const f=[...document.querySelectorAll("#sheet button,#sheet input,#sheet textarea")];if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}});
-/* RIPASSO ILLIMITATO: senza scadenze né limiti giornalieri, fuori dall'algoritmo di ripasso e dalle statistiche.
-   Non tocca D.srs né D.log: nessuna valutazione, solo carte da girare. Filtri e ordine valgono per la sessione. */
-const FRF={cats:[],sk:"all",order:"casuale",list:null,i:0,back:0};
-function frPool(){const A=FRF.sk=="all"?SK:[FRF.sk],cs=FRF.cats;
+/* SCRITTURA A MANO (pad). Riconoscitore sui tratti scritto per questa app, senza server: confronta i tratti disegnati
+   con le linee mediane dei tratti di Make Me a Hanzi (vendor/hanzi-strokes.js, Arphic PL, caricato solo all'apertura del pad).
+   1. Ogni tratto (disegnato o del modello) è ricampionato in HZK punti a distanza uguale lungo la linea (hzRes).
+   2. Il riquadro di tutti i tratti si centra in [0,1] con la stessa scala su x e y (hzNorm): conta la forma, non la grandezza.
+   3. Distanza tra due tratti = media delle distanze dei punti corrispondenti; un tratto fatto al contrario costa un po' di più (hzD).
+   4. Le due sequenze di tratti si allineano nell'ordine (programmazione dinamica): tratti in più o in meno costano HZG (hzScore).
+   5. Si confrontano solo i modelli con un numero di tratti vicino (±2, ±3 sopra gli 8 tratti) e si tengono i più vicini.
+   Limiti: serve l'ordine dei tratti giusto o quasi; tratti uniti in un solo gesto (corsivo) contano come uno; caratteri molto
+   simili (未/末, 己/已) si confondono. Per questo un esito incerto o errato mostra i candidati e il carattere giusto, e la
+   valutazione la decide sempre chi studia. */
+const HZA="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",HZK=5,HZG=.35;
+let HZT=null,HZTP=null,HZTERR=false;
+function hzRes(P){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+ const T=L[L.length-1],out=[];let i=0;
+ for(let k=0;k<HZK;k++){const t=T*k/(HZK-1);while(i<P.length-2&&L[i+1]<t)i++;
+  const a=P[i],j=Math.min(i+1,P.length-1),b=P[j],sg=L[j]-L[i],f=sg>0?Math.min(1,Math.max(0,(t-L[i])/sg)):0;
+  out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
+ return out}
+function hzNorm(S){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;S.forEach(s=>s.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
+ const sc=Math.max(x1-x0,y1-y0)||1,cx=(x0+x1)/2,cy=(y0+y1)/2,f=new Float32Array(S.length*HZK*2);let j=0;
+ S.forEach(s=>s.forEach(([x,y])=>{f[j++]=(x-cx)/sc+.5;f[j++]=(y-cy)/sc+.5}));return f}
+function hzParse(txt){const iv={};for(let i=0;i<64;i++)iv[HZA[i]]=i*16;
+ return txt.split("\n").map(l=>{const s=l.slice(1),S=[];for(let k=0;k<s.length;k+=HZK*2){const p=[];for(let j=0;j<HZK;j++)p.push([iv[s[k+j*2]],iv[s[k+j*2+1]]]);S.push(p)}
+  return{ch:l[0],n:S.length,f:hzNorm(S)}})}
+function hzD(a,i,b,j){const o=i*HZK*2,p=j*HZK*2;let d=0,r=0;
+ for(let k=0;k<HZK;k++){const q=(HZK-1-k)*2;d+=Math.hypot(a[o+k*2]-b[p+k*2],a[o+k*2+1]-b[p+k*2+1]);r+=Math.hypot(a[o+k*2]-b[p+q],a[o+k*2+1]-b[p+q+1])}
+ return Math.min(d,r+.5)/HZK}
+function hzScore(u,n,t){const m=t.n,W=m+1,D=new Float32Array((n+1)*W);
+ for(let i=1;i<=n;i++)D[i*W]=i*HZG;for(let j=1;j<=m;j++)D[j]=j*HZG;
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i*W+j]=Math.min(D[(i-1)*W+j-1]+hzD(u,i-1,t.f,j-1),D[(i-1)*W+j]+HZG,D[i*W+j-1]+HZG);
+ return D[n*W+m]/Math.max(n,m)}
+/* Candidati più probabili (lim), più il carattere atteso se non è tra questi, con il suo posto (rank, da 0) */
+function hzRecognize(strokes,target,lim=5){const n=strokes.length;if(!n||!HZT)return{top:[],rank:-1};const u=hzNorm(strokes.map(hzRes)),tol=n>8?3:2,R=[];
+ for(const t of HZT)if(Math.abs(t.n-n)<=tol||t.ch==target)R.push({ch:t.ch,s:hzScore(u,n,t)});
+ R.sort((a,b)=>a.s-b.s);const rank=R.findIndex(x=>x.ch==target);return{top:R.slice(0,lim).map(x=>x.ch),rank,gap:rank<0?1:R[rank].s-R[0].s}}
+function loadStrokes(){if(HZT||HZTERR)return Promise.resolve();
+ const done=()=>{HZT=hzParse(window.HZSTROKES);delete window.HZSTROKES};
+ if(window.HZSTROKES){done();return Promise.resolve()}
+ return HZTP||(HZTP=new Promise(res=>{const e=document.createElement("script");e.src="vendor/hanzi-strokes.js";
+  e.onload=()=>{if(window.HZSTROKES)done();else HZTERR=true;res();if(PAD&&(PAD.wait||HZTERR)){PAD.wait=0;padCheck()}};e.onerror=()=>{HZTP=null;HZTERR=true;res();if(PAD){PAD.wait=0;render()}};document.head.appendChild(e)}))}
+/* Esito di un carattere: "ok" primo candidato; "inc" (incerto) tra i primi 5 con punteggio quasi uguale al primo
+   (differenza ≤ HZINC: es. 未/末 0,01, 大/尢 0,006); "no" altrimenti (es. 人 o 太 al posto di 大: differenza 0,08-0,09);
+   "na" carattere senza modello. Soglia misurata su tratti disegnati con il mouse. */
+const HZINC=.03,hzVerdict=r=>r.rank==0?"ok":r.rank>0&&r.rank<5&&r.gap<=HZINC?"inc":"no";
+/* Esercizio con il pad nelle carte Produzione e Ascolto (Home e Ripasso infinito). PAD = {key, zh, chars, i, S (tratti del
+   carattere in corso), res (esiti), done, sug, wait (Controlla premuto mentre i tratti si caricano: si controlla appena arrivano)}. Nessuna scrittura su D: l'esito suggerisce la valutazione (Again/Hard/Good/Easy),
+   che si conferma con i soliti pulsanti o gesti. Il campo di testo accetta qualsiasi tastiera (anche la scrittura a mano di Gboard). */
+let PAD=null;
+const isHan=ch=>/\p{Script=Han}/u.test(ch);
+function padCard(){return V=="home"&&cur?{c:cur,sk:CURSK,k:"h"+cur.id+CURSK+shown}:V=="free"&&FRF.cur?{c:FRF.cur.c,sk:FRF.cur.sk,k:"i"+infKey(FRF.cur)+FRF.shown}:null}
+const padCan=sk=>sk=="production"||sk=="listening";
+function padOpen(){const x=padCard();if(!x||!padCan(x.sk))return;
+ PAD={key:x.k,zh:x.c.zh,chars:[...x.c.zh].filter(isHan),i:0,S:[],res:[],done:0,sug:0};loadStrokes();render();
+ const c=$("#padc");if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
+function padOn(){const x=padCard();if(PAD&&(!x||PAD.key!=x.k))PAD=null;return PAD}
+function padFinish(){const R=PAD.res;PAD.done=1;PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
+function padCheck(){const P=padOn();if(!P||P.done)return;const t=(($("#padtxt")||{}).value||"").trim();
+ if(t){P.res=[{ch:P.zh,typed:t,v:t==P.zh?"ok":"no"}];return padFinish()}
+ if(!P.S.length)return toast("Disegna il carattere, oppure scrivilo con la tastiera");
+ if(!HZT){if(HZTERR){render();return toast("Riconoscimento non disponibile: usa il campo di testo")}P.wait=1;loadStrokes();return toast("Carico i tratti dei caratteri…")}
+ const ch=P.chars[P.i],S=P.S;P.busy=1;render();
+ setTimeout(()=>{const r=hzRecognize(S,ch);P.busy=0;P.res.push(HZT.some(t=>t.ch==ch)?{ch,top:r.top,v:hzVerdict(r)}:{ch,top:r.top,v:"na"});P.S=[];P.i++;
+  if(P.i>=P.chars.length)padFinish();else render()},20)}
+function padUndo(){if(PAD){PAD.S.pop();padDraw()}}
+function padClear(){if(PAD){PAD.S=[];padDraw()}}
+const PADV={ok:"✓ corretto",inc:"? incerto",no:"✗ errato",na:"– senza modello, controlla tu"},PADG={1:"Non la so",3:"Bene"};
+function padHtml(){const P=padOn();if(!P)return "";
+ if(P.done){const R=P.res,ok=R.every(r=>r.v!="no");
+  return `<div class="box pad" role=status><b>${ok?"Esito: corretto":"Esito: errato"}</b>${R.map(r=>`<p>${PADV[r.v]} · carattere giusto <span class=zh style="font-size:28px">${esc(r.ch)}</span>${r.typed!=null?`<br><small>hai scritto «${esc(r.typed)}»</small>`:""}${r.top&&r.top.length&&r.v!="ok"?`<br><small>Il riconoscitore ha letto: <span lang=zh-CN style="font-size:20px">${r.top.map(esc).join(" ")}</span></small>`:""}</p>`).join("")}
+   <p><small>Valutazione suggerita: <b>${PADG[P.sug]} (${GL[P.sug]})</b>. Conferma con i pulsanti o con i gesti, oppure scegline un'altra: il riconoscitore può sbagliare, decidi tu.</small></p></div>`}
+ const n=P.chars.length;
+ return `<div class="box pad"><div class=row><b>Scrivi ${n>1?`il carattere ${P.i+1} di ${n}`:"il carattere"}</b>${P.res.length?`<small>${P.res.map(r=>PADV[r.v].slice(0,1)).join(" ")}</small>`:""}</div>
+  ${HZTERR?`<p class=mu><small>Riconoscimento non disponibile (vendor/hanzi-strokes.js non caricato): usa il campo di testo.</small></p>`:""}
+  <canvas id=padc aria-label="Spazio per scrivere il carattere con il dito o il mouse"></canvas>
+  <div class=btns><button class=g onclick="padUndo()">↶ Tratto</button><button class=g onclick="padClear()">Cancella</button><button class=pri onclick="padCheck()" ${P.busy?"disabled":""}>${P.busy?"Riconosco…":"Controlla"}</button></div>
+  <label><small>Oppure scrivi con la tastiera (tutta la parola)</small><input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false></label></div>`}
+/* Disegno: tratti in pixel CSS del canvas, ridisegnati a ogni render; colori dal tema */
+function padDraw(){const c=$("#padc");if(!c||!PAD)return;const r=c.getBoundingClientRect(),dp=window.devicePixelRatio||1;
+ if(c.width!=Math.round(r.width*dp)){c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp)}
+ const x=c.getContext&&c.getContext("2d");if(!x)return;const cs=getComputedStyle(document.documentElement),W=r.width,H=r.height;
+ x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,W,H);x.strokeStyle=cs.getPropertyValue("--bd");x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();
+ x.moveTo(W/2,0);x.lineTo(W/2,H);x.moveTo(0,H/2);x.lineTo(W,H/2);x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();x.setLineDash([]);
+ x.strokeStyle=cs.getPropertyValue("--fg");x.lineWidth=Math.max(4,W/40);x.lineCap=x.lineJoin="round";
+ PAD.S.forEach(s=>{x.beginPath();s.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));if(s.length==1)x.lineTo(s[0][0]+.1,s[0][1]);x.stroke()})}
+function padAttach(){const c=$("#padc");if(!c||!PAD)return;padDraw();let s=null;
+ const pt=v=>{const r=c.getBoundingClientRect();return[v.clientX-r.left,v.clientY-r.top]};
+ c.onpointerdown=v=>{v.preventDefault();v.stopPropagation();try{c.setPointerCapture(v.pointerId)}catch(_){}s=[pt(v)];PAD.S.push(s);padDraw()};
+ c.onpointermove=v=>{if(!s)return;s.push(pt(v));padDraw()};
+ c.onpointerup=c.onpointercancel=()=>{s=null}}
+const padBtn=sk=>padCan(sk)?`<button class=g onclick="padOpen()">✍ Scrivi</button>`:"";
+const padSug=g=>PAD&&PAD.done&&PAD.sug==g?" sug":"";
+/* RIPASSO INFINITO: mazzo separato, senza scadenze né limiti. Le risposte NON toccano D.srs (stabilità, difficoltà,
+   scadenze restano quelle del ripasso classico) ma vanno nel registro come eventi k:"i" {t,id,sk,g,ok}: le Statistiche
+   le contano a parte («Ripasso infinito»), mai insieme alle flashcard (k:"s").
+   Ciclo di priorità (INF_CYCLE), ripetuto all'infinito; ogni passo pesca da un gruppo e, se il gruppo è vuoto, passa al successivo:
+   - "dif" difficili: errori recenti (14 giorni, da flashcard, esercizi e ripasso infinito) o difficoltà FSRS ≥ 7 o ≥ 2 dimenticanze,
+     in ordine di punteggio (difficoltà + 2 × errori recenti + dimenticanze), le più difficili per prime;
+   - "vec" vecchie: le altre già studiate, da quella vista meno di recente;
+   - "err" a caso tra quelle con errori recenti (anche quelle già passate da "dif");
+   - "cas" a caso tra tutte, anche le versioni mai studiate.
+   I gruppi in ordine ("dif", "vec") ripartono dall'inizio quando finiscono. Una carta già vista nelle ultime INF_GAP
+   risposte (o la stessa parola appena vista) viene saltata se c'è un'alternativa. Filtri: categorie e versione, per la sessione. */
+const INF_CYCLE=["dif","dif","vec","err","dif","cas"],INF_GAP=6,INF_DAYS=14;
+const FRF={cats:[],sk:"all",pool:null,step:0,pos:{},hist:[],cur:null,back:0,n:0,ok:0,shown:0};
+const infKey=x=>x.c.id+":"+x.sk;
+function frPool(){const A=FRF.sk=="all"?activeSkills():[FRF.sk],cs=FRF.cats;
  return D.cards.filter(okc).filter(c=>!cs.length||c.cats.some(x=>cs.includes(x))).flatMap(c=>A.map(sk=>({c,sk})))}
-function frBuild(){const L=frPool();
- if(FRF.order=="casuale")for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
- FRF.list=L;FRF.i=0;FRF.back=0}
-function frOpen(){FRF.list=null;go("free")}
-function frNext(d){const n=FRF.list.length;if(!n)return;FRF.i=(FRF.i+d+n)%n;FRF.back=0;render()}
-function frCat(k){const s=FRF.cats;FRF.cats=s.includes(k)?s.filter(x=>x!=k):[...s,k];FRF.list=null;render()}
-function frSet(k,v){FRF[k]=v;FRF.list=null;render()}
-function freeView(){if(!D.cards.length)return `<div class=row><h2>Ripasso illimitato</h2></div><div class=box>Il tuo archivio è vuoto.</div>`;
- if(!FRF.list)frBuild();
+/* Gruppi del ciclo, calcolati all'apertura e quando cambiano i filtri */
+function frBuild(){const L=frPool(),since=Date.now()-INF_DAYS*DAY,err={};
+ D.log.forEach(l=>{if(l.t>=since&&(l.k=="s"&&l.g==1||(l.k=="e"||l.k=="i")&&!l.ok)){const k=l.id+":"+(l.sk||"recognition");err[k]=(err[k]||0)+1}});
+ const sc=x=>{const s=stOfSk(x.c.id,x.sk);return s?(s.D||0)+2*(err[infKey(x)]||0)+(s.lapses||0):2*(err[infKey(x)]||0)};
+ const hard=x=>{const s=stOfSk(x.c.id,x.sk);return (err[infKey(x)]||0)>0||!!s&&(s.D>=7||(s.lapses||0)>=2)};
+ const dif=L.filter(hard).sort((a,b)=>sc(b)-sc(a));
+ const vec=L.filter(x=>!hard(x)&&stOfSk(x.c.id,x.sk)).sort((a,b)=>stOfSk(a.c.id,a.sk).last-stOfSk(b.c.id,b.sk).last);
+ FRF.pool={dif,vec,err:L.filter(x=>err[infKey(x)]),cas:L};FRF.step=0;FRF.pos={dif:0,vec:0};FRF.hist=[];FRF.cur=null;FRF.back=0}
+/* Prossima carta secondo il ciclo */
+function frPick(){const P=FRF.pool,H=FRF.hist,last=H[H.length-1]||"";
+ const fresh=x=>!H.slice(-INF_GAP).includes(infKey(x))&&!last.startsWith(x.c.id+":");
+ for(let t=0;t<INF_CYCLE.length;t++){const g=INF_CYCLE[(FRF.step+t)%INF_CYCLE.length],A=P[g];if(!A.length)continue;
+  let x=null;
+  if(g=="dif"||g=="vec"){for(let k=0;k<A.length&&!x;k++){const y=A[(FRF.pos[g]+k)%A.length];if(fresh(y)){x=y;FRF.pos[g]=(FRF.pos[g]+k+1)%A.length}}}
+  else{const F=A.filter(fresh);if(F.length)x=F[Math.floor(Math.random()*F.length)]}
+  if(x){FRF.step=(FRF.step+t+1)%INF_CYCLE.length;return Object.assign({g},x)}}
+ /* mazzo piccolo: tutte viste di recente, si ripete la meno recente */
+ const A=P.cas;return A.length?Object.assign({g:"cas"},A.find(x=>infKey(x)!=last)||A[0]):null}
+function frNext(){FRF.cur=frPick();FRF.back=0;FRF.shown=Date.now();if(FRF.cur)FRF.hist=[...FRF.hist,infKey(FRF.cur)].slice(-50);render()}
+function frOpen(){FRF.pool=null;FRF.n=0;FRF.ok=0;go("free")}
+function frCat(k){const s=FRF.cats;FRF.cats=s.includes(k)?s.filter(x=>x!=k):[...s,k];FRF.pool=null;render()}
+function frSet(k,v){FRF[k]=v;FRF.pool=null;render()}
+function frFlip(){if(!FRF.cur)return;FRF.back=1-FRF.back;render()}
+/* Risposta: solo registro (k:"i"), nessuna scrittura su D.srs */
+function frAns(g){const x=FRF.cur;if(!x||V!="free")return;
+ const n=Date.now();D.log.push({k:"i",t:n,id:x.c.id,sk:x.sk,g,ok:g>=3?1:0,ms:Math.min(6e4,n-FRF.shown)});FRF.n++;if(g>=3)FRF.ok++;save();frNext()}
+const INFG={dif:"difficile",vec:"da ripassare",err:"errore recente",cas:"a caso"};
+function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<small>${FRF.ok}/${FRF.n} giuste</small>`:""}</div>`;
+ if(!D.cards.length)return h+`<div class=box>Il tuo archivio è vuoto.</div>`;
+ if(!FRF.pool){frBuild();FRF.cur=frPick();FRF.shown=Date.now();if(FRF.cur)FRF.hist=[infKey(FRF.cur)]}
  const cats=[...new Set(D.cards.filter(okc).flatMap(c=>c.cats))].sort();
  const chip=(on,lab,attr)=>`<button aria-pressed=${on} class="${on?"pri":""}" ${attr}>${lab}</button>`;
- const filters=`<div class=box><b>Filtri</b>
+ const filters=`<details class=box><summary><b>Filtri</b></summary>
   <div class=btns role=group aria-label="Categorie">${cats.map(k=>chip(FRF.cats.includes(k),esc(k),`onclick="frCat(this.dataset.k)" data-k="${esc(k)}"`)).join("")||"<small class=mu>Nessuna categoria</small>"}</div>
-  <div class=btns role=group aria-label="Modalità di apprendimento">${["all",...SK].map(k=>chip(FRF.sk==k,k=="all"?"Tutte":SKN[k],`onclick="frSet('sk','${k}')"`)).join("")}</div>
-  <div class=btns role=group aria-label="Ordine">${[["casuale","Casuale"],["ordine","In ordine"]].map(([k,l])=>chip(FRF.order==k,l,`onclick="frSet('order','${k}')"`)).join("")}</div></div>`;
- const L=FRF.list;
- if(!L.length)return `<div class=row><h2>Ripasso illimitato</h2></div>${filters}<div class=box>Nessuna carta con questi filtri.</div>`;
- const it=L[FRF.i%L.length];
- return `<div class=row><h2>Ripasso illimitato</h2><small>${FRF.i%L.length+1}/${L.length}</small></div>${filters}
- <div id=card class=card data-sk="${it.sk}" data-word="${it.c.id}" aria-live=polite>${cardFace(it.c,it.sk,FRF.back)}</div>
- <div class=acts><button class=g onclick="frNext(-1)">← Precedente</button><button class=g onclick="FRF.back=1-FRF.back;render()">↻ Gira</button><button class="free" onclick="frNext(1)">Avanti →</button></div>
- <p><small>Nessun punteggio: questi ripassi non cambiano il ripasso programmato e non entrano nelle statistiche.</small></p>`}
+  <div class=btns role=group aria-label="Versione">${["all",...activeSkills()].map(k=>chip(FRF.sk==k,k=="all"?"Tutte":SKN[k],`onclick="frSet('sk','${k}')"`)).join("")}</div></details>`;
+ const x=FRF.cur;
+ if(!x)return h+filters+`<div class=box>Nessuna carta con questi filtri.</div>`;
+ return h+filters+`<div id=card class="card inf" data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite><small class=infg>${INFG[x.g]}</small>${cardFace(x.c,x.sk,FRF.back)}</div>
+ <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
+ ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
+ <p><small>Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.</small></p>`}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
- const L=D.log.filter(l=>l.t>=s&&l.t<=e),S=L.filter(l=>l.k=="s"),E=L.filter(l=>l.k=="e"),cnt={new:0,learn:0,cons:0,rec:0};D.cards.forEach(c=>cnt[stOf(c)]++);
+ const L=D.log.filter(l=>l.t>=s&&l.t<=e),S=L.filter(l=>l.k=="s"),E=L.filter(l=>l.k=="e"),I=L.filter(l=>l.k=="i"),cnt={new:0,learn:0,cons:0,rec:0};D.cards.forEach(c=>cnt[stOf(c)]++);
  const ac=a=>a.length?Math.round(100*a.filter(l=>l.ok).length/a.length)+"%":"–",st=streak();
  const nb=Math.max(1,Math.ceil((e-s)/DAY/60)),B=[];for(let t=s;t<=e;t+=nb*DAY)B.push({t,a:0,w:0,c:D.cards.filter(c=>c.cons&&c.cons<=t+nb*DAY).length});
  S.forEach(l=>{const i=Math.min(B.length-1,Math.floor((l.t-s)/DAY/nb));l.ok?B[i].a++:B[i].w++});
@@ -942,23 +1087,23 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  <p class=mu>Tempo totale di studio: ${tm} min · risposte nel periodo: ${L.length}</p>
  <div class=box><b>Ripassi per giorno</b><p><small>Verde: ricordate · rosso: non ricordate (prima risposta delle carte nuove inclusa)</small></p>${bars("a","w","Ripassi per giorno")}</div>
  <div class=box><b>Ritenzione per versione</b><p><small>Ripassi ricordati nel periodo, carte nuove escluse.</small></p>${RV.map(([k,n,o])=>hbar(SKN[k],o,n,n?Math.round(100*o/n)+"%":"–",k)).join("")}</div>
- <div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
+ ${I.length?`<div class=box><b>Ripasso infinito</b><p><small>Risposte date nel Ripasso infinito: contano qui e non cambiano il ripasso programmato (non sono nei grafici e nei numeri delle flashcard qui sopra).</small></p><div class=s3>${box(I.length,"risposte")}${box(ac(I),"giuste")}${box(new Set(I.map(l=>l.id)).size,"parole")}</div>${SK.map(k=>{const a=I.filter(l=>(l.sk||"recognition")==k);return a.length?hbar(SKN[k],a.filter(l=>l.ok).length,a.length,a.filter(l=>l.ok).length+"/"+a.length,k):""}).join("")}</div>`:""}${hskProg(hbar)}<div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
  <div class=box><b>Parole consolidate nel tempo</b>${bars("c","","Parole consolidate")}</div>
  <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class="badge b-rec">${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
 /* GRIGLIA HSK 3.0 (Statistiche → Parole HSK). La lista (vendor/hsk30.js) si carica solo qui e non tocca D.cards:
    una parola diventa carta solo con «Studia». Stato: "on" iniziata (ha progressi in D.srs), "in" tra le carte ma non studiata, "no" non aggiunta. */
-let HSK=null,HSKP=null;
-function loadHsk(){if(HSK)return Promise.resolve();
+let HSK=null,HSKP=null,HSKERR=false;
+function loadHsk(){if(HSK||HSKERR)return Promise.resolve();
  const done=()=>{HSK=window.HSK30.split("\n").map((r,i)=>{const[l,zh,py,en]=r.split("\t");return{i,l:+l,zh,py,en}});delete window.HSK30};
  if(window.HSK30){done();return Promise.resolve()}
  return HSKP||(HSKP=new Promise(res=>{const e=document.createElement("script");e.src="vendor/hsk30.js";
-  e.onload=()=>{if(window.HSK30)done();res();if(V=="stats")render()};e.onerror=()=>{HSKP=null;res()};document.head.appendChild(e)}))}
+  e.onload=()=>{if(window.HSK30)done();res();if(V=="stats")render()};e.onerror=()=>{HSKP=null;HSKERR=true;res();if(V=="stats")render()};document.head.appendChild(e)}))}
 const hskLab=l=>l==7?"7–9":String(l),HSKT={on:"iniziata",in:"tra le tue parole, non ancora studiata",no:"non ancora aggiunta"};
 /* Funzione parola HSK → [stato, carta] calcolata una volta per vista */
 function hskStateFn(){const Z=new Map(),S=new Set(Object.keys(D.srs).map(k=>k.split(":")[0]));
  D.cards.forEach(c=>{const a=Z.get(c.zh)||[];a.push(c);Z.set(c.zh,a)});
  return w=>{const C=Z.get(w.zh);if(!C)return["no",null];const o=C.find(c=>S.has(c.id));return o?["on",o]:["in",C[0]]}}
-function hskView(){if(!HSK){loadHsk();return `<p class=mu>Carico la lista HSK…</p>`}
+function hskView(){if(!HSK){if(HSKERR)return `<p class=box>Lista HSK non disponibile (file vendor/hsk30.js mancante o non caricato). Il resto dell'app funziona; riprova dopo aver riaperto l'app.</p>`;loadHsk();return `<p class=mu>Carico la lista HSK…</p>`}
  const lv=ST.lv,f=hskStateFn(),z=D.set.hskZoom,n={on:0,in:0,no:0};
  const T=HSK.filter(w=>w.l==lv).map(w=>{const s=f(w)[0];n[s]++;
   return `<button class="hk ${s}" data-i=${w.i} aria-label="${esc(w.zh)}, ${HSKT[s]}">${s!="no"?`<i aria-hidden=true>${s=="on"?"✓":"•"}</i>`:""}${esc(w.zh)}${z=="l"?`<small>${esc(w.py)}</small>`:""}</button>`}).join("");
@@ -968,15 +1113,34 @@ function hskView(){if(!HSK){loadHsk();return `<p class=mu>Carico la lista HSK…
   <p class=hkl><span><i class="hk on" aria-hidden=true>✓</i> iniziate: ${n.on}</span><span><i class="hk in" aria-hidden=true>•</i> tra le tue parole: ${n.in}</span><span><i class="hk no" aria-hidden=true></i> non ancora aggiunte: ${n.no}</span></p>
   <div class=hkg data-z=${z} onclick="const b=event.target.closest('.hk[data-i]');if(b)hskTap(+b.dataset.i)">${T}</div>
   <p><small>Lista HSK 3.0: complete-hsk-vocabulary (licenza MIT). Significati in inglese: CC-CEDICT (CC BY-SA 4.0).</small></p></div>`}
+/* Avanzamento per livello (Statistiche → Andamento): parole iniziate (con progressi in D.srs) sul totale del livello */
+function hskProg(hbar){if(!HSK){if(HSKERR)return `<div class=box><b>Avanzamento HSK</b><p class=mu>Lista HSK non disponibile: l'avanzamento per livello non si può calcolare.</p></div>`;loadHsk();return `<div class=box><b>Avanzamento HSK</b><p class=mu>Carico la lista HSK…</p></div>`}
+ const f=hskStateFn(),N={},T={};HSK.forEach(w=>{T[w.l]=(T[w.l]||0)+1;if(f(w)[0]=="on")N[w.l]=(N[w.l]||0)+1});
+ return `<div class=box><b>Avanzamento HSK</b><p><small>Parole iniziate sul totale del livello (HSK 3.0).</small></p>${Object.keys(T).map(l=>hbar("HSK "+hskLab(+l),N[l]||0,T[l],`${N[l]||0}/${T[l]}`,"","var(--ic-verde)").replace("class=hbar","class=\"hbar hp\"")).join("")}</div>`}
 /* Tocco su un riquadro: la scheda della parola se è già una carta, altrimenti una scheda con «Studia» */
 async function hskTap(i){const w=HSK[i],[,c]=hskStateFn()(w);if(c)return sheetOpen(c.id);
  const ok=await askDlg(`<p class=zh style="font-size:48px;margin:0">${esc(w.zh)}</p><p class=py style="font-size:20px;margin:4px 0">${esc(w.py)}</p><p>${esc(w.en)}<br><small>Significato in inglese (CC-CEDICT) · HSK 3.0 livello ${hskLab(w.l)}</small></p><p><small>Non ancora tra le tue parole.</small></p>`,
   [{t:"Chiudi",v:false,c:"g"},{t:"Studia",v:true,c:"pri"}]);
  if(ok)hskAdd(i)}
 /* «Studia»: una carta nuova (nessun progresso), con la categoria del livello. La traduzione è quella inglese, da cambiare a piacere */
+const hskCard=w=>({id:uid(),src:"percorso",added:Date.now(),zh:w.zh,py:w.py,it:w.en,cats:["HSK 3.0/"+hskLab(w.l)],tags:[],img:null,ex:"",exPy:"",exIt:""});
 function hskAdd(i){const w=HSK[i];if(D.cards.some(c=>c.zh==w.zh))return toast("«"+w.zh+"» è già tra le tue parole");
- const c={id:uid(),src:"percorso",added:Date.now(),zh:w.zh,py:w.py,it:w.en,cats:["HSK 3.0/"+hskLab(w.l)],tags:[],img:null,ex:"",exPy:"",exIt:""};
- D.cards.push(c);bindSrs(c);Q=null;save();render();toast("«"+w.zh+"» aggiunta alle parole nuove. La traduzione è in inglese: puoi cambiarla nella scheda")}
+ const c=hskCard(w);D.cards.push(c);bindSrs(c);Q=null;save();render();toast("«"+w.zh+"» aggiunta alle parole nuove. La traduzione è in inglese: puoi cambiarla nella scheda")}
+/* NUOVE PAROLE AUTOMATICHE (D.set.hskAuto): quando la coda di oggi ha meno carte nuove del limite giornaliero
+   (newPerDay meno le nuove già fatte oggi), si aggiungono le parole HSK successive, in ordine di livello e di lista
+   (tutto HSK 1, poi HSK 2, …). Si salta ogni parola già nel vocabolario o nel dizionario personale (carte, anche
+   archiviate, e voci: userLex). Se la carta nuova non entrerebbe nella coda (categoria esclusa, contenuti scelti)
+   non si aggiunge nulla, per non riempire l'archivio di parole che non compaiono. La lista si carica solo se serve;
+   se manca, HSKERR fa comparire un avviso in Home e il ripasso continua. Ritorna il numero di parole aggiunte. */
+function hskFill(){const s=D.set;if(!s.hskAuto||REV)return 0;
+ const nd=D.log.filter(l=>l.k=="s"&&l.t>=t0()&&l.n).length,left=s.newPerDay-nd;if(left<=0)return 0;
+ const need=left-queue().filter(x=>!stOfSk(x.c.id,x.sk)).length;if(need<=0)return 0;
+ if(!HSK){if(!HSKERR)loadHsk().then(()=>{if(V=="home")render()});return 0}
+ const L=userLex(),add=[];
+ for(const w of HSK){if(add.length>=need)break;if(L.has(w.zh)||add.some(c=>c.zh==w.zh))continue;
+  const c=hskCard(w);if(okc(c)){bindSrs(c);add.push(c)}}
+ if(!add.length)return 0;
+ D.cards.push(...add);Q=null;save();return add.length}
 /* IMPOSTAZIONI: un solo registro (SETS). Ogni voce ha chiave (anche annidata, es. "ro.max"), sezione, etichetta,
    spiegazione, tipo di controllo e valore consigliato. Dal registro nascono i default, la vista con la ricerca,
    la validazione, il ripristino, l'esportazione e l'importazione. */
@@ -994,6 +1158,7 @@ const SETS=[
  {k:"newPerDay",s:"rip",l:"Nuove carte al giorno",h:"Quante carte nuove (parole nuove o versioni nuove) al massimo ogni giorno.",t:"num",min:0,max:500,def:10},
  {k:"revPerDay",s:"rip",l:"Ripassi al giorno",h:"Tetto dei ripassi giornalieri. Se lo raggiungi spesso, i ripassi arretrati si accumulano.",t:"num",min:0,max:5000,def:100},
  {k:"ret",s:"rip",l:"Ritenzione desiderata",h:"Probabilità di ricordare una carta quando torna. Più alta vuol dire ripassi più frequenti.",t:"range",min:.8,max:.97,step:.01,def:.9,f:v=>Math.round(v*100)+"%"},
+ {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},
  {k:"skillOrder",s:"rip",l:"Ordine di sblocco delle versioni",h:"Una versione si sblocca dopo la precedente, in questo ordine.",t:"order",def:SK.slice(),c:SK.map(k=>SKN[k]).join(" → ")},
@@ -1142,7 +1307,7 @@ function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
  const n=$("#setnone");if(n)n.style.display=any?"none":""}
 /* Versioni delle carte: descrizione */
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView},AFTER={home:afterHome,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView},AFTER={home:afterHome,free:afterFree,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
@@ -1447,7 +1612,7 @@ function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disp
  const Z=zhVoices(),v=Z.find(x=>x.name==D.set.voice)||Z[0];if(v)u.voice=v;speechSynthesis.speak(u)}
 /* NOTE: un solo sistema. Una nota è libera oppure collegata a un elemento: n.ref={tipo,id}
    tipo: "parola" (carta), "frase" (Frasario), "testo" (Testo del Dizionario), "voce" (voce del Dizionario o bozza) */
-const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso illimitato"};
+const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso infinito"};
 const NTIPI={parola:"Parola",frase:"Frase",testo:"Testo",voce:"Voce del dizionario"};
 /* Elemento collegato a una nota: {zh, open} oppure null */
 function noteTarget(r){if(!r)return null;

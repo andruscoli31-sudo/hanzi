@@ -30,7 +30,7 @@ Le modifiche si uniscono **parola per parola**: se su un telefono ripassi e sull
 
 ## Immagini automatiche
 
-Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. La ricerca automatica parte solo per i nomi di cose concrete (animali, cibi, oggetti, luoghi: elenco nel codice) e cerca il nome in inglese (i titoli su Wikimedia sono quasi tutti in inglese), tenendo solo i file il cui titolo contiene la parola cercata. «Cerca immagine» mostra fino a 4 proposte: si salva solo quella che scegli. «Togli» la spegne per quella parola. Un'immagine caricata a mano ha sempre la precedenza.
+Sul retro della carta, nell'approfondimento e nella scheda della parola compare una foto da Wikimedia Commons, con autore e licenza. La ricerca automatica parte solo per i nomi di cose concrete (animali, cibi, oggetti, luoghi: elenco nel codice) e cerca prima il carattere cinese, poi, se non trova nulla, il nome in inglese (mai l'italiano), tenendo solo i file il cui titolo contiene la parola cercata. «Cerca immagine» mostra fino a 4 proposte: si salva solo quella che scegli; se non trova nulla lo dice, e con «Carica un'immagine» puoi usare una foto tua. «Togli» la spegne per quella parola. Un'immagine caricata a mano ha sempre la precedenza.
 
 Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. Le immagini delle prossime carte vengono preparate per l'uso offline (Impostazioni → Versioni delle carte → «Immagini da preparare offline», 10 consigliato); lì si possono anche spegnere e si svuota la loro cache.
 
@@ -49,19 +49,27 @@ Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. 
 - Leggi un testo (Dizionario): incolla un testo cinese, le parole che non hai ancora sono evidenziate e con «+ Bozze» vanno nelle Bozze. Il testo resta solo sullo schermo finché non tocchi «Salva testo», che lo salva come nota. L'app non apre pagine di altri siti: incolla il testo, non il link.
 - Approfondisci (scheda della parola): apre Interactive Hanzi in una nuova scheda con la parola in primo piano (pinyin e significati). Passa solo la parola: nessun altro dato esce dall'app. Se Interactive Hanzi non è disponibile, la scheda nuova mostra solo l'errore del sito; Hanzi SRS non cambia.
 
+## Ripasso infinito
+
+Home → «Ripasso infinito»: un mazzo senza limite, separato dal ripasso normale. Le parole difficili e quelle sbagliate di recente tornano più spesso, alternate alle altre. Le risposte **non cambiano** il ripasso programmato; compaiono nelle Statistiche nel riquadro «Ripasso infinito». Tocca la carta per girarla; lo swipe valuta come nella Home.
+
+## Scrittura a mano
+
+Nelle versioni Produzione e Ascolto, «✍ Scrivi» apre un riquadro dove scrivere il carattere con il dito o il mouse. Il riconoscimento avviene nel telefono, senza internet. Mostra il carattere giusto e suggerisce una valutazione, che scegli tu. Funziona meglio con l'ordine dei tratti standard; se non riconosce bene, puoi scrivere nel campo di testo con qualsiasi tastiera.
+
 ## Parole HSK
 
-Statistiche → «Parole HSK»: la lista HSK 3.0 (livelli 1-6 e 7-9) a riquadri. Verde con ✓ = parola iniziata; • = tra le tue parole ma non ancora studiata; grigio = non ancora aggiunta. Toccando una parola non aggiunta, «Studia» la mette tra le nuove (la traduzione è in inglese: puoi cambiarla).
+Statistiche → «Parole HSK»: la lista HSK 3.0 (livelli 1-6 e 7-9) a riquadri. Verde con ✓ = parola iniziata; • = tra le tue parole ma non ancora studiata; grigio = non ancora aggiunta. Toccando una parola non aggiunta, «Studia» la mette tra le nuove (la traduzione è in inglese: puoi cambiarla). Quando non ci sono più parole nuove, la Home aggiunge da sola le prossime parole HSK in ordine (prima tutto HSK 1, poi HSK 2…), entro il limite giornaliero e senza doppioni; si spegne in Impostazioni («Parole nuove automatiche dalla lista HSK»). In Statistiche → Andamento, «Avanzamento HSK» mostra quante parole hai iniziato per livello.
 
 ## File
 
 - `index.html`: l'intera applicazione (HTML, CSS, JavaScript).
 - `sw.js`: service worker per l'uso offline.
 - `manifest.json`, `icon.svg`, `icon-192.png`, `icon-512.png`: installazione come app.
-- `vendor/`: librerie in locale (ts-fsrs, supabase-js, SheetJS, pinyin-pro) elenco di parole CC-CEDICT e parole HSK 3.0, con licenze e hash (vedi `vendor/README.md`).
+- `vendor/`: librerie in locale (ts-fsrs, supabase-js, SheetJS, pinyin-pro) elenco di parole CC-CEDICT, parole HSK 3.0 e tratti dei caratteri, con licenze e hash (vedi `vendor/README.md`).
 - `.nojekyll`: GitHub Pages non elabora la cartella.
 - `tests/`: test automatici (vedi `tests/README.md`).
 
 ## Licenze di terze parti
 
-ts-fsrs, supabase-js e pinyin-pro (MIT), SheetJS (Apache-2.0), elenco di parole da CC-CEDICT (CC BY-SA 4.0), parole HSK 3.0 da complete-hsk-vocabulary (MIT). I testi delle licenze sono in `vendor/`.
+ts-fsrs, supabase-js e pinyin-pro (MIT), SheetJS (Apache-2.0), elenco di parole da CC-CEDICT (CC BY-SA 4.0), parole HSK 3.0 da complete-hsk-vocabulary (MIT), tratti dei caratteri da Make Me a Hanzi / hanzi-writer-data (Arphic Public License, `vendor/ARPHICPL.TXT`). I testi delle licenze sono in `vendor/`.

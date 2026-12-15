@@ -21,14 +21,16 @@ function fakeFetch(app, table) {
     const v=__table[k];if(v===undefined)return{ok:true,json:async()=>({})};if(v==="err")throw new Error("offline");if(v===500)return{ok:false,status:500};return{ok:true,json:async()=>JSON.parse(v)}}`);
 }
 
-test("query: termine inglese del nome concreto, mai cinese + italiano; le parole scritte a mano hanno la precedenza", () => {
+test("query (Fase 4): prima il carattere cinese, poi il termine inglese del nome concreto, mai l'italiano; le parole scritte a mano hanno la precedenza", () => {
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto (animale); felino" }), card({ id: "k2", zh: "猫", it: "gatto", imgQuery: "gatto nero" }),
     card({ id: "k3", zh: "苹果", it: "le mele" }), card({ id: "k4", zh: "结束", it: "concludersi" }), card({ id: "k5", zh: "冰淇淋", it: "gelato" })]) });
-  assert.equal(app.run("imgQueryOf(D.cards[0])"), "cat");
-  assert.equal(app.run("imgQueryOf(D.cards[1])"), "gatto nero");
-  assert.equal(app.run("imgQueryOf(D.cards[2])"), "apple");
-  assert.equal(app.run("imgQueryOf(D.cards[3])"), "concludersi", "parola astratta: per la ricerca a mano si propone la parola italiana");
-  assert.equal(app.run("imgQueryOf(D.cards[4])"), "ice cream");
+  const qs = i => JSON.stringify(app.run(`imgQs(D.cards[${i}])`));
+  assert.equal(qs(0), '["猫","cat"]');
+  assert.equal(qs(1), '["gatto nero"]', "parole scritte a mano: solo quelle");
+  assert.equal(qs(2), '["苹果","apple"]');
+  assert.equal(qs(3), '["结束"]', "parola astratta: solo il carattere, mai l'italiano");
+  assert.equal(qs(4), '["冰淇淋","ice cream"]');
+  assert.deepEqual([0, 1, 2, 3, 4].map(i => app.run(`imgQueryOf(D.cards[${i}])`)), ["猫", "gatto nero", "苹果", "结束", "冰淇淋"]);
 });
 
 test("ricerca: SVG e file troppo piccoli scartati, autore e licenza salvati", async () => {
@@ -43,11 +45,14 @@ test("ricerca: SVG e file troppo piccoli scartati, autore e licenza salvati", as
   assert.match(back, /<figcaption>Mario Rossi · CC BY-SA 4\.0 · <a href="https:\/\/commons/);
 });
 
-test("ricerca: senza risultati in inglese si prova il nome italiano; il cinese non si usa", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatti" })]) });
-  fakeFetch(app, { "cat@0": page([]), "gatto@0": page([{ src: "https://u/solo.jpg", t: "Gatti al sole.jpg" }]) });
+test("ricerca (Fase 4): prima il carattere; senza risultati il termine inglese; l'italiano non si usa", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatti" }), card({ id: "k2", zh: "猫", it: "gatto" })]) });
+  fakeFetch(app, { "猫@0": page([]), "cat@0": page([{ src: "https://u/solo.jpg", t: "Cats in the sun.jpg" }]), "gatto@0": page([{ src: "https://u/no.jpg", t: "Gatti.jpg" }]) });
   assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/solo.jpg");
-  assert.deepEqual(app.ctx.__req, ["cat@0", "gatto@0"]);
+  assert.deepEqual(app.ctx.__req, ["猫@0", "cat@0"]);
+  fakeFetch(app, { "猫@0": page([{ src: "https://u/zh.jpg", t: "黑猫 2019.jpg" }]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[1])"), "https://u/zh.jpg", "con il carattere nel titolo basta la prima ricerca");
+  assert.deepEqual(app.ctx.__req, ["猫@0"]);
 });
 
 test("retro: immagine automatica con Cerca immagine e Togli; il fronte non la mostra", () => {
@@ -187,7 +192,7 @@ test("impostazioni: dati vecchi senza le voci immagini prendono i valori consigl
   assert.equal(app.run("D.set.imgOffline"), 10);
   assert.equal(app.run("D.set.imgAuto"), 1);
   assert.equal(app.run("D.set.newPerDay"), 7); assert.equal(app.run("D.set.theme"), "dark"); assert.equal(app.run("D.set.ro.max"), 9);
-  assert.equal(app.run("D.schemaVersion"), 13);
+  assert.equal(app.run("D.schemaVersion"), app.run("SCHEMA"));
   const x = app.run('SE("imgOffline")');
   assert.deepEqual([x.min, x.max, x.step, x.def, x.t], [5, 30, 5, 10, "range"]);
   assert.equal(app.run('setValid(SE("imgOffline"),17)'), 15);
@@ -384,7 +389,7 @@ test("dati reali finti: 50 carte con progressi FSRS e immagini vecchie; migrazio
   assert.ok(srv.writes >= 2);
   const p1 = prog(); if (p1 != p0) { let i = 0; while (p1[i] == p0[i]) i++; assert.fail("differenza: …" + p0.slice(i - 120, i + 60) + " ⟶ " + p1.slice(i - 120, i + 60)) }
   assert.equal(JSON.stringify(srv.row.payload.srs), JSON.stringify(before.srs), "nel cloud gli stessi progressi");
-  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 13);
+  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, real.run("SCHEMA"));
 });
 
 test("migrazione v12: con backup, il segno «nessuna immagine» delle vecchie ricerche si toglie; quello di «Togli» resta; nient'altro cambia", () => {
@@ -400,5 +405,5 @@ test("migrazione v12: con backup, il segno «nessuna immagine» delle vecchie ri
   assert.equal(C[1].imgNoMatch, 1);
   assert.equal(C[2].img, "data:image/png;base64,AAAA"); assert.equal(C[2].imgPref, "https://u/p.jpg"); assert.equal(C[2].imgQuery, "pesce rosso");
   assert.equal(JSON.stringify(app.run("D.srs")), JSON.stringify(before.srs)); assert.equal(JSON.stringify(app.run("D.log")), JSON.stringify(before.log));
-  assert.equal(app.run("D.schemaVersion"), 13);
+  assert.equal(app.run("D.schemaVersion"), app.run("SCHEMA"));
 });
