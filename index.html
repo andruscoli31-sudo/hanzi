@@ -5,7 +5,7 @@
 /* SISTEMA DI DESIGN: tutti i colori, gli spazi, i raggi, le ombre e i caratteri sono variabili qui.
    Chiaro di default; scuro con il sistema (tema Automatico) o con data-theme=dark. */
 :root{--bg:#f5f4f1;--bg2:#ecebe6;--fg:#1b1a19;--mu:#615e58;--card:#ffffff;--bd:#dedbd4;--onac:#ffffff;--scrim:rgba(20,18,16,.5);
- --acl:#b4332b;--acd:#f07a70;--ac:var(--acl);--ok:#2b7a4b;--no:#b4332b;--vio:#8a2cff;
+ --acl:#b4332b;--acd:#f07a70;--ac:var(--acl);--ok:#2b7a4b;--no:#b4332b;--vio:#8a2cff;--wri:#0b6e6e;
  --g1:#c0392b;--g2:#a35200;--g3:#2b7a4b;--g4:#1d5fbf;
  --v-recognition:#1d5fbf;--v-production:#7b2fbe;--v-pinyin:#b34700;--v-listening:#0d7470;
  --t1:#c62828;--t2:#a35200;--t3:#2e7d32;--t4:#1565c0;--t5:#5f5f5f;
@@ -23,7 +23,7 @@
  --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--ic-blu:#7fb0dc;--ic-ocra:#e0a64a;--ic-verde:#5cc28a;--ic-ardesia:#a3abb3;--ic-rosso:#f07a70;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}
 /* Colore di accento (Impostazioni → Aspetto): [chiaro, scuro] */
 [data-accent=blu]{--acl:#1d5fbf;--acd:#7aa7ff}[data-accent=verde]{--acl:#2b7a4b;--acd:#5cc28a}[data-accent=viola]{--acl:#6d3fb5;--acd:#b49cf0}[data-accent=arancio]{--acl:#a34a00;--acd:#f0a24b}[data-accent=ardesia]{--acl:#3d4f63;--acd:#a9bdd2}
-.free{background:var(--vio);color:#fff;border:1px solid transparent}.free:focus-visible{outline:3px solid color-mix(in srgb,var(--vio) 40%,transparent);outline-offset:2px}
+.free{background:var(--vio);color:#fff;border:1px solid transparent}.wri{background:var(--wri);color:#fff;border:1px solid transparent}.wri:focus-visible{outline:3px solid color-mix(in srgb,var(--wri) 40%,transparent);outline-offset:2px}.free:focus-visible{outline:3px solid color-mix(in srgb,var(--vio) 40%,transparent);outline-offset:2px}
 /* Colori dei toni: contrasto alto o disattivati */
 :root[data-tones=alto]{--t1:#a31515;--t2:#7a3d00;--t3:#1b5e20;--t4:#0d47a1;--t5:#424242}
 @media(prefers-color-scheme:dark){:root[data-tones=alto]:not([data-theme="light"]){--t1:#ffa39e;--t2:#ffcc80;--t3:#a5d6a7;--t4:#a8ceff;--t5:#e0e0e0}}:root[data-theme=dark][data-tones=alto]{--t1:#ffa39e;--t2:#ffcc80;--t3:#a5d6a7;--t4:#a8ceff;--t5:#e0e0e0}
@@ -75,6 +75,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-
 .ring{flex:none}.ring circle{fill:none;stroke-width:12}.ring .rb{stroke:var(--bg2)}.ring .rf{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset .6s ease}.ring text{fill:var(--fg);font:700 26px var(--font)}.ring .rs{fill:var(--mu);font:500 12px var(--font)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{border-radius:var(--rp);padding:2px 10px;font-size:12px;font-weight:600;border:1.5px solid var(--vc);color:var(--vc)}
 .big{width:100%;font-size:18px;padding:16px;border-radius:var(--r2);margin:var(--sp4) 0 var(--sp2)}
+.wrs{margin:var(--sp2) 0}.wxq{font-size:22px;line-height:1.5;margin:var(--sp2) 0 0}.wxr{border-bottom:1px solid var(--bd);padding:var(--sp2) 0}.wxc{display:grid;gap:2px;font-size:22px;margin-top:4px}.wx-no{color:var(--no);text-decoration:underline}.wx-inc{text-decoration:underline dotted}.wrt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:17px;margin:var(--sp2) 0}
 .streak{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--g2)}
 .hb{display:flex;gap:2px}.hb .ib svg.ic{color:var(--ic-blu)}.hb .ia svg.ic{color:var(--ic-ardesia)}.hb button{padding:8px 10px}
 svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -86,8 +87,8 @@ nav .nb{position:absolute;top:4px;left:calc(50% + 8px)}
 .qp{font-size:32px;text-align:center;margin:var(--sp4) 0}.item{display:flex;gap:var(--sp3);align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.item .zh{font-size:26px;min-width:70px}
 .badge{margin-left:auto;font-size:11px;color:var(--mu)}
 .badge[class*=" b-"]{border:1px solid var(--bc);border-radius:var(--rp);padding:1px 8px;color:var(--fg)}.b-new{--bc:var(--ic-ardesia)}.b-learn{--bc:var(--ic-ocra)}.b-cons{--bc:var(--ic-verde)}.b-rec{--bc:var(--ic-rosso)}
-main[data-v=ex]{--sec:var(--ic-rosso)}main[data-v=drafts]{--sec:var(--ic-ocra)}main[data-v=notes],main[data-v=dict]{--sec:var(--ic-blu)}main[data-v=stats]{--sec:var(--ic-verde)}main[data-v=set]{--sec:var(--ic-ardesia)}
-main:is([data-v=ex],[data-v=drafts],[data-v=notes],[data-v=dict],[data-v=stats],[data-v=set]) h2{border-left:3px solid var(--sec);padding-left:var(--sp2)}
+main[data-v=ex]{--sec:var(--ic-rosso)}main[data-v=drafts]{--sec:var(--ic-ocra)}main[data-v=notes],main[data-v=dict]{--sec:var(--ic-blu)}main[data-v=stats]{--sec:var(--ic-verde)}main[data-v=set]{--sec:var(--ic-ardesia)}main[data-v=wr]{--sec:var(--wri)}
+main:is([data-v=ex],[data-v=drafts],[data-v=notes],[data-v=dict],[data-v=stats],[data-v=set],[data-v=wr]) h2{border-left:3px solid var(--sec);padding-left:var(--sp2)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp2) 0}.tabs button{border-radius:var(--rp);padding:8px 14px}.tabs button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 /* Toni: colore + segno; il tono neutro ha il punto davanti, così non serve distinguere i colori */
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.py .t5::before{content:"·"}
@@ -152,9 +153,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=14;
+const SCHEMA=16;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.15.1";
+const APP_VERSION="2026.12.15.3";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -172,7 +173,12 @@ console.info("Hanzi SRS "+APP_VERSION);
    v12: immagini. Le ricerche della v11 (cinese + italiano) non trovavano quasi nulla e segnavano imgNoMatch: il segno si toglie dove non c'è
         un'immagine tolta a mano (imgBlock vuoto), così la parola viene cercata di nuovo con il termine inglese. Nessun altro campo cambia.
    v14: Ripasso infinito. Nel registro un nuovo tipo di evento k:"i" {t,id,sk,g,ok,ms}: conta solo nelle Statistiche («Ripasso infinito»),
-        mai nel ripasso programmato. Nessun dato esistente cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi. */
+        mai nel ripasso programmato. Nessun dato esistente cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi.
+   v15: sezione Scrittura. Nuovo elenco D.writes (testi ricevuti dall'AI e salvati: {id,ts,type,title,text,words,prompt,u}), vuoto all'inizio,
+        sincronizzato per elemento come le note. Nessun dato esistente cambia.
+   v16: Scrittura, Fase 2. Nuovo elenco D.prompts (istruzioni dei tipi di esercizio cambiate dall'utente: {id: tipo, text, u}), vuoto
+        all'inizio; i testi salvati hanno runs (esiti degli esercizi). I tipi della Fase 1 (testo, dialogo, frasi) erano tutti testi liberi
+        sulle parole difficili: diventano «libero» e il tipo di prima resta in form. Nessun altro dato cambia. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -182,13 +188,15 @@ function migrate(o){const v=o.schemaVersion||0;
  if(v<9&&o.set){o.set.profile=profOf(o.set);if(o.set.profile=="custom"){o.set.custom={};PK.forEach(k=>o.set.custom[k]=o.set[k])}}
  if(v<11)(o.cards||[]).forEach(c=>{delete c._imgOff;if(c.autoImg&&!c.img&&!c.imgPref){const m=c.imgMeta;if(m){delete m[c.autoImg];if(!Object.keys(m).length)delete c.imgMeta}delete c.autoImg}});
  if(v<12)(o.cards||[]).forEach(c=>{if(c.imgNoMatch&&!(c.imgBlock&&c.imgBlock.length))delete c.imgNoMatch});
+ if(v<15)o.writes=o.writes||[];
+ if(v<16){o.prompts=o.prompts||[];(o.writes||[]).forEach(w=>{if(["testo","dialogo","frasi"].includes(w.type)){w.form=w.type;w.type="libero"}w.runs=w.runs||[]})}
  o.schemaVersion=SCHEMA}
 /* Backup completo in localStorage prima di ogni migrazione: chiave hanzisrs.backup-vN-<data> */
 function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
  try{localStorage.setItem(bk,JSON.stringify(o));return localStorage.getItem(bk)?bk:null}catch(e){return null}}
 function init(o){let bk=null,blocked=false;
  if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
- D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};D.del=D.del||{};
+ D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.writes=D.writes||[];D.prompts=D.prompts||[];D.srs=D.srs||{};D.del=D.del||{};
  D.set=setDefaults(D.set||{});
  delete D.migrationBlocked;delete D.migrationBackupKey;
  /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
@@ -407,6 +415,7 @@ function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 par
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
  ${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
  <button class="free big" onclick="frOpen()">Ripasso infinito</button>
+ <button class="wri big" onclick="go('wr')">Scrittura</button>
  <button class=g style="width:100%" onclick="selOpen()">Contenuti: ${selLabel()}</button>`}
 /* CURSORE (un solo componente per tutti gli input range): parte percorsa, tacche per i valori discreti,
    etichetta del valore che segue la maniglia durante il trascinamento. Tastiera e lettori di schermo: nativi + aria-valuetext */
@@ -808,7 +817,7 @@ function doImp(){const M={};FD.forEach(([k])=>M[k]=+$("#m_"+k).value);const ex=n
 const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
 function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
 /* Scarica un testo come file */
-function dlFile(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function dlFile(name,text,type="application/json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));localStorage.setItem("hanzisrs.lastBackup",String(Date.now()));toast("Backup scaricato")}
 /* Promemoria: giorni dall'ultimo backup scaricato su questo dispositivo (null = mai) */
 const bkAge=()=>{const t=+localStorage.getItem("hanzisrs.lastBackup");return t?Math.floor((Date.now()-t)/DAY):null};
@@ -966,15 +975,15 @@ const HZINC=.03,hzVerdict=r=>r.rank==0?"ok":r.rank>0&&r.rank<5&&r.gap<=HZINC?"in
    che si conferma con i soliti pulsanti o gesti. Il campo di testo accetta qualsiasi tastiera (anche la scrittura a mano di Gboard). */
 let PAD=null;
 const isHan=ch=>/\p{Script=Han}/u.test(ch);
-function padCard(){return V=="home"&&cur?{c:cur,sk:CURSK,k:"h"+cur.id+CURSK+shown}:V=="free"&&FRF.cur?{c:FRF.cur.c,sk:FRF.cur.sk,k:"i"+infKey(FRF.cur)+FRF.shown}:null}
+function padCard(){return V=="wr"&&WR.pk?{k:WR.pk}:V=="home"&&cur?{c:cur,sk:CURSK,k:"h"+cur.id+CURSK+shown}:V=="free"&&FRF.cur?{c:FRF.cur.c,sk:FRF.cur.sk,k:"i"+infKey(FRF.cur)+FRF.shown}:null}
 const padCan=sk=>sk=="production"||sk=="listening";
 function padOpen(){const x=padCard();if(!x||!padCan(x.sk))return;
  PAD={key:x.k,zh:x.c.zh,chars:[...x.c.zh].filter(isHan),i:0,S:[],res:[],done:0,sug:0};loadStrokes();render();
  const c=$("#padc");if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
 function padOn(){const x=padCard();if(PAD&&(!x||PAD.key!=x.k))PAD=null;return PAD}
-function padFinish(){const R=PAD.res;PAD.done=1;PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
+function padFinish(){const R=PAD.res;PAD.done=1;if(PAD.ex)return render();PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
 function padCheck(){const P=padOn();if(!P||P.done)return;const t=(($("#padtxt")||{}).value||"").trim();
- if(t){P.res=[{ch:P.zh,typed:t,v:t==P.zh?"ok":"no"}];return padFinish()}
+ if(t){P.res=[{ch:P.zh,typed:t,v:(P.ex?han(t):t)==P.zh?"ok":"no"}];return padFinish()}
  if(!P.S.length)return toast("Disegna il carattere, oppure scrivilo con la tastiera");
  if(!HZT){if(HZTERR){render();return toast("Riconoscimento non disponibile: usa il campo di testo")}P.wait=1;loadStrokes();return toast("Carico i tratti dei caratteri…")}
  const ch=P.chars[P.i],S=P.S;P.busy=1;render();
@@ -984,15 +993,16 @@ function padUndo(){if(PAD){PAD.S.pop();padDraw()}}
 function padClear(){if(PAD){PAD.S=[];padDraw()}}
 const PADV={ok:"✓ corretto",inc:"? incerto",no:"✗ errato",na:"– senza modello, controlla tu"},PADG={1:"Non la so",3:"Bene"};
 function padHtml(){const P=padOn();if(!P)return "";
+ if(P.done&&P.ex&&!P.show)return `<div class="box pad" role=status><b>Frase scritta</b> <small>Tocca «${WX&&WX.i+1>=WX.items.length?"Vai al confronto":"Avanti"}».</small></div>`;
  if(P.done){const R=P.res,ok=R.every(r=>r.v!="no");
   return `<div class="box pad" role=status><b>${ok?"Esito: corretto":"Esito: errato"}</b>${R.map(r=>`<p>${PADV[r.v]} · carattere giusto <span class=zh style="font-size:28px">${esc(r.ch)}</span>${r.typed!=null?`<br><small>hai scritto «${esc(r.typed)}»</small>`:""}${r.top&&r.top.length&&r.v!="ok"?`<br><small>Il riconoscitore ha letto: <span lang=zh-CN style="font-size:20px">${r.top.map(esc).join(" ")}</span></small>`:""}</p>`).join("")}
-   <p><small>Valutazione suggerita: <b>${PADG[P.sug]} (${GL[P.sug]})</b>. Conferma con i pulsanti o con i gesti, oppure scegline un'altra: il riconoscitore può sbagliare, decidi tu.</small></p></div>`}
+   ${P.ex?"":`<p><small>Valutazione suggerita: <b>${PADG[P.sug]} (${GL[P.sug]})</b>. Conferma con i pulsanti o con i gesti, oppure scegline un'altra: il riconoscitore può sbagliare, decidi tu.</small></p>`}</div>`}
  const n=P.chars.length;
- return `<div class="box pad"><div class=row><b>Scrivi ${n>1?`il carattere ${P.i+1} di ${n}`:"il carattere"}</b>${P.res.length?`<small>${P.res.map(r=>PADV[r.v].slice(0,1)).join(" ")}</small>`:""}</div>
+ return `<div class="box pad"><div class=row><b>Scrivi ${n>1?`il carattere ${P.i+1} di ${n}`:"il carattere"}</b>${P.res.length&&(!P.ex||P.show)?`<small>${P.res.map(r=>PADV[r.v].slice(0,1)).join(" ")}</small>`:""}</div>
   ${HZTERR?`<p class=mu><small>Riconoscimento non disponibile (vendor/hanzi-strokes.js non caricato): usa il campo di testo.</small></p>`:""}
   <canvas id=padc aria-label="Spazio per scrivere il carattere con il dito o il mouse"></canvas>
-  <div class=btns><button class=g onclick="padUndo()">↶ Tratto</button><button class=g onclick="padClear()">Cancella</button><button class=pri onclick="padCheck()" ${P.busy?"disabled":""}>${P.busy?"Riconosco…":"Controlla"}</button></div>
-  <label><small>Oppure scrivi con la tastiera (tutta la parola)</small><input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false></label></div>`}
+  <div class=btns><button class=g onclick="padUndo()">↶ Tratto</button><button class=g onclick="padClear()">Cancella</button><button class=pri onclick="padCheck()" ${P.busy?"disabled":""}>${P.busy?"Riconosco…":P.ex&&!P.show?(P.i+1<n?"Carattere successivo":"Fine frase"):"Controlla"}</button></div>
+  <label><small>Oppure scrivi con la tastiera (${P.ex?"tutta la frase":"tutta la parola"})</small><input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false></label></div>`}
 /* Disegno: tratti in pixel CSS del canvas, ridisegnati a ogni render; colori dal tema */
 function padDraw(){const c=$("#padc");if(!c||!PAD)return;const r=c.getBoundingClientRect(),dp=window.devicePixelRatio||1;
  if(c.width!=Math.round(r.width*dp)){c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp)}
@@ -1025,8 +1035,10 @@ const infKey=x=>x.c.id+":"+x.sk;
 function frPool(){const A=FRF.sk=="all"?activeSkills():[FRF.sk],cs=FRF.cats;
  return D.cards.filter(okc).filter(c=>!cs.length||c.cats.some(x=>cs.includes(x))).flatMap(c=>A.map(sk=>({c,sk})))}
 /* Gruppi del ciclo, calcolati all'apertura e quando cambiano i filtri */
-function frBuild(){const L=frPool(),since=Date.now()-INF_DAYS*DAY,err={};
- D.log.forEach(l=>{if(l.t>=since&&(l.k=="s"&&l.g==1||(l.k=="e"||l.k=="i")&&!l.ok)){const k=l.id+":"+(l.sk||"recognition");err[k]=(err[k]||0)+1}});
+/* Errori recenti per versione ("id:competenza" → numero): flashcard «Non la so», esercizi e Ripasso infinito sbagliati (Ripasso infinito, Scrittura) */
+function recentErr(days){const since=Date.now()-days*DAY,err={};
+ D.log.forEach(l=>{if(l.t>=since&&(l.k=="s"&&l.g==1||(l.k=="e"||l.k=="i")&&!l.ok)){const k=l.id+":"+(l.sk||"recognition");err[k]=(err[k]||0)+1}});return err}
+function frBuild(){const L=frPool(),err=recentErr(INF_DAYS);
  const sc=x=>{const s=stOfSk(x.c.id,x.sk);return s?(s.D||0)+2*(err[infKey(x)]||0)+(s.lapses||0):2*(err[infKey(x)]||0)};
  const hard=x=>{const s=stOfSk(x.c.id,x.sk);return (err[infKey(x)]||0)>0||!!s&&(s.D>=7||(s.lapses||0)>=2)};
  const dif=L.filter(hard).sort((a,b)=>sc(b)-sc(a));
@@ -1065,6 +1077,199 @@ function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<s
  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
  ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
  <p><small>Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.</small></p>`}
+/* SCRITTURA: contenuti creati da un'AI esterna sulle parole deboli (Fase 1) ed esercizi di scrittura su quei testi (Fase 2).
+   L'app sceglie le parole e prepara il messaggio; l'utente lo copia nell'AI che preferisce e incolla qui la risposta. Nessun servizio
+   esterno viene chiamato e nessuna parola nuova nasce dai testi.
+   Dati: D.writes ({id, ts, type, title, text, words: [caratteri], prompt, runs: [{ts, src, ok, n, items: [{zh, got, ok}]}], u}) e
+   D.prompts ({id: tipo, text, u}: istruzioni di un tipo cambiate dall'utente; senza elemento vale il default WR_DEF). Entrambi
+   sincronizzati per elemento come le note, nel backup JSON, esportabili e importabili in CSV.
+   Selezione (wrPick): punteggio da 0 a 1 = WR_W.dif·difficoltà + WR_W.err·errori recenti + WR_W.due·scadenza
+   - difficoltà: il D di FSRS più alto tra le versioni studiate della parola, riportato a 0…1 con (D−1)/9;
+   - errori recenti: risposte sbagliate negli ultimi WR_DAYS giorni in tutte le versioni (recentErr), min(n/WR_ERRMAX, 1);
+   - scadenza: ripasso in ritardo → 0,5 + 0,5·min(giorni di ritardo/7, 1); in scadenza entro WR_SOON giorni → 0,5; altrimenti 0.
+   Solo parole studiate (almeno una versione con ripassi) e nei contenuti scelti per il ripasso (okc: niente archiviate né
+   categorie escluse); una sola carta per carattere; punteggio 0 escluso; a parità vince la più difficile. Al massimo D.set.wrMax.
+   Cursori (D.set, sezione «Scrittura» di SETS): wrMax parole, wrLen frasi, wrMix % di parole da esercitare nel testo, wrGram asse
+   vocaboli (0) ↔ grammatica (100). Cambiano solo le istruzioni del messaggio (wrGram non cambia la selezione); tema e regola
+   grammaticale sono campi liberi della sessione (WR.theme, WR.rule). */
+const WR_W={dif:.45,err:.35,due:.2},WR_DAYS=14,WR_ERRMAX=3,WR_SOON=2,WR_GLUE=40,WR_GLUELV=2;
+/* Formato della risposta: fisso, uguale per tutti i tipi, frasi numerate nello stesso ordine in TESTO, PINYIN e TRADUZIONE
+   (wrParse le accoppia per numero). Le istruzioni di un tipo si salvano solo se lo contengono intatto (wrFmtOk). */
+const WR_FMT=`Formato della risposta (obbligatorio: usa esattamente queste intestazioni, in questo ordine, e non aggiungere altro):
+TITOLO: (un titolo in italiano)
+TESTO:
+(le frasi in caratteri cinesi semplificati, una per riga, numerate: 1. 2. 3. …)
+PINYIN:
+(le stesse frasi in pinyin con i segni dei toni, una per riga, con gli stessi numeri)
+TRADUZIONE:
+(le stesse frasi in italiano, una per riga, con gli stessi numeri)
+PAROLE DA ESERCITARE:
+(ogni parola da esercitare con il numero di volte in cui compare)`;
+const WR_H=["TITOLO","TESTO","PINYIN","TRADUZIONE","PAROLE DA ESERCITARE"];
+/* Tipi di esercizio: [nome, istruzioni di contenuto di default, testo che si vede nell'esercizio frase per frase (py o it)] */
+const WR_TYPES={
+ pinyin:["Testo da pinyin",`Tipo di esercizio: testo da pinyin. Scrivi un testo continuo e naturale, diviso in frasi brevi (al massimo 12 caratteri cinesi ciascuna). Io vedrò solo il pinyin, una frase alla volta, e dovrò scriverla in caratteri: il pinyin di ogni frase deve corrispondere esattamente ai caratteri della frase con lo stesso numero. Niente nomi propri rari.`,"py"],
+ regola:["Frasi con regola grammaticale",`Tipo di esercizio: frasi con una regola grammaticale. Scrivi frasi separate, ognuna con la regola grammaticale indicata sopra, usata in modi diversi (affermativa, negativa, domanda quando possibile). Frasi brevi e naturali.`,"py"],
+ libero:["Testo libero sulle parole difficili",`Tipo di esercizio: testo libero. Scrivi un testo continuo e naturale (un racconto breve o una situazione di vita quotidiana) che usa le parole da esercitare, diviso in frasi.`,"py"],
+ traduzione:["Traduzione italiano → cinese",`Tipo di esercizio: traduzione dall'italiano al cinese. Scrivi frasi italiane semplici che io dovrò tradurre in cinese, con le parole da esercitare. In TESTO metti la traduzione cinese corretta di ogni frase, in TRADUZIONE la frase italiana che vedrò io. Frasi brevi (al massimo 12 caratteri cinesi), con una sola traduzione naturale.`,"it"]};
+const WR_DEF=t=>WR_TYPES[t][1]+"\n\n"+WR_FMT,wrPrompt=t=>(D.prompts.find(p=>p.id==t)||{}).text||WR_DEF(t);
+const wrNorm=s=>String(s).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join("\n"),wrFmtOk=s=>wrNorm(s).includes(wrNorm(WR_FMT));
+const WR_FMTERR="Non salvato: il formato della risposta è fisso. Le righe da «Formato della risposta» fino a «PAROLE DA ESERCITARE» (TITOLO, TESTO, PINYIN, TRADUZIONE, PAROLE DA ESERCITARE) devono restare uguali. Cambia solo le istruzioni sopra, oppure tocca «Ripristina default».";
+let WR={type:"pinyin",P:null,max:0,msg:"",sig:"",theme:"",rule:"",paste:"",open:null,pk:null,pdraft:null,perr:""},WX=null;
+function wrScore(c,err,now){const S=SK.map(sk=>stOfSk(c.id,sk)).filter(Boolean);if(!S.length)return null;
+ const dif=Math.min(1,Math.max(0,(Math.max(...S.map(s=>s.D||1))-1)/9)),n=SK.reduce((a,sk)=>a+(err[c.id+":"+sk]||0),0),
+  due=Math.min(...S.map(s=>s.due||Infinity)),late=(now-due)/DAY,d=late>0?.5+.5*Math.min(late/7,1):due-now<=WR_SOON*DAY?.5:0,e=Math.min(n/WR_ERRMAX,1);
+ return{c,dif,n,late:Math.max(0,Math.floor(late)),d,s:WR_W.dif*dif+WR_W.err*e+WR_W.due*d}}
+function wrPick(max=D.set.wrMax){const err=recentErr(WR_DAYS),now=Date.now(),seen=new Set();
+ return D.cards.filter(okc).map(c=>wrScore(c,err,now)).filter(x=>x&&x.s>0).sort((a,b)=>b.s-a.s||b.dif-a.dif)
+  .filter(x=>!seen.has(x.c.zh)&&seen.add(x.c.zh)).slice(0,max)}
+/* Livello HSK 3.0 medio delle parole scelte (7 = livelli 7-9); le parole di collante restano entro il livello medio arrotondato in su */
+function wrLevel(P){if(!HSK)return null;const m=new Map();HSK.forEach(h=>{if(!m.has(h.zh))m.set(h.zh,h.l)});
+ const L=P.map(x=>m.get(x.c.zh)).filter(Boolean);return L.length?{avg:Math.round(10*L.reduce((a,b)=>a+b,0)/L.length)/10,n:L.length}:null}
+/* Parole di collante: studiate, facili (D < 5), non tra quelle scelte, le più ripassate prima */
+const wrGlue=skip=>[...new Set(D.cards.filter(c=>okc(c)&&!skip.has(c.zh)&&stOfSk(c.id,"recognition")&&c.D<5).sort((a,b)=>b.reps-a.reps).map(c=>c.zh))].slice(0,WR_GLUE);
+/* Istruzioni dei cursori: quota di parole da esercitare (wrMix) e asse vocaboli ↔ grammatica (wrGram, a fasce di 20) */
+function wrMixTxt(m){return m==0?"- Le parole da esercitare possono comparire anche una sola volta ciascuna: quasi tutto il testo deve usare parole di collante semplici che conosco.":
+ m==100?"- Usa il più possibile le parole da esercitare, ognuna più volte; aggiungi solo le parole di collante indispensabili (particelle, pronomi, verbi molto comuni).":
+ `- Circa il ${m}% delle parole del testo deve essere tra quelle da esercitare, ognuna almeno 2 volte, in punti diversi e in modo ricorrente; il resto (circa il ${100-m}%) sono parole di collante semplici che conosco.\n- Il testo NON deve contenere soltanto le parole da esercitare.`}
+const WR_GRAM=["Concentrati solo sul lessico: grammatica semplicissima, frasi brevi e regolari.","Soprattutto lessico, con una grammatica semplice.",
+ "Equilibrio tra lessico e grammatica: usa alcune strutture grammaticali utili del livello.","Soprattutto grammatica: varia le strutture grammaticali del livello, con lessico semplice.",
+ "Concentrati sulla grammatica: ripeti in più frasi le stesse strutture grammaticali del livello, con lessico semplice e già noto."];
+const wrGramTxt=g=>`- ${WR_GRAM[Math.min(4,Math.floor(g/20))]} (asse vocaboli ↔ grammatica: ${g} su 100, dove 0 = solo vocaboli e 100 = solo grammatica)`;
+function wrMsg(P,type){const s=D.set,lv=wrLevel(P),glue=wrGlue(new Set(P.map(x=>x.c.zh))),gl=lv?Math.max(1,Math.ceil(lv.avg)):WR_GLUELV;
+ return [`Sto studiando cinese mandarino (primo anno di università). Preparami un esercizio: «${WR_TYPES[type][0]}».`,"",
+  `Parole da esercitare (${P.length}): sono quelle che sbaglio di più o che devo ripassare.`,...P.map((x,i)=>`${i+1}. ${x.c.zh} (${x.c.py}) — ${x.c.it}`),"",
+  lv?`Livello HSK medio di queste parole: ${String(lv.avg).replace(".",",")} (HSK 3.0; ${lv.n} su ${P.length} sono nella lista).`:"Livello HSK medio di queste parole: non disponibile.",
+  glue.length?`Parole che conosco bene, da usare come collante: ${glue.join(" ")}`:"","",
+  "Indicazioni:",`- Lunghezza: ${s.wrLen} frasi, numerate da 1 a ${s.wrLen}.`,wrMixTxt(s.wrMix),
+  `- Le parole di collante devono restare entro il livello HSK ${gl}: a parte le parole da esercitare, non usare parole più difficili.`,
+  wrGramTxt(s.wrGram),type=="regola"?`- Regola grammaticale da usare in tutte le frasi: ${WR.rule.trim()}.`:"",WR.theme.trim()?`- Tema: ${WR.theme.trim()}.`:"",
+  "- Usa caratteri semplificati.","",wrPrompt(type)].filter((l,i,a)=>l!==""||a[i-1]!=="").join("\n")}
+/* Il messaggio si rifà quando cambiano parole, tipo, cursori, tema, regola o istruzioni del tipo (le modifiche a mano restano fino ad allora) */
+const wrSig=()=>JSON.stringify([WR.P&&WR.P.map(x=>x.c.id),WR.type,D.set.wrLen,D.set.wrMix,D.set.wrGram,WR.theme.trim(),WR.rule.trim(),wrPrompt(WR.type)]);
+function wrSync(){if(!WR.P)return;if(WR.max!=D.set.wrMax){WR.P=wrPick();WR.max=D.set.wrMax}const g=wrSig();if(g!=WR.sig){WR.sig=g;WR.msg=WR.P.length?wrMsg(WR.P,WR.type):""}}
+async function wrCreate(){if(WR.type=="regola"&&!WR.rule.trim())return toast("Scrivi prima la regola grammaticale da usare");
+ await loadHsk();WR.P=wrPick();WR.max=D.set.wrMax;WR.sig="";render()}
+function wrType(t){WR.type=t;WR.pdraft=null;WR.perr="";render()}
+function wrCopy(){const m=($("#wrmsg")||{}).value||WR.msg;if(!wrFmtOk(m))return toast("Il formato della risposta è fisso: rimetti le righe da «Formato della risposta» (oppure «Ripristina messaggio»)");clip(m,"Messaggio copiato: incollalo nell'AI")}
+/* Istruzioni dei tipi: salvate solo se il formato fisso è intatto; uguali al default = nessun elemento */
+function wrPSet(t,text){const i=D.prompts.findIndex(p=>p.id==t);if(i>=0)D.prompts.splice(i,1);if(wrNorm(text)!=wrNorm(WR_DEF(t)))D.prompts.push({id:t,text})}
+function wrPSave(){const t=($("#wrpt")||{}).value??"";if(!wrFmtOk(t)){WR.pdraft=t;WR.perr=WR_FMTERR;render();toast("Istruzioni non salvate: formato della risposta cambiato");return false}
+ wrPSet(WR.type,t);WR.pdraft=null;WR.perr="";save();render();toast("Istruzioni salvate");return true}
+function wrPReset(){wrPSet(WR.type,WR_DEF(WR.type));WR.pdraft=null;WR.perr="";save();render();toast("Istruzioni di default ripristinate")}
+const wrPCsv=()=>"tipo,istruzioni\n"+Object.keys(WR_TYPES).map(t=>[t,wrPrompt(t)].map(q2).join(",")).join("\n");
+function wrPExp(){dlFile("hanzisrs-istruzioni-scrittura-"+new Date().toISOString().slice(0,10)+".csv","﻿"+wrPCsv(),"text/csv");toast("Istruzioni esportate")}
+function wrPImp(txt){const R=csv(txt),H=(R[0]||[]).map(h=>h.trim().toLowerCase()),it=H.indexOf("tipo"),ix=H.indexOf("istruzioni");
+ if(it<0||ix<0)return toast("File non valido: servono le colonne tipo e istruzioni"),null;const bad=[];let a=0;
+ R.slice(1).forEach(r=>{const t=(r[it]||"").trim(),x=r[ix]||"",l=r.join(", ").slice(0,120);if(!WR_TYPES[t])return bad.push({l,r:"tipo sconosciuto: "+t});
+  if(!wrFmtOk(x))return bad.push({l,r:"formato della risposta mancante o cambiato"});wrPSet(t,x);a++});
+ save();render();toast("Importate le istruzioni di "+a+(a==1?" tipo":" tipi"));discarded(bad);return{a,bad:bad.length}}
+const wrFile=f=>new Promise(res=>{if(!f)return;const r=new FileReader();r.onload=()=>res(r.result);r.readAsText(f,"UTF-8")});
+/* Lettura della risposta dell'AI: sezioni per intestazione (anche con ** o # del markdown), righe numerate «1.», «1)», «1、»;
+   una riga senza numero dopo una numerata continua quella frase. */
+function wrParse(t){const S={},re=/^\s*[#*\s]*(TITOLO|TESTO|PINYIN|TRADUZIONE|PAROLE DA ESERCITARE)\s*\**\s*[:：]\s*\**\s*(.*)$/i;let k=null;
+ String(t||"").split(/\r?\n/).forEach(l=>{const m=l.match(re);if(m){k=m[1].toUpperCase();S[k]=m[2].trim()?[m[2]]:[]}else if(k)S[k].push(l)});
+ const num=k=>{const o=[];(S[k]||[]).map(x=>x.trim()).filter(Boolean).forEach(x=>{const m=x.match(/^(\d+)\s*[.)、．:：]\s*(.*)$/);
+  if(m)o.push({n:+m[1],t:m[2].trim()});else if(o.length&&o[o.length-1].n!=null)o[o.length-1].t+=" "+x;else o.push({n:null,t:x})});return o};
+ return{title:((S.TITOLO||[])[0]||"").trim(),zh:num("TESTO"),py:num("PINYIN"),it:num("TRADUZIONE"),ok:!!(S.TESTO&&(S.PINYIN||S.TRADUZIONE))}}
+/* Accoppiamento per numero: se TESTO e la lista mostrata (src: PINYIN o TRADUZIONE) hanno gli stessi numeri, frase n con frase n;
+   altrimenti avviso (warn) e accoppiamento in ordine, senza bloccare l'esercizio. */
+function wrPairs(p,src){const A=p[src],Z=p.zh,seq=L=>L.length&&L.every(x=>x.n!=null)?L.map(x=>x.n).join(","):null,byN=!!seq(A)&&seq(A)==seq(Z);
+ const get=(L,x,i)=>byN?((L.find(y=>y.n==x.n)||{}).t||""):((L[i]||{}).t||""),n=byN?A.length:Math.max(A.length,Z.length);
+ return{warn:!byN,na:A.length,nz:Z.length,items:Array.from({length:n},(_,i)=>{const x=A[i]||Z[i];return{n:byN?x.n:i+1,zh:get(Z,x,i),py:get(p.py,x,i),it:get(p.it,x,i)}})}}
+const han=s=>[...String(s||"")].filter(isHan).join(""),WRSRC={py:"PINYIN",it:"TRADUZIONE"};
+const wrDate=t=>new Date(t).toLocaleString("it",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const wrTitle=t=>(wrParse(t).title||t.split("\n")[0]).trim().slice(0,80);
+function wrSave(){const t=($("#wrin")||{}).value?.trim()||"";if(!t)return toast("Incolla prima il testo ricevuto dall'AI");
+ const P=WR.P||[];D.writes.unshift({id:uid(),ts:Date.now(),type:WR.type,title:wrTitle(t),text:t,words:P.map(x=>x.c.zh),prompt:P.length?WR.msg:"",runs:[]});
+ WR.paste="";save();render();toast("Testo salvato in archivio");return D.writes[0]}
+async function wrDiscard(){if(WR.paste.trim()&&!await confirmDlg("Togliere il testo incollato senza salvarlo?","Non salvare"))return;WR.paste="";render()}
+function wrOpen(id){WR.open=id;WR.pk=null;render();$("main").scrollTop=0}
+async function wrDel(id){if(!await confirmDlg("Eliminare questo testo dall'archivio?","Elimina"))return;D.writes=D.writes.filter(w=>w.id!=id);WR.open=null;save();render();toast("Testo eliminato")}
+/* CSV dei testi: data (ISO), tipo, titolo, parole (separate da |), testo, esercizi (JSON degli esiti) */
+const WR_COLS=["data","tipo","titolo","parole","testo","esercizi"];
+const wrCsv=()=>WR_COLS.join(",")+"\n"+D.writes.map(w=>[new Date(w.ts).toISOString(),w.type,w.title,w.words.join("|"),w.text,(w.runs||[]).length?JSON.stringify(w.runs):""].map(q2).join(",")).join("\n");
+function wrExp(){if(!D.writes.length)return toast("Nessun testo in archivio");dlFile("hanzisrs-scrittura-"+new Date().toISOString().slice(0,10)+".csv","﻿"+wrCsv(),"text/csv");toast("Testi esportati")}
+function wrImp(txt){const R=csv(txt),H=(R[0]||[]).map(h=>h.trim().toLowerCase()),ix=Object.fromEntries(WR_COLS.map(k=>[k,H.indexOf(k)]));
+ if(ix.testo<0)return toast("File non valido: manca la colonna «testo» (servono data, tipo, titolo, parole, testo)"),null;
+ const have=new Set(D.writes.map(w=>w.text)),bad=[];let a=0,d=0;
+ R.slice(1).forEach(r=>{const g=k=>ix[k]>=0?(r[ix[k]]||"").trim():"",text=g("testo"),ts=g("data")?Date.parse(g("data")):Date.now(),type=g("tipo")||"libero",l=r.join(", ").slice(0,120);
+  let runs=[];if(g("esercizi"))try{runs=JSON.parse(g("esercizi"));if(!Array.isArray(runs))throw 0}catch(e){return bad.push({l,r:"esiti degli esercizi illeggibili"})}
+  if(!text)return bad.push({l,r:"manca il testo"});if(isNaN(ts))return bad.push({l,r:"data non valida"});if(!WR_TYPES[type])return bad.push({l,r:"tipo sconosciuto: "+type});
+  if(have.has(text)){d++;return}have.add(text);
+  D.writes.push({id:uid(),ts,type,title:g("titolo")||wrTitle(text),text,words:g("parole").split("|").map(x=>x.trim()).filter(Boolean),prompt:"",runs});a++});
+ D.writes.sort((x,y)=>y.ts-x.ts);save();render();toast("Importati "+a+" testi · duplicati saltati "+d);discarded(bad);return{a,d,bad:bad.length}}
+/* ESERCIZIO FRASE PER FRASE (WX): si vede una frase alla volta (pinyin, o italiano per la traduzione), si scrive sul pad (padHtml
+   in modalità ex: niente esiti né caratteri giusti fino alla fine), «Avanti» passa alla successiva. Alla fine il confronto:
+   per ogni frase caratteri giusti, caratteri riconosciuti (o scritti con la tastiera) ed esito. Esito della frase: corretto se
+   ogni carattere è riconosciuto (o incerto, come nelle carte: non penalizza) e nessuno manca. Salvabile nell'archivio (w.runs). */
+function wxStart(text,src,wid){const p=wrParse(text),r=wrPairs(p,src);if(!p.ok||!r.items.length)return toast("Non trovo le frasi: servono le intestazioni TESTO e "+WRSRC[src]),null;
+ WX={wid:wid||null,text,src,type:wid?(D.writes.find(w=>w.id==wid)||{}).type:WR.type,title:p.title,items:r.items,warn:r.warn?r:null,i:0,out:[],end:0,t0:Date.now(),saved:0};wxPad();return WX}
+function wxPad(){const it=WX.items[WX.i],z=han(it.zh);WR.pk="w"+WX.t0+":"+WX.i;PAD={key:WR.pk,zh:z,chars:[...z],i:0,S:[],res:[],done:0,sug:0,ex:1};loadStrokes();render();$("main").scrollTop=0}
+/* Esito di una frase dal pad (o dal campo di testo): v per carattere = ok, inc, no, na (senza modello: conta giusto), miss (non scritto) */
+function wxOut(P,zh){const z=han(zh),C=[...z];if(!C.length)return{zh,got:"",v:[],ok:0};
+ if(P&&P.res.length==1&&P.res[0].typed!=null){const t=han(P.res[0].typed);return{zh,got:t,v:C.map((c,j)=>t[j]==c?"ok":"no"),ok:t==z?1:0}}
+ const R=P?P.res:[],v=C.map((c,j)=>R[j]?R[j].v:"miss");return{zh,got:C.map((c,j)=>R[j]?(R[j].top&&R[j].top[0])||c:"·").join(""),v,ok:v.every(x=>x!="no"&&x!="miss")?1:0}}
+function wxNext(){if(!WX||WX.end)return;const P=PAD&&PAD.key==WR.pk?PAD:null;WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh);PAD=null;WX.i++;
+ if(WX.i>=WX.items.length){WX.end=1;WR.pk=null;render();$("main").scrollTop=0}else wxPad()}
+async function wxStop(){if(!WX.end&&!await confirmDlg("Interrompere l'esercizio? Le frasi scritte finora non vengono salvate.","Interrompi"))return;WX=null;PAD=null;WR.pk=null;render()}
+function wxSave(){if(!WX||!WX.end||WX.saved)return;const run={ts:Date.now(),src:WX.src,ok:WX.out.filter(o=>o.ok).length,n:WX.out.length,items:WX.out.map(o=>({zh:o.zh,got:o.got,ok:o.ok}))};
+ let w=WX.wid&&D.writes.find(x=>x.id==WX.wid);if(!w){const P=WR.P||[];w={id:uid(),ts:Date.now(),type:WX.type,title:wrTitle(WX.text),text:WX.text,words:P.map(x=>x.c.zh),prompt:P.length?WR.msg:"",runs:[]};D.writes.unshift(w);WX.wid=w.id;if(WR.paste.trim()==WX.text.trim())WR.paste=""}
+ w.runs=(w.runs||[]).concat(run);WX.saved=1;save();render();toast("Risultato salvato in archivio")}
+const wxCh=(o,j,c)=>{const v=o.v[j];return v=="ok"||v=="na"?esc(c):`<span class=wx-${v=="inc"?"inc":"no"}>${esc(c)}</span>`};
+function wxView(h){const X=WX,n=X.items.length,src=X.src=="it"?"italiano":"pinyin";
+ const warn=X.warn?`<div class=box role=status><b>Attenzione</b><p><small>Le frasi in TESTO (${X.warn.nz}) e in ${WRSRC[X.src]} (${X.warn.na}) non hanno la stessa numerazione: le uso nell'ordine in cui arrivano, quindi qualche frase potrebbe non corrispondere.</small></p></div>`:"";
+ if(X.end){const ok=X.out.filter(o=>o.ok).length;
+  return h+`<div class=box role=status><b>Confronto finale · ${ok} su ${n} ${n==1?"frase corretta":"frasi corrette"}</b><p><small>Per ogni frase: in alto i caratteri giusti, sotto quelli che il riconoscitore ha letto (o che hai scritto con la tastiera). In rosso e sottolineati gli errori, sottolineati a puntini gli incerti (contano giusti); · = carattere non scritto.</small></p></div>${warn}
+  <div class=box>${X.items.map((it,i)=>{const o=X.out[i];return `<div class=wxr><div class=row><small class=mu>${it.n}. ${esc(X.src=="it"?it.it:it.py)}</small><b style="color:var(--${o.ok?"ok":"no"})">${o.ok?"✓ corretta":"✗ errata"}</b></div>
+   <div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span><span>${[...o.got].map((c,j)=>wxCh(o,j,c)).join("")||"<small class=mu>(niente)</small>"}</span></div></div>`}).join("")}</div>
+  <div class=btns><button class=pri onclick="wxSave()" ${X.saved?"disabled":""}>${X.saved?"Salvato in archivio":"Salva risultato in archivio"}</button><button class=g onclick="wxStart(WX.text,WX.src,WX.wid)">Ricomincia</button><button class=g onclick="wxStop()">Chiudi</button></div>`}
+ const it=X.items[X.i];
+ return `<div class=revbar><button class=g aria-label="Interrompi l'esercizio" onclick="wxStop()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${X.i} aria-label="Frasi"><i style="width:${100*X.i/n}%"></i></div><small>${X.i+1}/${n}</small></div>${warn}
+  <div class=box><small class=mu>${esc(X.title||WR_TYPES[X.type]?.[0]||"")} · frase ${X.i+1} di ${n} · scrivi in caratteri la frase in ${src}</small><p class=wxq ${X.src=="py"?"lang=zh-Latn":""}>${esc(X.src=="it"?it.it:it.py)||"<small class=mu>(manca: la frase non c'è nella risposta)</small>"}</p></div>
+  ${padHtml()}<div class=btns><button class=pri onclick="wxNext()">${X.i+1<n?"Avanti":"Vai al confronto"}</button></div>
+  <p><small>I caratteri giusti si vedono solo alla fine. Puoi passare avanti anche senza finire la frase: i caratteri mancanti contano come errori.</small></p>`}
+/* Pad su una sola frase, dalla lettura di un testo (tipi diversi da «Testo da pinyin»): l'esito si vede subito */
+function wrPadOpen(wid,j){const w=D.writes.find(x=>x.id==wid),it=w&&wrPairs(wrParse(w.text),WR_TYPES[w.type][2]).items[j];if(!it)return;
+ const z=han(it.zh);WR.pk="r"+wid+":"+j;PAD={key:WR.pk,zh:z,chars:[...z],i:0,S:[],res:[],done:0,sug:0,ex:1,show:1,j};loadStrokes();render()}
+function wrRead(w){const T=WR_TYPES[w.type],p=wrParse(w.text),src=T[2],r=p.ok?wrPairs(p,src):null,tr=w.type=="traduzione";
+ const runs=(w.runs||[]).map(x=>`<div class=row><small>${esc(wrDate(x.ts))}</small><small style="color:var(--${x.ok==x.n?"ok":"mu"})">${x.ok} su ${x.n} frasi corrette</small></div>`).join("");
+ const start=r?`<button class=wri onclick="wxStart(D.writes.find(x=>x.id=='${w.id}').text,'${src}','${w.id}')">${w.type=="pinyin"?"Inizia esercizio":"Esercizio su tutte le frasi"}</button>`:"";
+ const body=w.type=="pinyin"||!r?`<div class=wrt lang=zh>${esc(w.text)}</div>`:
+  `${r.warn?`<p class=mu><small>Le frasi non hanno la stessa numerazione in tutte le sezioni: le mostro in ordine.</small></p>`:""}${r.items.map((it,j)=>`<div class=wxr><div class=row><span style="flex:1;min-width:0">${it.n}. ${tr?esc(it.it):`<span class=zh style="font-size:20px">${esc(it.zh)}</span><br><small class=mu>${esc(it.py)}${it.it?" · "+esc(it.it):""}</small>`}</span><button class=g aria-label="Scrivi la frase ${it.n}" onclick="wrPadOpen('${w.id}',${j})">✍</button></div>
+   ${tr?`<details><summary><small>Soluzione</small></summary><span class=zh style="font-size:20px">${esc(it.zh)}</span> <small class=mu>${esc(it.py)}</small></details>`:""}${PAD&&PAD.key=="r"+w.id+":"+j?padHtml():""}</div>`).join("")}
+   <details><summary><small>Testo completo come ricevuto</small></summary><div class=wrt lang=zh><small>${esc(w.text)}</small></div></details>`;
+ return `<div class=box><small class=mu>${esc(wrDate(w.ts))} · ${esc(T[0])}</small><h3 style="margin:6px 0">${esc(w.title)}</h3>${body}
+ ${w.words.length?`<p><small class=mu>Parole esercitate:</small> <span class=zh style="font-size:18px">${esc(w.words.join(" "))}</span></p>`:""}
+ ${w.prompt?`<details><summary><small>Messaggio usato</small></summary><div class=wrt><small>${esc(w.prompt)}</small></div></details>`:""}
+ ${runs?`<div style="margin-top:var(--sp2)"><b>Esercizi fatti</b>${runs}</div>`:""}
+ <div class=btns>${start}<button class=g onclick="clip(D.writes.find(x=>x.id=='${w.id}').text,'Testo copiato')">Copia testo</button><button class=no onclick="wrDel('${w.id}')">Elimina</button><button class=pri onclick="wrOpen(null)">Chiudi</button></div>
+ ${tr||w.type=="pinyin"?"":`<p><small>Il pad è facoltativo: tocca ✍ per scrivere una frase subito, oppure «Esercizio su tutte le frasi» per scriverle una dopo l'altra (dal pinyin) e vedere il confronto alla fine.</small></p>`}</div>`}
+function wrView(){const h=`<div class=row><button class=g aria-label="Indietro" onclick="${WX?"wxStop()":WR.open?"wrOpen(null)":"back()"}">←</button><h2>Scrittura</h2></div>`;
+ if(WX)return wxView(h);
+ if(WR.open){const w=D.writes.find(x=>x.id==WR.open);if(w)return h+wrRead(w);WR.open=null}
+ wrSync();const studied=D.cards.some(c=>okc(c)&&SK.some(sk=>stOfSk(c.id,sk))),P=WR.P,T=WR.type,cust=D.prompts.some(p=>p.id==T);
+ const why=x=>[x.dif>=.5?"difficile":"",x.n?x.n+(x.n==1?" errore":" errori"):"",x.late?"in ritardo di "+x.late+(x.late==1?" giorno":" giorni"):x.d?"da ripassare":""].filter(Boolean).join(" · ");
+ return h+`<div class=box><p style="margin-top:0">L'app sceglie le parole che ti riescono peggio e prepara un messaggio da copiare nell'AI che preferisci. Poi incolli qui il testo che ricevi.</p>
+ <label for=wrtype>Tipo di esercizio</label><select id=wrtype onchange="wrType(this.value)">${Object.entries(WR_TYPES).map(([k,[l]])=>`<option value=${k} ${k==T?"selected":""}>${l}</option>`).join("")}</select>
+ ${T=="regola"?`<label for=wrrule>Regola grammaticale da usare</label><input id=wrrule placeholder="Per esempio: 了 per le azioni compiute" value="${esc(WR.rule)}" oninput="WR.rule=this.value" onchange="render()">`:""}
+ <div class=wrs>${SETS.filter(x=>x.s=="scr").map(setRow).join("")}</div>
+ <label for=wrtheme>Tema (facoltativo)</label><input id=wrtheme placeholder="Per esempio: una giornata al mercato" value="${esc(WR.theme)}" oninput="WR.theme=this.value" onchange="render()">
+ ${studied?`<button class="wri big" onclick="wrCreate()">Crea contenuti secondo le mie difficoltà</button>`:`<p class=mu>Non hai ancora parole studiate: ripassa qualche parola nella Home, poi torna qui.</p>`}</div>
+ <details class=box ${WR.perr||WR.pdraft!=null?"open":""}><summary><b>Istruzioni per «${esc(WR_TYPES[T][0])}»</b> <small class=mu>${cust?"personalizzate":"di default"}</small></summary>
+ <p><small class=mu>Cambia le istruzioni di contenuto per questo tipo di esercizio: valgono per tutti i prossimi messaggi e si sincronizzano tra i dispositivi. Il formato della risposta (da «Formato della risposta» in giù) è fisso.</small></p>
+ <textarea id=wrpt rows=14 aria-label="Istruzioni del tipo di esercizio" oninput="WR.pdraft=this.value">${esc(WR.pdraft??wrPrompt(T))}</textarea>${WR.perr?`<p role=alert><small style="color:var(--no)">${esc(WR.perr)}</small></p>`:""}
+ <div class=btns><button class=pri onclick="wrPSave()">Salva istruzioni</button><button class=g onclick="wrPReset()" ${cust||WR.pdraft!=null?"":"disabled"}>Ripristina default</button></div>
+ <div class=btns><button class=g onclick="wrPExp()">Esporta istruzioni (CSV)</button><label class=btnf>Importa istruzioni (CSV)<input type=file accept=".csv,.txt,text/csv" onchange="wrFile(this.files[0]).then(wrPImp);this.value=''"></label></div></details>
+ ${!P?"":!P.length?`<div class=box role=status>Nessuna parola debole al momento: le parole studiate non hanno errori recenti, ripassi in scadenza o difficoltà alta.</div>`:
+ `<div class=box><b>Parole scelte (${P.length})</b><p><small class=mu>Ordinate per punteggio: difficoltà FSRS, errori degli ultimi ${WR_DAYS} giorni, ripassi in scadenza o in ritardo. Massimo ${D.set.wrMax}, cambiabile con il cursore.</small></p>
+ ${P.map(x=>`<div class=row style="border-bottom:1px solid var(--bd);padding:6px 0"><span class=zh style="font-size:20px;min-width:56px">${esc(x.c.zh)}</span><small style="flex:1;min-width:0">${esc(x.c.py)} · ${esc(x.c.it)}</small><small class=mu>${esc(why(x))}</small></div>`).join("")}</div>
+ <div class=box><label for=wrmsg><b>Messaggio per l'AI</b></label><textarea id=wrmsg rows=14 oninput="WR.msg=this.value">${esc(WR.msg)}</textarea>
+ <div class=btns><button class=pri onclick="wrCopy()">Copia negli appunti</button><button class=g onclick="WR.sig='';render()">Ripristina messaggio</button></div><small class=mu>Puoi modificare il messaggio prima di copiarlo; si rifà quando cambi un cursore, il tema o il tipo.</small></div>`}
+ <div class=box><label for=wrin><b>Testo generato dall'AI</b></label><textarea id=wrin rows=8 placeholder="Incolla qui il testo ricevuto dall'AI" oninput="WR.paste=this.value">${esc(WR.paste)}</textarea>
+ <div class=btns><button class=pri onclick="wrSave()">Salva in archivio</button>${T=="pinyin"?`<button class=wri onclick="WR.paste=$('#wrin').value;wxStart(WR.paste,'py')">Inizia esercizio</button>`:""}<button class=g onclick="wrDiscard()">Non salvare</button></div><small class=mu>Il testo resta solo sullo schermo finché non tocchi «Salva in archivio» (o salvi il risultato dell'esercizio). Nessuna parola nuova viene aggiunta.</small></div>
+ <div class=box><b>Archivio</b>${D.writes.length?D.writes.map(w=>{const l=(w.runs||[]).slice(-1)[0];return `<div class=item onclick="wrOpen('${w.id}')"><span style="flex:1;min-width:0"><b>${esc(w.title)}</b><br><small class=mu>${esc(wrDate(w.ts))} · ${esc(WR_TYPES[w.type][0])}${w.words.length?" · "+w.words.length+" parole":""}${l?" · esercizio "+l.ok+"/"+l.n:""}</small></span><span aria-hidden=true>›</span></div>`}).join(""):`<p class=mu>Nessun testo salvato.</p>`}
+ <div class=btns><button class=g onclick="wrExp()">Esporta testi (CSV)</button><label class=btnf>Importa testi (CSV)<input type=file accept=".csv,.txt,text/csv" onchange="wrFile(this.files[0]).then(wrImp);this.value=''"></label></div></div>`}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
@@ -1144,7 +1349,7 @@ function hskFill(){const s=D.set;if(!s.hskAuto||REV)return 0;
 /* IMPOSTAZIONI: un solo registro (SETS). Ogni voce ha chiave (anche annidata, es. "ro.max"), sezione, etichetta,
    spiegazione, tipo di controllo e valore consigliato. Dal registro nascono i default, la vista con la ricerca,
    la validazione, il ripristino, l'esportazione e l'importazione. */
-const SEZ={cat:"Gestione categorie",rip:"Ripasso",ver:"Versioni delle carte",es:"Esercizi",asp:"Aspetto",aud:"Audio",ges:"Gesti e tastiera",dati:"Dati e sincronizzazione",ai:"Bozze e AI",adv:"Avanzate"};
+const SEZ={cat:"Gestione categorie",rip:"Ripasso",ver:"Versioni delle carte",es:"Esercizi",scr:"Scrittura",asp:"Aspetto",aud:"Audio",ges:"Gesti e tastiera",dati:"Dati e sincronizzazione",ai:"Bozze e AI",adv:"Avanzate"};
 const FACEF={snd:"pulsante audio",py:"pinyin",it:"traduzione",ex:"frase d'esempio",img:"immagine",note:"note"};
 const FRONTOK={recognition:["snd","img"],production:["img"],pinyin:["img"],listening:["img"]};
 const FACEDEF={recognition:{front:["snd"],back:["snd","py","it","ex","img"]},production:{front:[],back:["snd","py","it"]},pinyin:{front:[],back:["snd","py"]},listening:{front:[],back:["snd","py","it"]}};
@@ -1158,6 +1363,10 @@ const SETS=[
  {k:"newPerDay",s:"rip",l:"Nuove carte al giorno",h:"Quante carte nuove (parole nuove o versioni nuove) al massimo ogni giorno.",t:"num",min:0,max:500,def:10},
  {k:"revPerDay",s:"rip",l:"Ripassi al giorno",h:"Tetto dei ripassi giornalieri. Se lo raggiungi spesso, i ripassi arretrati si accumulano.",t:"num",min:0,max:5000,def:100},
  {k:"ret",s:"rip",l:"Ritenzione desiderata",h:"Probabilità di ricordare una carta quando torna. Più alta vuol dire ripassi più frequenti.",t:"range",min:.8,max:.97,step:.01,def:.9,f:v=>Math.round(v*100)+"%"},
+ {k:"wrMax",s:"scr",l:"Parole da esercitare",h:"Quante parole deboli al massimo mettere nel messaggio della sezione Scrittura.",t:"range",min:3,max:60,step:1,def:20},
+ {k:"wrLen",s:"scr",l:"Lunghezza del testo",h:"Quante frasi chiedere all'AI.",t:"range",min:3,max:15,step:1,def:8,f:v=>v+" frasi"},
+ {k:"wrMix",s:"scr",l:"Peso delle parole da esercitare",h:"Quota delle parole del testo che devono essere tra quelle da esercitare; il resto sono parole di collante.",t:"range",min:0,max:100,step:5,def:40,f:v=>v+"%"},
+ {k:"wrGram",s:"scr",l:"Vocaboli ↔ grammatica",h:"0 = il testo serve solo per i vocaboli, 100 = solo per la grammatica. Cambia le istruzioni del messaggio, non le parole scelte.",t:"range",min:0,max:100,step:5,def:50,f:v=>v+" su 100"},
  {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},
@@ -1307,7 +1516,7 @@ function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
  const n=$("#setnone");if(n)n.style.display=any?"none":""}
 /* Versioni delle carte: descrizione */
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView},AFTER={home:afterHome,free:afterFree,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView,wr:wrView},AFTER={home:afterHome,free:afterFree,wr:padAttach,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
@@ -1612,7 +1821,7 @@ function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disp
  const Z=zhVoices(),v=Z.find(x=>x.name==D.set.voice)||Z[0];if(v)u.voice=v;speechSynthesis.speak(u)}
 /* NOTE: un solo sistema. Una nota è libera oppure collegata a un elemento: n.ref={tipo,id}
    tipo: "parola" (carta), "frase" (Frasario), "testo" (Testo del Dizionario), "voce" (voce del Dizionario o bozza) */
-const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso infinito"};
+const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso infinito",wr:"Scrittura"};
 const NTIPI={parola:"Parola",frase:"Frase",testo:"Testo",voce:"Voce del dizionario"};
 /* Elemento collegato a una nota: {zh, open} oppure null */
 function noteTarget(r){if(!r)return null;
@@ -1692,7 +1901,7 @@ const SB_URL="https://efbbdrjjtebllokjvvxb.supabase.co",SB_KEY="eyJhbGciOiJIUzI1
    Ogni carta, frase, nota, voce del dizionario e scheda di ripasso ha u = momento dell'ultima modifica: lo assegna save()
    confrontando con l'ultimo stato salvato (SNAP). Le cancellazioni lasciano una lapide in D.del ("tipo:id" -> momento),
    così non riappaiono dall'altro dispositivo. Le impostazioni sono un solo elemento (D.setU). Il registro si unisce. */
-const COLL={cards:"card",sents:"sent",notes:"note",dict:"dict"};
+const COLL={cards:"card",sents:"sent",notes:"note",dict:"dict",writes:"write",prompts:"prompt"};
 let SNAP=null;
 /* Contenuto senza u né campi immagine: le immagini non cambiano u, quindi non si sincronizzano */
 const noU=o=>{const r=Object.assign({},o);delete r.u;IMGF.forEach(k=>delete r[k]);return JSON.stringify(r)};
@@ -1713,7 +1922,7 @@ function mergeData(L,R){L=clone(L);R=clone(R);const del=Object.assign({},L.del);
  Object.entries(COLL).forEach(([k,t])=>{const B=new Map((R[k]||[]).map(x=>[x.id,x])),seen=new Set(),res=[];
   (L[k]||[]).forEach(a=>{seen.add(a.id);const w=pick(a,B.get(a.id));if(alive(t+":"+a.id,w))res.push(w)});
   (R[k]||[]).forEach(b=>{if(!seen.has(b.id)&&alive(t+":"+b.id,b))res.push(b)});out[k]=res});
- out.notes.sort((a,b)=>(b.ts||0)-(a.ts||0));
+ out.notes.sort((a,b)=>(b.ts||0)-(a.ts||0));out.writes.sort((a,b)=>(b.ts||0)-(a.ts||0));
  out.srs={};new Set([...Object.keys(L.srs||{}),...Object.keys(R.srs||{})]).forEach(k=>{const w=pick((L.srs||{})[k],(R.srs||{})[k]);if(alive("srs:"+k,w))out.srs[k]=w});
  const seenL=new Set();out.log=[...(L.log||[]),...(R.log||[])].filter(l=>{const k=l.t+"|"+l.id+"|"+(l.sk||"");return seenL.has(k)?false:seenL.add(k)}).sort((a,b)=>a.t-b.t);
  const sw=(R.setU||0)>(L.setU||0)||(R.setU||0)==(L.setU||0)&&newer;out.set=sw?R.set:L.set;out.setU=Math.max(L.setU||0,R.setU||0);
@@ -1722,8 +1931,8 @@ function mergeData(L,R){L=clone(L);R=clone(R);const del=Object.assign({},L.del);
  out.updatedAt=Math.max(L.updatedAt||0,R.updatedAt||0);out.schemaVersion=SCHEMA;return out}
 /* Archivio remoto portato al formato attuale (senza toccare quello locale) */
 function syncRemote(p){const o=clone(p);if((o.schemaVersion||0)>SCHEMA)throw new Error("Sul cloud ci sono dati di una versione più nuova dell'app: ricarica la pagina per aggiornarla, poi sincronizza. Nessun dato modificato.");
- ["cards","log","sents","notes","dict"].forEach(k=>o[k]=o[k]||[]);o.srs=o.srs||{};o.del=o.del||{};o.set=setDefaults(o.set||{});migrate(o);return o}
-const dataSig=d=>JSON.stringify([d.cards,d.sents,d.notes,d.dict,d.srs,d.log.length,d.set]);
+ ["cards","log","sents","notes","dict","writes","prompts"].forEach(k=>o[k]=o[k]||[]);o.srs=o.srs||{};o.del=o.del||{};o.set=setDefaults(o.set||{});migrate(o);return o}
+const dataSig=d=>JSON.stringify([d.cards,d.sents,d.notes,d.dict,d.writes,d.prompts,d.srs,d.log.length,d.set]);
 let SB=null,SESS=null,PUSHT=null,SYN="",SYNCING=false,AGAIN=false;
 function synInit(){try{if(!SB&&window.supabase)SB=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}return SB}
 function synMsg(m){SYN=m;const e=$("#syn");if(e)e.textContent=m}

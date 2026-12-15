@@ -41,7 +41,7 @@ const ok = (c, m) => { checks.push((c ? "OK   " : "FAIL ") + m); if (!c) process
 const errs = [];
 /* Nuova pagina con dati iniziali. opts.clipboard: concede gli appunti; opts.noClipboard: li toglie */
 async function open(b, d, opts = {}) {
-  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light", hasTouch: !!opts.touch });
+  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light", hasTouch: !!opts.touch, deviceScaleFactor: opts.dpr || 1, acceptDownloads: true });
   if (opts.clipboard) await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   const p = await ctx.newPage();
   p.on("console", m => { if (m.type() == "error" || m.type() == "warning") errs.push(m.type() + ": " + m.text()) });
@@ -205,7 +205,7 @@ async function blockJ(b) {
   ok(await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join()) == "asp", "A2: stato ricordato per la sessione (anche dopo ricarica)");
   await p.evaluate(() => document.querySelectorAll("details[data-sec]").forEach(d => d.open = true));
   const secs = await p.locator("details[data-sec] h3").allTextContents();
-  ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
+  ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Scrittura|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
   const noHelp = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => !r.querySelector("small.h")).length);
   ok(noHelp == 0, "J: ogni impostazione ha la sua spiegazione");
   await shot(p, "j-impostazioni", true);
@@ -496,6 +496,163 @@ async function blockInf(b) {
     await p.close();
   }
 }
+/* Sezione Scrittura (Fase 1 di 3): pulsante sotto Ripasso infinito, selezione delle parole deboli, anteprima modificabile del
+   messaggio, copia negli appunti, testo dell'AI salvato in archivio e riaperto, CSV. Gli screenshot della Fase 1 consegnati sono in
+   docs/screenshots/fase1/ (fermi alla Fase 1); qui vanno in tests/shots/ con il prefisso scr1- */
+async function blockScr(b) {
+  const now = Date.now(), d = seed(now);
+  d.cards.forEach((c, i) => c.it = "io tu lui bene essere non persona grande Cina studiare studente mangiare bere acqua tè".split(" ")[i]);
+  [[3, 9], [7, 8], [11, 7]].forEach(([i, D]) => d.srs["c" + i] = Object.assign({}, d.srs["c" + i] || { reps: 2, lapses: 1, S: 2, due: now + 3 * DAY, last: now - 2 * DAY, first: now - 9 * DAY, lg: 3, cons: 0, eerr: 0 }, { D }));
+  d.log = [[1, "recognition", 1], [1, "production", 1], [4, "recognition", 1], [5, "production", 1]].map(([i, sk, g], j) => ({ k: "s", t: now - (j + 1) * 3600e3, id: "c" + i, sk, g, ok: 0, n: 0, ms: 3000 }));
+  d.set = { hskAuto: false };
+  const p = await open(b, d, { clipboard: true, dpr: 2 });
+  const snap = (n, full) => p.screenshot({ path: path.join(SHOTS, "scr1-" + n + ".png"), fullPage: !!full });
+  const order = await p.$$eval("main button.big", a => a.map(x => x.textContent.trim()));
+  const col = await p.evaluate(() => [".free", ".wri"].map(s => getComputedStyle(document.querySelector("main " + s)).backgroundColor));
+  ok(order.indexOf("Scrittura") == order.indexOf("Ripasso infinito") + 1 && col[0] != col[1], "Scrittura: pulsante subito sotto Ripasso infinito, con un colore diverso: " + order.join(" | ") + " " + col.join(" "));
+  await p.locator("button.wri").scrollIntoViewIfNeeded(); await snap("01-home-pulsante-scrittura");
+  await p.click("button.wri"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => V) == "wr" && await p.locator("text=Crea contenuti secondo le mie difficoltà").count() == 1 && await p.locator("text=Nessun testo salvato").count() == 1, "Scrittura: schermata con il pulsante e archivio vuoto");
+  await snap("02-sezione-vuota", true);
+  await p.click("text=Crea contenuti secondo le mie difficoltà"); await p.waitForSelector("#wrmsg");
+  const P = await p.evaluate(() => WR.P.map(x => x.c.zh));
+  ok(P.length > 0 && P.length <= 20 && new Set(P).size == P.length && P[0] == "你", "Scrittura: parole scelte senza doppioni, la più debole prima (你: due errori, difficoltà 5, in ritardo): " + P.join(" "));
+  ok(await p.evaluate(() => WR.P.every(x => SK.some(sk => stOfSk(x.c.id, sk))) && !WR.P.some(x => x.c.id == "c14")), "Scrittura: nessuna parola mai studiata");
+  await p.locator(".box:has-text('Ordinate per punteggio')").scrollIntoViewIfNeeded(); await snap("03-parole-scelte");
+  const msg = await p.inputValue("#wrmsg");
+  ok(/1\. 你 \(nǐ\) — tu/.test(msg) && /Livello HSK medio di queste parole: 1 /.test(msg) && /entro il livello HSK 1/.test(msg) && /TITOLO:/.test(msg), "Scrittura: messaggio con parole, livello HSK medio, collante e formato: " + msg.split("\n").slice(0, 16).join(" / "));
+  await p.locator("#wrmsg").scrollIntoViewIfNeeded(); await snap("04-anteprima-messaggio");
+  await p.locator("#wrmsg").press("End"); await p.locator("#wrmsg").press("Control+End"); await p.keyboard.type("\nTema: la famiglia.");
+  await p.click("text=Copia negli appunti"); await p.waitForTimeout(200);
+  const cb = await p.evaluate(() => navigator.clipboard.readText());
+  ok(cb.endsWith("Tema: la famiglia.") && cb == await p.evaluate(() => WR.msg), "Scrittura: il messaggio modificato a mano è quello copiato negli appunti");
+  const T = "TITOLO: A casa\nTESTO:\n我很好。你好吗？我喝茶，他喝水。我们都很好。\nPINYIN:\nWǒ hěn hǎo. Nǐ hǎo ma? Wǒ hē chá, tā hē shuǐ. Wǒmen dōu hěn hǎo.\nTRADUZIONE:\nIo sto bene. Tu come stai? Io bevo tè, lui beve acqua. Stiamo tutti bene.\nPAROLE DA ESERCITARE:\n好 — 3";
+  await p.fill("#wrin", T); await p.locator("#wrin").scrollIntoViewIfNeeded(); await snap("05-testo-incollato");
+  const n0 = await p.evaluate(() => D.cards.length);
+  await p.click("text=Salva in archivio"); await p.waitForTimeout(200);
+  const w = await p.evaluate(() => D.writes[0]);
+  ok(w && w.title == "A casa" && w.type == "pinyin" && w.text == T && await p.evaluate(() => D.cards.length) == n0, "Scrittura: testo salvato con data e tipo, nessuna parola nuova");
+  await p.locator(".box:has-text('Archivio')").last().scrollIntoViewIfNeeded(); await snap("06-salvato-in-archivio");
+  await p.reload(); await p.waitForTimeout(500); await p.evaluate(() => go("wr")); await p.waitForTimeout(200);
+  await p.click(".item:has-text('A casa')"); await p.waitForTimeout(200);
+  ok(await p.locator(".wrt:has-text('我很好')").count() == 1, "Scrittura: dopo il riavvio il testo si riapre dall'archivio");
+  await snap("07-testo-riaperto", true);
+  await p.click("text=Chiudi");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("text=Esporta testi (CSV)")]);
+  const csvTxt = fs.readFileSync(await dl.path(), "utf8");
+  ok(/^﻿data,tipo,titolo,parole,testo,esercizi\n/.test(csvTxt) && csvTxt.includes("我很好"), "Scrittura: esportazione CSV dei testi");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 390: nessuno scorrimento orizzontale");
+  await p.close();
+  /* computer, tema scuro */
+  const q = await open(b, Object.assign(seed(now), { log: d.log, srs: d.srs, cards: d.cards, set: { hskAuto: false } }), { viewport: { width: 1280, height: 800 }, scheme: "dark", dpr: 2 });
+  await q.evaluate(() => go("wr")); await q.click("text=Crea contenuti secondo le mie difficoltà"); await q.waitForSelector("#wrmsg");
+  ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 1280 scuro: nessuno scorrimento orizzontale");
+  await q.screenshot({ path: path.join(SHOTS, "scr1-08-computer-tema-scuro.png"), fullPage: true });
+  await q.close();
+}
+/* Sezione Scrittura, Fase 2: cursori che cambiano il messaggio, tipi di esercizio, istruzioni modificate (e bloccate se cambiano il
+   formato fisso), esercizio da pinyin frase per frase con il pad vero (大 e 人 disegnati), confronto finale salvato in archivio,
+   traduzione con il pad su una frase, computer in tema scuro. Screenshot in docs/screenshots/fase2/ */
+const SCR2 = path.join(ROOT, "docs", "screenshots", "fase2");
+function scrSeed(now) {
+  const d = seed(now);
+  d.cards.forEach((c, i) => c.it = "io tu lui bene essere non persona grande Cina studiare studente mangiare bere acqua tè".split(" ")[i]);
+  [[3, 9], [7, 8], [11, 7]].forEach(([i, D]) => d.srs["c" + i] = Object.assign({}, d.srs["c" + i] || { reps: 2, lapses: 1, S: 2, due: now + 3 * DAY, last: now - 2 * DAY, first: now - 9 * DAY, lg: 3, cons: 0, eerr: 0 }, { D }));
+  d.log = [[1, "recognition", 1], [1, "production", 1], [4, "recognition", 1], [5, "production", 1]].map(([i, sk, g], j) => ({ k: "s", t: now - (j + 1) * 3600e3, id: "c" + i, sk, g, ok: 0, n: 0, ms: 3000 }));
+  d.set = { hskAuto: false };
+  return d;
+}
+const SCR2T = "TITOLO: Il tè del pomeriggio\nTESTO:\n1. 大人好。\n2. 我喝茶。\n3. 他是学生。\nPINYIN:\n1. Dàrén hǎo.\n2. Wǒ hē chá.\n3. Tā shì xuésheng.\nTRADUZIONE:\n1. Buongiorno, signore.\n2. Io bevo il tè.\n3. Lui è uno studente.\nPAROLE DA ESERCITARE:\n大 — 1, 好 — 1";
+async function blockScr2(b) {
+  fs.mkdirSync(SCR2, { recursive: true });
+  const now = Date.now(), p = await open(b, scrSeed(now), { clipboard: true, dpr: 2 });
+  const snap = (n, full) => p.screenshot({ path: path.join(SCR2, n + ".png"), fullPage: !!full });
+  const msg = () => p.evaluate(() => WR.msg);
+  await p.evaluate(() => go("wr")); await p.waitForTimeout(200);
+  /* 1. cursori: con la tastiera, il valore si vede accanto all'etichetta */
+  const key = async (id, k, n) => { await p.focus("#" + id); for (let i = 0; i < n; i++) { await p.keyboard.press(k); await p.waitForTimeout(60) } };
+  await key("s_wrLen", "ArrowRight", 2); await key("s_wrMix", "ArrowRight", 4); await key("s_wrGram", "ArrowRight", 4); await key("s_wrMax", "ArrowLeft", 8);
+  const vals = await p.evaluate(() => ["wrMax", "wrLen", "wrMix", "wrGram"].map(k => D.set[k]));
+  const shown = await p.$$eval(".wrs .sv", a => a.map(x => x.textContent));
+  ok(JSON.stringify(vals) == "[12,10,60,70]" && shown.join("|") == "12|10 frasi|60%|70 su 100", "Scrittura 2: cursori con il valore visibile: " + vals + " · " + shown.join(" | "));
+  await p.fill("#wrtheme", "una giornata al mercato"); await p.press("#wrtheme", "Tab"); await p.waitForTimeout(150);
+  const order = await p.evaluate(() => { const h = document.querySelector("main").innerHTML; return ["s_wrMax", "s_wrLen", "s_wrMix", "s_wrGram", "wrtheme"].every(k => h.indexOf(k) < h.indexOf("Crea contenuti")) });
+  ok(order, "Scrittura 2: cursori e tema prima del pulsante «Crea contenuti»");
+  await p.locator("#s_wrMax").scrollIntoViewIfNeeded(); await snap("01-cursori");
+  await p.click("text=Crea contenuti secondo le mie difficoltà"); await p.waitForSelector("#wrmsg");
+  let m = await msg();
+  ok(m.includes("Lunghezza: 10 frasi") && m.includes("Circa il 60%") && m.includes("70 su 100") && m.includes("Tema: una giornata al mercato.") && await p.evaluate(() => WR.P.length) == 11, "Scrittura 2: il messaggio segue cursori e tema");
+  await key("s_wrLen", "ArrowLeft", 4); await p.waitForTimeout(150);
+  ok((await p.inputValue("#wrmsg")).includes("Lunghezza: 6 frasi"), "Scrittura 2: cambiando un cursore il messaggio si aggiorna subito");
+  /* 2. tipo di esercizio: regola grammaticale */
+  await p.selectOption("#wrtype", "regola"); await p.waitForTimeout(150);
+  await p.fill("#wrrule", "了 per le azioni compiute"); await p.press("#wrrule", "Tab"); await p.waitForTimeout(150);
+  m = await msg();
+  ok(m.includes("«Frasi con regola grammaticale»") && m.includes("Regola grammaticale da usare in tutte le frasi: 了 per le azioni compiute."), "Scrittura 2: tipo «Frasi con regola grammaticale» con la regola scelta");
+  await p.locator("#wrtype").scrollIntoViewIfNeeded(); await snap("02-scelta-tipo");
+  /* 3. istruzioni modificate e salvate; poi formato cambiato: bloccato */
+  await p.click("summary:has-text('Istruzioni per')");
+  const t0 = await p.inputValue("#wrpt");
+  await p.fill("#wrpt", t0.replace("Frasi brevi e naturali.", "Frasi brevi e naturali, sulla vita all'università.")); await p.click("text=Salva istruzioni"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => D.prompts.length == 1 && WR.msg.includes("sulla vita all'università")) && await p.locator("summary:has-text('personalizzate')").count() == 1, "Scrittura 2: istruzioni del tipo salvate e usate nel messaggio");
+  await p.click("summary:has-text('Istruzioni per')"); await p.locator("#wrpt").scrollIntoViewIfNeeded(); await snap("03-istruzioni-modificate");
+  await p.fill("#wrpt", (await p.inputValue("#wrpt")).replace("PINYIN:\n", "")); await p.click("text=Salva istruzioni"); await p.waitForTimeout(150);
+  ok(await p.locator("[role=alert]:has-text('il formato della risposta è fisso')").count() == 1 && await p.evaluate(() => D.prompts[0].text.includes("PINYIN:")), "Scrittura 2: istruzioni senza PINYIN bloccate con un messaggio chiaro");
+  await p.waitForTimeout(2600); await p.locator("[role=alert]").scrollIntoViewIfNeeded(); await snap("04-formato-bloccato");
+  await p.click("button:has-text('Ripristina default')"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => D.prompts.length == 0 && D.del["prompt:regola"] > 0), "Scrittura 2: Ripristina default");
+  await p.waitForTimeout(2600); /* il messaggio di conferma sparisce prima dei prossimi screenshot */
+  /* 4. testo da pinyin, frase per frase, con il pad vero */
+  await p.selectOption("#wrtype", "pinyin"); await p.waitForTimeout(150);
+  await p.fill("#wrin", SCR2T); await p.click("button:has-text('Inizia esercizio')"); await p.waitForSelector("#padc");
+  ok(await p.locator("main:has-text('Dàrén hǎo.')").count() == 1 && !(await p.textContent("main")).includes("大人好"), "Scrittura 2: si vede solo il pinyin della frase, non i caratteri");
+  const draw = async (lines) => { await p.locator("#padc").scrollIntoViewIfNeeded(); const c = await p.locator("#padc").boundingBox();
+    for (const L of lines) { await p.mouse.move(c.x + L[0][0] * c.width, c.y + L[0][1] * c.height); await p.mouse.down();
+      for (const [x, y] of L.slice(1)) await p.mouse.move(c.x + x * c.width, c.y + y * c.height, { steps: 6 }); await p.mouse.up() } };
+  await draw([[[.2, .38], [.8, .36]], [[.5, .15], [.49, .45], [.38, .68], [.2, .85]], [[.52, .48], [.65, .68], [.83, .85]]]);
+  await p.locator(".wxq").scrollIntoViewIfNeeded(); await snap("05-esercizio-pinyin-frase");
+  await p.click("button:has-text('Carattere successivo')"); await p.waitForFunction(() => PAD && PAD.i == 1, null, { timeout: 15000 });
+  await draw([[[.5, .15], [.45, .5], [.2, .85]], [[.5, .45], [.82, .85]]]);
+  await p.click("button:has-text('Carattere successivo')"); await p.waitForFunction(() => PAD && PAD.i == 2, null, { timeout: 15000 });
+  ok(!(await p.textContent("main")).match(/✓|✗|corrett|errat/), "Scrittura 2: durante la frase nessun esito né carattere giusto");
+  await p.click("button:has-text('Avanti')"); await p.waitForTimeout(150);
+  ok(await p.locator("main:has-text('Wǒ hē chá.')").count() == 1 && await p.locator("main:has-text('frase 2 di 3')").count() == 1, "Scrittura 2: «Avanti» passa alla frase 2");
+  await p.fill("#padtxt", "我喝茶"); await p.click("button:has-text('Carattere successivo')"); await p.waitForTimeout(100);
+  await snap("06-frase-scritta");
+  await p.click("button:has-text('Avanti')"); await p.waitForTimeout(150);
+  await p.fill("#padtxt", "他是学土"); await p.click("button:has-text('Carattere successivo')"); await p.waitForTimeout(100);
+  await p.click("button:has-text('Vai al confronto')"); await p.waitForTimeout(200);
+  const out = await p.evaluate(() => WX.out.map(o => [o.got, o.v.join(","), o.ok]));
+  ok(out[0][1].startsWith("ok,") && out[0][1].endsWith("miss") && out[0][2] == 0 && out[1][2] == 1 && out[2][0] == "他是学土" && out[2][2] == 0, "Scrittura 2: 大 riconosciuto dal pad vero, 好 non scritto, frase 2 giusta, frase 3 sbagliata: " + JSON.stringify(out));
+  ok(await p.locator("text=Confronto finale · 1 su 3 frasi corrette").count() == 1 && await p.locator(".wxc:has-text('大人好')").count() == 1 && await p.locator(".wx-no:has-text('土')").count() == 1, "Scrittura 2: confronto con caratteri giusti, riconosciuti ed esiti");
+  await snap("07-confronto-finale", true);
+  await p.click("text=Salva risultato in archivio"); await p.waitForTimeout(150);
+  const w = await p.evaluate(() => D.writes[0]);
+  ok(w.type == "pinyin" && w.runs.length == 1 && w.runs[0].ok == 1 && w.runs[0].n == 3, "Scrittura 2: risultato salvato in archivio con l'esito");
+  await p.click("button:has-text('Chiudi')"); await p.waitForTimeout(150);
+  ok(await p.locator(".item:has-text('esercizio 1/3')").count() == 1, "Scrittura 2: l'archivio mostra l'esito");
+  await p.locator(".item:has-text('esercizio 1/3')").scrollIntoViewIfNeeded(); await snap("08-archivio-con-esito");
+  /* 5. traduzione: si vede l'italiano, soluzione nascosta, pad facoltativo su una frase */
+  await p.selectOption("#wrtype", "traduzione"); await p.waitForTimeout(150);
+  await p.fill("#wrin", SCR2T.replace("Il tè del pomeriggio", "Traduci in cinese")); await p.click("text=Salva in archivio"); await p.waitForTimeout(150);
+  await p.click(".item:has-text('Traduci in cinese')"); await p.waitForTimeout(150);
+  ok(await p.locator("main:has-text('Io bevo il tè.')").count() == 1 && await p.locator("details:has-text('Soluzione')").first().evaluate(e => !e.open), "Scrittura 2: traduzione con l'italiano e la soluzione chiusa");
+  await p.click("button[aria-label='Scrivi la frase 2']"); await p.waitForSelector("#padc");
+  await p.fill("#padtxt", "我喝茶"); await p.click(".pad button:has-text('Controlla')"); await p.waitForTimeout(100);
+  ok(await p.locator(".pad:has-text('Esito: corretto')").count() == 1, "Scrittura 2: pad facoltativo sulla frase, esito subito");
+  await p.waitForTimeout(2600); await snap("09-traduzione-pad-su-una-frase", true);
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 2 390: nessuno scorrimento orizzontale");
+  await p.close();
+  /* computer, tema scuro: esercizio dall'archivio */
+  const d2 = scrSeed(now); d2.schemaVersion = 16; d2.writes = [w]; d2.prompts = [];
+  const q = await open(b, d2, { viewport: { width: 1280, height: 800 }, scheme: "dark", dpr: 2 });
+  await q.evaluate(() => go("wr")); await q.click(".item:has-text('Il tè del pomeriggio')"); await q.click("text=Inizia esercizio"); await q.waitForSelector("#padc");
+  await q.screenshot({ path: path.join(SCR2, "10-computer-scuro-esercizio.png") });
+  for (const t of ["大人好", "我喝茶", "他是学生"]) { await q.fill("#padtxt", t); await q.click("button:has-text('Carattere successivo')"); await q.waitForTimeout(80); await q.click(".btns button.pri:has-text('Avanti'), .btns button.pri:has-text('Vai al confronto')"); await q.waitForTimeout(120) }
+  ok(await q.locator("text=Confronto finale · 3 su 3 frasi corrette").count() == 1 && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 2 1280 scuro: esercizio dall'archivio fino al confronto");
+  await q.screenshot({ path: path.join(SCR2, "11-computer-scuro-confronto.png"), fullPage: true });
+  await q.close();
+}
 /* Fase 4.4: pad di scrittura nella carta Produzione. Si disegna 大 con il mouse (tre tratti, in ordine) e si controlla
    il riconoscimento reale nel browser; poi un carattere sbagliato (人) mostra quello giusto. Screenshot. */
 async function blockPad(b) {
@@ -733,7 +890,7 @@ async function blockT2(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2 })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

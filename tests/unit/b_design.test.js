@@ -88,3 +88,9 @@ test("bordi di sezione e badge di stato usano solo i colori delle icone (3:1 su 
   /* l'accento rosso dei pulsanti principali non cambia */
   assert.ok(!/button\.pri\{[^}]*--ic-/.test(css) && !/\.pri\{[^}]*--ic-/.test(css));
 });
+
+/* Pulsanti pieni della Home (Ripasso infinito, Scrittura): testo bianco leggibile (4,5:1) */
+test("pulsanti Ripasso infinito e Scrittura: testo bianco a contrasto AA", () => {
+  for (const k of ["vio", "wri"]) assert.ok(ratio(LIGHT[k], "#ffffff") >= 4.5, k + " " + ratio(LIGHT[k], "#ffffff").toFixed(2));
+  assert.notEqual(LIGHT.wri, LIGHT.vio);
+});
