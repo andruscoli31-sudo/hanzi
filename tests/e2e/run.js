@@ -41,7 +41,7 @@ const ok = (c, m) => { checks.push((c ? "OK   " : "FAIL ") + m); if (!c) process
 const errs = [];
 /* Nuova pagina con dati iniziali. opts.clipboard: concede gli appunti; opts.noClipboard: li toglie */
 async function open(b, d, opts = {}) {
-  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light", hasTouch: !!opts.touch });
+  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light", hasTouch: !!opts.touch, deviceScaleFactor: opts.dpr || 1, acceptDownloads: true });
   if (opts.clipboard) await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   const p = await ctx.newPage();
   p.on("console", m => { if (m.type() == "error" || m.type() == "warning") errs.push(m.type() + ": " + m.text()) });
@@ -205,7 +205,7 @@ async function blockJ(b) {
   ok(await p.evaluate(() => [...document.querySelectorAll("details[open][data-sec]")].map(d => d.dataset.sec).join()) == "asp", "A2: stato ricordato per la sessione (anche dopo ricarica)");
   await p.evaluate(() => document.querySelectorAll("details[data-sec]").forEach(d => d.open = true));
   const secs = await p.locator("details[data-sec] h3").allTextContents();
-  ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
+  ok(secs.join("|") == "Gestione categorie|Ripasso|Versioni delle carte|Esercizi|Scrittura|Aspetto|Audio|Gesti e tastiera|Dati e sincronizzazione|Bozze e AI|Avanzate", "J: sezioni " + secs.join(", "));
   const noHelp = await p.evaluate(() => [...document.querySelectorAll(".srow")].filter(r => !r.querySelector("small.h")).length);
   ok(noHelp == 0, "J: ogni impostazione ha la sua spiegazione");
   await shot(p, "j-impostazioni", true);
@@ -496,6 +496,61 @@ async function blockInf(b) {
     await p.close();
   }
 }
+/* Sezione Scrittura (Fase 1 di 3): pulsante sotto Ripasso infinito, selezione delle parole deboli, anteprima modificabile del
+   messaggio, copia negli appunti, testo dell'AI salvato in archivio e riaperto, CSV. Screenshot del percorso in docs/screenshots/fase1/ */
+const SCR = path.join(ROOT, "docs", "screenshots", "fase1");
+async function blockScr(b) {
+  fs.mkdirSync(SCR, { recursive: true });
+  const now = Date.now(), d = seed(now);
+  d.cards.forEach((c, i) => c.it = "io tu lui bene essere non persona grande Cina studiare studente mangiare bere acqua tè".split(" ")[i]);
+  [[3, 9], [7, 8], [11, 7]].forEach(([i, D]) => d.srs["c" + i] = Object.assign({}, d.srs["c" + i] || { reps: 2, lapses: 1, S: 2, due: now + 3 * DAY, last: now - 2 * DAY, first: now - 9 * DAY, lg: 3, cons: 0, eerr: 0 }, { D }));
+  d.log = [[1, "recognition", 1], [1, "production", 1], [4, "recognition", 1], [5, "production", 1]].map(([i, sk, g], j) => ({ k: "s", t: now - (j + 1) * 3600e3, id: "c" + i, sk, g, ok: 0, n: 0, ms: 3000 }));
+  d.set = { hskAuto: false };
+  const p = await open(b, d, { clipboard: true, dpr: 2 });
+  const snap = (n, full) => p.screenshot({ path: path.join(SCR, n + ".png"), fullPage: !!full });
+  const order = await p.$$eval("main button.big", a => a.map(x => x.textContent.trim()));
+  const col = await p.evaluate(() => [".free", ".wri"].map(s => getComputedStyle(document.querySelector("main " + s)).backgroundColor));
+  ok(order.indexOf("Scrittura") == order.indexOf("Ripasso infinito") + 1 && col[0] != col[1], "Scrittura: pulsante subito sotto Ripasso infinito, con un colore diverso: " + order.join(" | ") + " " + col.join(" "));
+  await p.locator("button.wri").scrollIntoViewIfNeeded(); await snap("01-home-pulsante-scrittura");
+  await p.click("button.wri"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => V) == "wr" && await p.locator("text=Crea contenuti secondo le mie difficoltà").count() == 1 && await p.locator("text=Nessun testo salvato").count() == 1, "Scrittura: schermata con il pulsante e archivio vuoto");
+  await snap("02-sezione-vuota", true);
+  await p.click("text=Crea contenuti secondo le mie difficoltà"); await p.waitForSelector("#wrmsg");
+  const P = await p.evaluate(() => WR.P.map(x => x.c.zh));
+  ok(P.length > 0 && P.length <= 20 && new Set(P).size == P.length && P[0] == "你", "Scrittura: parole scelte senza doppioni, la più debole prima (你: due errori, difficoltà 5, in ritardo): " + P.join(" "));
+  ok(await p.evaluate(() => WR.P.every(x => SK.some(sk => stOfSk(x.c.id, sk))) && !WR.P.some(x => x.c.id == "c14")), "Scrittura: nessuna parola mai studiata");
+  await p.locator(".box:has-text('Parole scelte')").scrollIntoViewIfNeeded(); await snap("03-parole-scelte");
+  const msg = await p.inputValue("#wrmsg");
+  ok(/1\. 你 \(nǐ\) — tu/.test(msg) && /Livello HSK medio di queste parole: 1 /.test(msg) && /entro il livello HSK 1/.test(msg) && /TITOLO:/.test(msg), "Scrittura: messaggio con parole, livello HSK medio, collante e formato: " + msg.split("\n").slice(0, 16).join(" / "));
+  await p.locator("#wrmsg").scrollIntoViewIfNeeded(); await snap("04-anteprima-messaggio");
+  await p.locator("#wrmsg").press("End"); await p.locator("#wrmsg").press("Control+End"); await p.keyboard.type("\nTema: la famiglia.");
+  await p.click("text=Copia negli appunti"); await p.waitForTimeout(200);
+  const cb = await p.evaluate(() => navigator.clipboard.readText());
+  ok(cb.endsWith("Tema: la famiglia.") && cb == await p.evaluate(() => WR.msg), "Scrittura: il messaggio modificato a mano è quello copiato negli appunti");
+  const T = "TITOLO: A casa\nTESTO:\n我很好。你好吗？我喝茶，他喝水。我们都很好。\nPINYIN:\nWǒ hěn hǎo. Nǐ hǎo ma? Wǒ hē chá, tā hē shuǐ. Wǒmen dōu hěn hǎo.\nTRADUZIONE:\nIo sto bene. Tu come stai? Io bevo tè, lui beve acqua. Stiamo tutti bene.\nPAROLE DA ESERCITARE:\n好 — 3";
+  await p.fill("#wrin", T); await p.locator("#wrin").scrollIntoViewIfNeeded(); await snap("05-testo-incollato");
+  const n0 = await p.evaluate(() => D.cards.length);
+  await p.click("text=Salva in archivio"); await p.waitForTimeout(200);
+  const w = await p.evaluate(() => D.writes[0]);
+  ok(w && w.title == "A casa" && w.type == "testo" && w.text == T && await p.evaluate(() => D.cards.length) == n0, "Scrittura: testo salvato con data e tipo, nessuna parola nuova");
+  await p.locator(".box:has-text('Archivio')").last().scrollIntoViewIfNeeded(); await snap("06-salvato-in-archivio");
+  await p.reload(); await p.waitForTimeout(500); await p.evaluate(() => go("wr")); await p.waitForTimeout(200);
+  await p.click(".item:has-text('A casa')"); await p.waitForTimeout(200);
+  ok(await p.locator(".wrt:has-text('我很好')").count() == 1, "Scrittura: dopo il riavvio il testo si riapre dall'archivio");
+  await snap("07-testo-riaperto", true);
+  await p.click("text=Chiudi");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("text=Esporta testi (CSV)")]);
+  const csvTxt = fs.readFileSync(await dl.path(), "utf8");
+  ok(/^﻿data,tipo,titolo,parole,testo\n/.test(csvTxt) && csvTxt.includes("我很好"), "Scrittura: esportazione CSV dei testi");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 390: nessuno scorrimento orizzontale");
+  await p.close();
+  /* computer, tema scuro */
+  const q = await open(b, Object.assign(seed(now), { log: d.log, srs: d.srs, cards: d.cards, set: { hskAuto: false } }), { viewport: { width: 1280, height: 800 }, scheme: "dark", dpr: 2 });
+  await q.evaluate(() => go("wr")); await q.click("text=Crea contenuti secondo le mie difficoltà"); await q.waitForSelector("#wrmsg");
+  ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 1280 scuro: nessuno scorrimento orizzontale");
+  await q.screenshot({ path: path.join(SCR, "08-computer-tema-scuro.png"), fullPage: true });
+  await q.close();
+}
 /* Fase 4.4: pad di scrittura nella carta Produzione. Si disegna 大 con il mouse (tre tratti, in ordine) e si controlla
    il riconoscimento reale nel browser; poi un carattere sbagliato (人) mostra quello giusto. Screenshot. */
 async function blockPad(b) {
@@ -733,7 +788,7 @@ async function blockT2(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

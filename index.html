@@ -5,7 +5,7 @@
 /* SISTEMA DI DESIGN: tutti i colori, gli spazi, i raggi, le ombre e i caratteri sono variabili qui.
    Chiaro di default; scuro con il sistema (tema Automatico) o con data-theme=dark. */
 :root{--bg:#f5f4f1;--bg2:#ecebe6;--fg:#1b1a19;--mu:#615e58;--card:#ffffff;--bd:#dedbd4;--onac:#ffffff;--scrim:rgba(20,18,16,.5);
- --acl:#b4332b;--acd:#f07a70;--ac:var(--acl);--ok:#2b7a4b;--no:#b4332b;--vio:#8a2cff;
+ --acl:#b4332b;--acd:#f07a70;--ac:var(--acl);--ok:#2b7a4b;--no:#b4332b;--vio:#8a2cff;--wri:#0b6e6e;
  --g1:#c0392b;--g2:#a35200;--g3:#2b7a4b;--g4:#1d5fbf;
  --v-recognition:#1d5fbf;--v-production:#7b2fbe;--v-pinyin:#b34700;--v-listening:#0d7470;
  --t1:#c62828;--t2:#a35200;--t3:#2e7d32;--t4:#1565c0;--t5:#5f5f5f;
@@ -23,7 +23,7 @@
  --t1:#ff7b7b;--t2:#f0a24b;--t3:#6fcf75;--t4:#6fb0ff;--t5:#b0b0b0;--ic-blu:#7fb0dc;--ic-ocra:#e0a64a;--ic-verde:#5cc28a;--ic-ardesia:#a3abb3;--ic-rosso:#f07a70;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 28px rgba(0,0,0,.5);--sh3:0 -8px 32px rgba(0,0,0,.6);color-scheme:dark}
 /* Colore di accento (Impostazioni → Aspetto): [chiaro, scuro] */
 [data-accent=blu]{--acl:#1d5fbf;--acd:#7aa7ff}[data-accent=verde]{--acl:#2b7a4b;--acd:#5cc28a}[data-accent=viola]{--acl:#6d3fb5;--acd:#b49cf0}[data-accent=arancio]{--acl:#a34a00;--acd:#f0a24b}[data-accent=ardesia]{--acl:#3d4f63;--acd:#a9bdd2}
-.free{background:var(--vio);color:#fff;border:1px solid transparent}.free:focus-visible{outline:3px solid color-mix(in srgb,var(--vio) 40%,transparent);outline-offset:2px}
+.free{background:var(--vio);color:#fff;border:1px solid transparent}.wri{background:var(--wri);color:#fff;border:1px solid transparent}.wri:focus-visible{outline:3px solid color-mix(in srgb,var(--wri) 40%,transparent);outline-offset:2px}.free:focus-visible{outline:3px solid color-mix(in srgb,var(--vio) 40%,transparent);outline-offset:2px}
 /* Colori dei toni: contrasto alto o disattivati */
 :root[data-tones=alto]{--t1:#a31515;--t2:#7a3d00;--t3:#1b5e20;--t4:#0d47a1;--t5:#424242}
 @media(prefers-color-scheme:dark){:root[data-tones=alto]:not([data-theme="light"]){--t1:#ffa39e;--t2:#ffcc80;--t3:#a5d6a7;--t4:#a8ceff;--t5:#e0e0e0}}:root[data-theme=dark][data-tones=alto]{--t1:#ffa39e;--t2:#ffcc80;--t3:#a5d6a7;--t4:#a8ceff;--t5:#e0e0e0}
@@ -75,6 +75,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-
 .ring{flex:none}.ring circle{fill:none;stroke-width:12}.ring .rb{stroke:var(--bg2)}.ring .rf{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset .6s ease}.ring text{fill:var(--fg);font:700 26px var(--font)}.ring .rs{fill:var(--mu);font:500 12px var(--font)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{border-radius:var(--rp);padding:2px 10px;font-size:12px;font-weight:600;border:1.5px solid var(--vc);color:var(--vc)}
 .big{width:100%;font-size:18px;padding:16px;border-radius:var(--r2);margin:var(--sp4) 0 var(--sp2)}
+.wrt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:17px;margin:var(--sp2) 0}
 .streak{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--g2)}
 .hb{display:flex;gap:2px}.hb .ib svg.ic{color:var(--ic-blu)}.hb .ia svg.ic{color:var(--ic-ardesia)}.hb button{padding:8px 10px}
 svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -86,8 +87,8 @@ nav .nb{position:absolute;top:4px;left:calc(50% + 8px)}
 .qp{font-size:32px;text-align:center;margin:var(--sp4) 0}.item{display:flex;gap:var(--sp3);align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.item .zh{font-size:26px;min-width:70px}
 .badge{margin-left:auto;font-size:11px;color:var(--mu)}
 .badge[class*=" b-"]{border:1px solid var(--bc);border-radius:var(--rp);padding:1px 8px;color:var(--fg)}.b-new{--bc:var(--ic-ardesia)}.b-learn{--bc:var(--ic-ocra)}.b-cons{--bc:var(--ic-verde)}.b-rec{--bc:var(--ic-rosso)}
-main[data-v=ex]{--sec:var(--ic-rosso)}main[data-v=drafts]{--sec:var(--ic-ocra)}main[data-v=notes],main[data-v=dict]{--sec:var(--ic-blu)}main[data-v=stats]{--sec:var(--ic-verde)}main[data-v=set]{--sec:var(--ic-ardesia)}
-main:is([data-v=ex],[data-v=drafts],[data-v=notes],[data-v=dict],[data-v=stats],[data-v=set]) h2{border-left:3px solid var(--sec);padding-left:var(--sp2)}
+main[data-v=ex]{--sec:var(--ic-rosso)}main[data-v=drafts]{--sec:var(--ic-ocra)}main[data-v=notes],main[data-v=dict]{--sec:var(--ic-blu)}main[data-v=stats]{--sec:var(--ic-verde)}main[data-v=set]{--sec:var(--ic-ardesia)}main[data-v=wr]{--sec:var(--wri)}
+main:is([data-v=ex],[data-v=drafts],[data-v=notes],[data-v=dict],[data-v=stats],[data-v=set],[data-v=wr]) h2{border-left:3px solid var(--sec);padding-left:var(--sp2)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp2) 0}.tabs button{border-radius:var(--rp);padding:8px 14px}.tabs button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 /* Toni: colore + segno; il tono neutro ha il punto davanti, così non serve distinguere i colori */
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}.py .t5::before{content:"·"}
@@ -152,9 +153,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=14;
+const SCHEMA=15;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.15.1";
+const APP_VERSION="2026.12.15.2";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -172,7 +173,9 @@ console.info("Hanzi SRS "+APP_VERSION);
    v12: immagini. Le ricerche della v11 (cinese + italiano) non trovavano quasi nulla e segnavano imgNoMatch: il segno si toglie dove non c'è
         un'immagine tolta a mano (imgBlock vuoto), così la parola viene cercata di nuovo con il termine inglese. Nessun altro campo cambia.
    v14: Ripasso infinito. Nel registro un nuovo tipo di evento k:"i" {t,id,sk,g,ok,ms}: conta solo nelle Statistiche («Ripasso infinito»),
-        mai nel ripasso programmato. Nessun dato esistente cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi. */
+        mai nel ripasso programmato. Nessun dato esistente cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi.
+   v15: sezione Scrittura. Nuovo elenco D.writes (testi ricevuti dall'AI e salvati: {id,ts,type,title,text,words,prompt,u}), vuoto all'inizio,
+        sincronizzato per elemento come le note. Nessun dato esistente cambia. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -182,13 +185,14 @@ function migrate(o){const v=o.schemaVersion||0;
  if(v<9&&o.set){o.set.profile=profOf(o.set);if(o.set.profile=="custom"){o.set.custom={};PK.forEach(k=>o.set.custom[k]=o.set[k])}}
  if(v<11)(o.cards||[]).forEach(c=>{delete c._imgOff;if(c.autoImg&&!c.img&&!c.imgPref){const m=c.imgMeta;if(m){delete m[c.autoImg];if(!Object.keys(m).length)delete c.imgMeta}delete c.autoImg}});
  if(v<12)(o.cards||[]).forEach(c=>{if(c.imgNoMatch&&!(c.imgBlock&&c.imgBlock.length))delete c.imgNoMatch});
+ if(v<15)o.writes=o.writes||[];
  o.schemaVersion=SCHEMA}
 /* Backup completo in localStorage prima di ogni migrazione: chiave hanzisrs.backup-vN-<data> */
 function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
  try{localStorage.setItem(bk,JSON.stringify(o));return localStorage.getItem(bk)?bk:null}catch(e){return null}}
 function init(o){let bk=null,blocked=false;
  if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
- D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.srs=D.srs||{};D.del=D.del||{};
+ D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.writes=D.writes||[];D.srs=D.srs||{};D.del=D.del||{};
  D.set=setDefaults(D.set||{});
  delete D.migrationBlocked;delete D.migrationBackupKey;
  /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
@@ -407,6 +411,7 @@ function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 par
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
  ${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
  <button class="free big" onclick="frOpen()">Ripasso infinito</button>
+ <button class="wri big" onclick="go('wr')">Scrittura</button>
  <button class=g style="width:100%" onclick="selOpen()">Contenuti: ${selLabel()}</button>`}
 /* CURSORE (un solo componente per tutti gli input range): parte percorsa, tacche per i valori discreti,
    etichetta del valore che segue la maniglia durante il trascinamento. Tastiera e lettori di schermo: nativi + aria-valuetext */
@@ -808,7 +813,7 @@ function doImp(){const M={};FD.forEach(([k])=>M[k]=+$("#m_"+k).value);const ex=n
 const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
 function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
 /* Scarica un testo come file */
-function dlFile(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function dlFile(name,text,type="application/json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));localStorage.setItem("hanzisrs.lastBackup",String(Date.now()));toast("Backup scaricato")}
 /* Promemoria: giorni dall'ultimo backup scaricato su questo dispositivo (null = mai) */
 const bkAge=()=>{const t=+localStorage.getItem("hanzisrs.lastBackup");return t?Math.floor((Date.now()-t)/DAY):null};
@@ -1025,8 +1030,10 @@ const infKey=x=>x.c.id+":"+x.sk;
 function frPool(){const A=FRF.sk=="all"?activeSkills():[FRF.sk],cs=FRF.cats;
  return D.cards.filter(okc).filter(c=>!cs.length||c.cats.some(x=>cs.includes(x))).flatMap(c=>A.map(sk=>({c,sk})))}
 /* Gruppi del ciclo, calcolati all'apertura e quando cambiano i filtri */
-function frBuild(){const L=frPool(),since=Date.now()-INF_DAYS*DAY,err={};
- D.log.forEach(l=>{if(l.t>=since&&(l.k=="s"&&l.g==1||(l.k=="e"||l.k=="i")&&!l.ok)){const k=l.id+":"+(l.sk||"recognition");err[k]=(err[k]||0)+1}});
+/* Errori recenti per versione ("id:competenza" → numero): flashcard «Non la so», esercizi e Ripasso infinito sbagliati (Ripasso infinito, Scrittura) */
+function recentErr(days){const since=Date.now()-days*DAY,err={};
+ D.log.forEach(l=>{if(l.t>=since&&(l.k=="s"&&l.g==1||(l.k=="e"||l.k=="i")&&!l.ok)){const k=l.id+":"+(l.sk||"recognition");err[k]=(err[k]||0)+1}});return err}
+function frBuild(){const L=frPool(),err=recentErr(INF_DAYS);
  const sc=x=>{const s=stOfSk(x.c.id,x.sk);return s?(s.D||0)+2*(err[infKey(x)]||0)+(s.lapses||0):2*(err[infKey(x)]||0)};
  const hard=x=>{const s=stOfSk(x.c.id,x.sk);return (err[infKey(x)]||0)>0||!!s&&(s.D>=7||(s.lapses||0)>=2)};
  const dif=L.filter(hard).sort((a,b)=>sc(b)-sc(a));
@@ -1065,6 +1072,90 @@ function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<s
  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
  ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
  <p><small>Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.</small></p>`}
+/* SCRITTURA (Fase 1 di 3): contenuti creati da un'AI esterna sulle parole deboli. L'app sceglie le parole e prepara il messaggio;
+   l'utente lo copia nell'AI che preferisce e incolla qui la risposta. Nessun servizio esterno viene chiamato e nessuna parola nuova
+   nasce dai testi. I testi salvati stanno in D.writes ({id, ts, type, title, text, words: [caratteri], prompt, u}): sincronizzati
+   per elemento come le note, nel backup JSON, esportabili e importabili in CSV (wrCsv, wrImp).
+   Selezione (wrPick): punteggio da 0 a 1 = WR_W.dif·difficoltà + WR_W.err·errori recenti + WR_W.due·scadenza
+   - difficoltà: il D di FSRS più alto tra le versioni studiate della parola, riportato a 0…1 con (D−1)/9;
+   - errori recenti: risposte sbagliate negli ultimi WR_DAYS giorni in tutte le versioni (recentErr), min(n/WR_ERRMAX, 1);
+   - scadenza: ripasso in ritardo → 0,5 + 0,5·min(giorni di ritardo/7, 1); in scadenza entro WR_SOON giorni → 0,5; altrimenti 0.
+   Solo parole studiate (almeno una versione con ripassi) e nei contenuti scelti per il ripasso (okc: niente archiviate né
+   categorie escluse); una sola carta per carattere; punteggio 0 escluso; a parità vince la più difficile. Al massimo D.set.wrMax. */
+const WR_W={dif:.45,err:.35,due:.2},WR_DAYS=14,WR_ERRMAX=3,WR_SOON=2,WR_GLUE=40,WR_GLUELV=2;
+const WR_TYPES={testo:["Testo breve","un testo breve e continuo (circa 150-250 caratteri) su una situazione di vita quotidiana"],
+ dialogo:["Dialogo","un dialogo naturale tra due persone, A e B, di 8-12 battute"],frasi:["Frasi","10 frasi brevi e indipendenti, numerate"]};
+let WR={type:"testo",P:null,msg:"",paste:"",open:null};
+function wrScore(c,err,now){const S=SK.map(sk=>stOfSk(c.id,sk)).filter(Boolean);if(!S.length)return null;
+ const dif=Math.min(1,Math.max(0,(Math.max(...S.map(s=>s.D||1))-1)/9)),n=SK.reduce((a,sk)=>a+(err[c.id+":"+sk]||0),0),
+  due=Math.min(...S.map(s=>s.due||Infinity)),late=(now-due)/DAY,d=late>0?.5+.5*Math.min(late/7,1):due-now<=WR_SOON*DAY?.5:0,e=Math.min(n/WR_ERRMAX,1);
+ return{c,dif,n,late:Math.max(0,Math.floor(late)),d,s:WR_W.dif*dif+WR_W.err*e+WR_W.due*d}}
+function wrPick(max=D.set.wrMax){const err=recentErr(WR_DAYS),now=Date.now(),seen=new Set();
+ return D.cards.filter(okc).map(c=>wrScore(c,err,now)).filter(x=>x&&x.s>0).sort((a,b)=>b.s-a.s||b.dif-a.dif)
+  .filter(x=>!seen.has(x.c.zh)&&seen.add(x.c.zh)).slice(0,max)}
+/* Livello HSK 3.0 medio delle parole scelte (7 = livelli 7-9); le parole di collante restano entro il livello medio arrotondato in su */
+function wrLevel(P){if(!HSK)return null;const m=new Map();HSK.forEach(h=>{if(!m.has(h.zh))m.set(h.zh,h.l)});
+ const L=P.map(x=>m.get(x.c.zh)).filter(Boolean);return L.length?{avg:Math.round(10*L.reduce((a,b)=>a+b,0)/L.length)/10,n:L.length}:null}
+/* Parole di collante: studiate, facili (D < 5), non tra quelle scelte, le più ripassate prima */
+const wrGlue=skip=>[...new Set(D.cards.filter(c=>okc(c)&&!skip.has(c.zh)&&stOfSk(c.id,"recognition")&&c.D<5).sort((a,b)=>b.reps-a.reps).map(c=>c.zh))].slice(0,WR_GLUE);
+function wrMsg(P,type){const lv=wrLevel(P),glue=wrGlue(new Set(P.map(x=>x.c.zh))),gl=lv?Math.max(1,Math.ceil(lv.avg)):WR_GLUELV;
+ return [`Sto studiando cinese mandarino (primo anno di università). Preparami ${WR_TYPES[type][1]}, da leggere per esercitarmi.`,"",
+  `Parole da esercitare (${P.length}): sono quelle che sbaglio di più o che devo ripassare.`,...P.map((x,i)=>`${i+1}. ${x.c.zh} (${x.c.py}) — ${x.c.it}`),"",
+  lv?`Livello HSK medio di queste parole: ${String(lv.avg).replace(".",",")} (HSK 3.0; ${lv.n} su ${P.length} sono nella lista).`:"Livello HSK medio di queste parole: non disponibile.",
+  glue.length?`Parole che conosco bene, da usare come collante: ${glue.join(" ")}`:"","",
+  "Regole:","- Usa caratteri semplificati.",
+  "- Ogni parola da esercitare deve comparire almeno 2 volte, in punti diversi del testo, in modo ricorrente.",
+  "- Il testo NON deve contenere soltanto le parole da esercitare: per tutto il resto usa altre parole semplici che conosco (anche quelle dell'elenco qui sopra) come collante.",
+  `- Le parole di collante devono restare entro il livello HSK ${gl}: a parte le parole da esercitare, non usare parole più difficili.`,
+  "- Frasi brevi e naturali, con una grammatica adatta al livello.","",
+  "Formato della risposta (usa esattamente queste intestazioni e non aggiungere altro):",
+  "TITOLO: (un titolo in italiano)","TESTO:","(il testo in caratteri cinesi)","PINYIN:","(lo stesso testo in pinyin con i segni dei toni)",
+  "TRADUZIONE:","(la traduzione in italiano)","PAROLE DA ESERCITARE:","(ogni parola da esercitare con il numero di volte in cui compare)"]
+  .filter((l,i,a)=>l!==""||a[i-1]!=="").join("\n")}
+async function wrCreate(){await loadHsk();WR.P=wrPick();WR.msg=WR.P.length?wrMsg(WR.P,WR.type):"";render()}
+function wrType(t){WR.type=t;if(WR.P&&WR.P.length)WR.msg=wrMsg(WR.P,t);render()}
+const wrDate=t=>new Date(t).toLocaleString("it",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function wrSave(){const t=($("#wrin")||{}).value?.trim()||"";if(!t)return toast("Incolla prima il testo ricevuto dall'AI");
+ const m=t.match(/^\s*TITOLO\s*:\s*(.+)$/m),P=WR.P||[];
+ D.writes.unshift({id:uid(),ts:Date.now(),type:WR.type,title:(m?m[1]:t.split("\n")[0]).trim().slice(0,80),text:t,words:P.map(x=>x.c.zh),prompt:P.length?WR.msg:""});
+ WR.paste="";save();render();toast("Testo salvato in archivio")}
+async function wrDiscard(){if(WR.paste.trim()&&!await confirmDlg("Togliere il testo incollato senza salvarlo?","Non salvare"))return;WR.paste="";render()}
+function wrOpen(id){WR.open=id;render();$("main").scrollIntoView?.()}
+async function wrDel(id){if(!await confirmDlg("Eliminare questo testo dall'archivio?","Elimina"))return;D.writes=D.writes.filter(w=>w.id!=id);WR.open=null;save();render();toast("Testo eliminato")}
+/* CSV dei testi: data (ISO), tipo, titolo, parole (separate da |), testo */
+const WR_COLS=["data","tipo","titolo","parole","testo"];
+const wrCsv=()=>WR_COLS.join(",")+"\n"+D.writes.map(w=>[new Date(w.ts).toISOString(),w.type,w.title,w.words.join("|"),w.text].map(q2).join(",")).join("\n");
+function wrExp(){if(!D.writes.length)return toast("Nessun testo in archivio");dlFile("hanzisrs-scrittura-"+new Date().toISOString().slice(0,10)+".csv","﻿"+wrCsv(),"text/csv");toast("Testi esportati")}
+function wrImp(txt){const R=csv(txt),H=(R[0]||[]).map(h=>h.trim().toLowerCase()),ix=Object.fromEntries(WR_COLS.map(k=>[k,H.indexOf(k)]));
+ if(ix.testo<0)return toast("File non valido: manca la colonna «testo» (servono data, tipo, titolo, parole, testo)"),null;
+ const have=new Set(D.writes.map(w=>w.text)),bad=[];let a=0,d=0;
+ R.slice(1).forEach(r=>{const g=k=>ix[k]>=0?(r[ix[k]]||"").trim():"",text=g("testo"),ts=g("data")?Date.parse(g("data")):Date.now(),type=g("tipo")||"testo",l=r.join(", ").slice(0,120);
+  if(!text)return bad.push({l,r:"manca il testo"});if(isNaN(ts))return bad.push({l,r:"data non valida"});if(!WR_TYPES[type])return bad.push({l,r:"tipo sconosciuto: "+type});
+  if(have.has(text)){d++;return}have.add(text);
+  D.writes.push({id:uid(),ts,type,title:g("titolo")||text.split("\n")[0].slice(0,80),text,words:g("parole").split("|").map(x=>x.trim()).filter(Boolean),prompt:""});a++});
+ D.writes.sort((x,y)=>y.ts-x.ts);save();render();toast("Importati "+a+" testi · duplicati saltati "+d);discarded(bad);return{a,d,bad:bad.length}}
+function wrImpFile(f){if(!f)return;const r=new FileReader();r.onload=()=>wrImp(r.result);r.readAsText(f,"UTF-8")}
+function wrRead(w){return `<div class=box><small class=mu>${esc(wrDate(w.ts))} · ${esc((WR_TYPES[w.type]||[w.type])[0])}</small><h3 style="margin:6px 0">${esc(w.title)}</h3>
+ <div class=wrt lang=zh>${esc(w.text)}</div>${w.words.length?`<p><small class=mu>Parole esercitate:</small> <span class=zh style="font-size:18px">${esc(w.words.join(" "))}</span></p>`:""}
+ ${w.prompt?`<details><summary><small>Messaggio usato</small></summary><div class=wrt><small>${esc(w.prompt)}</small></div></details>`:""}
+ <div class=btns><button class=g onclick="clip(D.writes.find(x=>x.id=='${w.id}').text,'Testo copiato')">Copia testo</button><button class=no onclick="wrDel('${w.id}')">Elimina</button><button class=pri onclick="wrOpen(null)">Chiudi</button></div></div>`}
+function wrView(){const h=`<div class=row><button class=g aria-label="Indietro" onclick="${WR.open?"wrOpen(null)":"back()"}">←</button><h2>Scrittura</h2></div>`;
+ if(WR.open){const w=D.writes.find(x=>x.id==WR.open);if(w)return h+wrRead(w);WR.open=null}
+ const studied=D.cards.some(c=>okc(c)&&SK.some(sk=>stOfSk(c.id,sk))),P=WR.P;
+ const why=x=>[x.dif>=.5?"difficile":"",x.n?x.n+(x.n==1?" errore":" errori"):"",x.late?"in ritardo di "+x.late+(x.late==1?" giorno":" giorni"):x.d?"da ripassare":""].filter(Boolean).join(" · ");
+ return h+`<div class=box><p style="margin-top:0">L'app sceglie le parole che ti riescono peggio e prepara un messaggio da copiare nell'AI che preferisci. Poi incolli qui il testo che ricevi.</p>
+ <label for=wrtype>Tipo di contenuto</label><select id=wrtype onchange="wrType(this.value)">${Object.entries(WR_TYPES).map(([k,[l]])=>`<option value=${k} ${k==WR.type?"selected":""}>${l}</option>`).join("")}</select>
+ ${studied?`<button class="wri big" onclick="wrCreate()">Crea contenuti secondo le mie difficoltà</button>`:`<p class=mu>Non hai ancora parole studiate: ripassa qualche parola nella Home, poi torna qui.</p>`}</div>
+ ${!P?"":!P.length?`<div class=box role=status>Nessuna parola debole al momento: le parole studiate non hanno errori recenti, ripassi in scadenza o difficoltà alta.</div>`:
+ `<div class=box><b>Parole scelte (${P.length})</b><p><small class=mu>Ordinate per punteggio: difficoltà FSRS, errori degli ultimi ${WR_DAYS} giorni, ripassi in scadenza o in ritardo. Massimo ${D.set.wrMax}, cambiabile qui sotto.</small></p>
+ ${P.map(x=>`<div class=row style="border-bottom:1px solid var(--bd);padding:6px 0"><span class=zh style="font-size:20px;min-width:56px">${esc(x.c.zh)}</span><small style="flex:1;min-width:0">${esc(x.c.py)} · ${esc(x.c.it)}</small><small class=mu>${esc(why(x))}</small></div>`).join("")}</div>
+ <div class=box><label for=wrmsg><b>Messaggio per l'AI</b></label><textarea id=wrmsg rows=14 oninput="WR.msg=this.value">${esc(WR.msg)}</textarea>
+ <div class=btns><button class=pri onclick="clip($('#wrmsg').value,'Messaggio copiato: incollalo nell\\'AI')">Copia negli appunti</button><button class=g onclick="WR.msg=wrMsg(WR.P,WR.type);render()">Ripristina messaggio</button></div><small class=mu>Puoi modificare il messaggio prima di copiarlo.</small></div>`}
+ <div class=box><label for=wrin><b>Testo generato dall'AI</b></label><textarea id=wrin rows=8 placeholder="Incolla qui il testo ricevuto dall'AI" oninput="WR.paste=this.value">${esc(WR.paste)}</textarea>
+ <div class=btns><button class=pri onclick="wrSave()">Salva in archivio</button><button class=g onclick="wrDiscard()">Non salvare</button></div><small class=mu>Il testo resta solo sullo schermo finché non tocchi «Salva in archivio». Nessuna parola nuova viene aggiunta.</small></div>
+ <div class=box><b>Impostazioni della sezione</b>${SETS.filter(x=>x.s=="scr").map(setRow).join("")}</div>
+ <div class=box><b>Archivio</b>${D.writes.length?D.writes.map(w=>`<div class=item onclick="wrOpen('${w.id}')"><span style="flex:1;min-width:0"><b>${esc(w.title)}</b><br><small class=mu>${esc(wrDate(w.ts))} · ${esc((WR_TYPES[w.type]||[w.type])[0])}${w.words.length?" · "+w.words.length+" parole":""}</small></span><span aria-hidden=true>›</span></div>`).join(""):`<p class=mu>Nessun testo salvato.</p>`}
+ <div class=btns><button class=g onclick="wrExp()">Esporta testi (CSV)</button><label class=btnf>Importa testi (CSV)<input type=file accept=".csv,.txt,text/csv" onchange="wrImpFile(this.files[0]);this.value=''"></label></div></div>`}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
@@ -1144,7 +1235,7 @@ function hskFill(){const s=D.set;if(!s.hskAuto||REV)return 0;
 /* IMPOSTAZIONI: un solo registro (SETS). Ogni voce ha chiave (anche annidata, es. "ro.max"), sezione, etichetta,
    spiegazione, tipo di controllo e valore consigliato. Dal registro nascono i default, la vista con la ricerca,
    la validazione, il ripristino, l'esportazione e l'importazione. */
-const SEZ={cat:"Gestione categorie",rip:"Ripasso",ver:"Versioni delle carte",es:"Esercizi",asp:"Aspetto",aud:"Audio",ges:"Gesti e tastiera",dati:"Dati e sincronizzazione",ai:"Bozze e AI",adv:"Avanzate"};
+const SEZ={cat:"Gestione categorie",rip:"Ripasso",ver:"Versioni delle carte",es:"Esercizi",scr:"Scrittura",asp:"Aspetto",aud:"Audio",ges:"Gesti e tastiera",dati:"Dati e sincronizzazione",ai:"Bozze e AI",adv:"Avanzate"};
 const FACEF={snd:"pulsante audio",py:"pinyin",it:"traduzione",ex:"frase d'esempio",img:"immagine",note:"note"};
 const FRONTOK={recognition:["snd","img"],production:["img"],pinyin:["img"],listening:["img"]};
 const FACEDEF={recognition:{front:["snd"],back:["snd","py","it","ex","img"]},production:{front:[],back:["snd","py","it"]},pinyin:{front:[],back:["snd","py"]},listening:{front:[],back:["snd","py","it"]}};
@@ -1158,6 +1249,7 @@ const SETS=[
  {k:"newPerDay",s:"rip",l:"Nuove carte al giorno",h:"Quante carte nuove (parole nuove o versioni nuove) al massimo ogni giorno.",t:"num",min:0,max:500,def:10},
  {k:"revPerDay",s:"rip",l:"Ripassi al giorno",h:"Tetto dei ripassi giornalieri. Se lo raggiungi spesso, i ripassi arretrati si accumulano.",t:"num",min:0,max:5000,def:100},
  {k:"ret",s:"rip",l:"Ritenzione desiderata",h:"Probabilità di ricordare una carta quando torna. Più alta vuol dire ripassi più frequenti.",t:"range",min:.8,max:.97,step:.01,def:.9,f:v=>Math.round(v*100)+"%"},
+ {k:"wrMax",s:"scr",l:"Parole nel messaggio per l'AI",h:"Quante parole deboli al massimo mettere nel messaggio della sezione Scrittura.",t:"num",min:3,max:60,def:20},
  {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},
@@ -1307,7 +1399,7 @@ function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
  const n=$("#setnone");if(n)n.style.display=any?"none":""}
 /* Versioni delle carte: descrizione */
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView},AFTER={home:afterHome,free:afterFree,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView,wr:wrView},AFTER={home:afterHome,free:afterFree,set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
@@ -1612,7 +1704,7 @@ function speak(t){if(!("speechSynthesis" in window))return toast("Audio non disp
  const Z=zhVoices(),v=Z.find(x=>x.name==D.set.voice)||Z[0];if(v)u.voice=v;speechSynthesis.speak(u)}
 /* NOTE: un solo sistema. Una nota è libera oppure collegata a un elemento: n.ref={tipo,id}
    tipo: "parola" (carta), "frase" (Frasario), "testo" (Testo del Dizionario), "voce" (voce del Dizionario o bozza) */
-const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso infinito"};
+const SECN={home:"Ripasso",ex:"Allenamento",lib:"Vocabolario",stats:"Statistiche",set:"Impostazioni",edit:"Parola",sents:"Frasario",dict:"Dizionario",drafts:"Bozze",seg:"Scomponi",notes:"Note",free:"Ripasso infinito",wr:"Scrittura"};
 const NTIPI={parola:"Parola",frase:"Frase",testo:"Testo",voce:"Voce del dizionario"};
 /* Elemento collegato a una nota: {zh, open} oppure null */
 function noteTarget(r){if(!r)return null;
@@ -1692,7 +1784,7 @@ const SB_URL="https://efbbdrjjtebllokjvvxb.supabase.co",SB_KEY="eyJhbGciOiJIUzI1
    Ogni carta, frase, nota, voce del dizionario e scheda di ripasso ha u = momento dell'ultima modifica: lo assegna save()
    confrontando con l'ultimo stato salvato (SNAP). Le cancellazioni lasciano una lapide in D.del ("tipo:id" -> momento),
    così non riappaiono dall'altro dispositivo. Le impostazioni sono un solo elemento (D.setU). Il registro si unisce. */
-const COLL={cards:"card",sents:"sent",notes:"note",dict:"dict"};
+const COLL={cards:"card",sents:"sent",notes:"note",dict:"dict",writes:"write"};
 let SNAP=null;
 /* Contenuto senza u né campi immagine: le immagini non cambiano u, quindi non si sincronizzano */
 const noU=o=>{const r=Object.assign({},o);delete r.u;IMGF.forEach(k=>delete r[k]);return JSON.stringify(r)};
@@ -1713,7 +1805,7 @@ function mergeData(L,R){L=clone(L);R=clone(R);const del=Object.assign({},L.del);
  Object.entries(COLL).forEach(([k,t])=>{const B=new Map((R[k]||[]).map(x=>[x.id,x])),seen=new Set(),res=[];
   (L[k]||[]).forEach(a=>{seen.add(a.id);const w=pick(a,B.get(a.id));if(alive(t+":"+a.id,w))res.push(w)});
   (R[k]||[]).forEach(b=>{if(!seen.has(b.id)&&alive(t+":"+b.id,b))res.push(b)});out[k]=res});
- out.notes.sort((a,b)=>(b.ts||0)-(a.ts||0));
+ out.notes.sort((a,b)=>(b.ts||0)-(a.ts||0));out.writes.sort((a,b)=>(b.ts||0)-(a.ts||0));
  out.srs={};new Set([...Object.keys(L.srs||{}),...Object.keys(R.srs||{})]).forEach(k=>{const w=pick((L.srs||{})[k],(R.srs||{})[k]);if(alive("srs:"+k,w))out.srs[k]=w});
  const seenL=new Set();out.log=[...(L.log||[]),...(R.log||[])].filter(l=>{const k=l.t+"|"+l.id+"|"+(l.sk||"");return seenL.has(k)?false:seenL.add(k)}).sort((a,b)=>a.t-b.t);
  const sw=(R.setU||0)>(L.setU||0)||(R.setU||0)==(L.setU||0)&&newer;out.set=sw?R.set:L.set;out.setU=Math.max(L.setU||0,R.setU||0);
@@ -1722,8 +1814,8 @@ function mergeData(L,R){L=clone(L);R=clone(R);const del=Object.assign({},L.del);
  out.updatedAt=Math.max(L.updatedAt||0,R.updatedAt||0);out.schemaVersion=SCHEMA;return out}
 /* Archivio remoto portato al formato attuale (senza toccare quello locale) */
 function syncRemote(p){const o=clone(p);if((o.schemaVersion||0)>SCHEMA)throw new Error("Sul cloud ci sono dati di una versione più nuova dell'app: ricarica la pagina per aggiornarla, poi sincronizza. Nessun dato modificato.");
- ["cards","log","sents","notes","dict"].forEach(k=>o[k]=o[k]||[]);o.srs=o.srs||{};o.del=o.del||{};o.set=setDefaults(o.set||{});migrate(o);return o}
-const dataSig=d=>JSON.stringify([d.cards,d.sents,d.notes,d.dict,d.srs,d.log.length,d.set]);
+ ["cards","log","sents","notes","dict","writes"].forEach(k=>o[k]=o[k]||[]);o.srs=o.srs||{};o.del=o.del||{};o.set=setDefaults(o.set||{});migrate(o);return o}
+const dataSig=d=>JSON.stringify([d.cards,d.sents,d.notes,d.dict,d.writes,d.srs,d.log.length,d.set]);
 let SB=null,SESS=null,PUSHT=null,SYN="",SYNCING=false,AGAIN=false;
 function synInit(){try{if(!SB&&window.supabase)SB=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}return SB}
 function synMsg(m){SYN=m;const e=$("#syn");if(e)e.textContent=m}

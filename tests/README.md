@@ -27,6 +27,7 @@ node --test unit/*.test.js
 | `unit/m_fase3.test.js` | griglia HSK (stato, zoom, Studia), Leggi un testo (scomposizione, evidenziazione, Bozze, escape), ponte con Interactive Hanzi |
 | `unit/o_ripasso_infinito.test.js` | Ripasso infinito: ciclo di priorità, nessuna modifica a `D.srs`, eventi `k:"i"` nelle statistiche, filtri, migrazione v14 con backup |
 | `unit/p_fase4.test.js` | nuove parole HSK automatiche (limite giornaliero, niente doppioni, lista non disponibile), avanzamento HSK, riconoscitore dei tratti e pad di scrittura |
+| `unit/q_scrittura.test.js` | sezione Scrittura: pesi della selezione, niente doppioni né parole mai studiate, messaggio (livello HSK, collante, formato), archivio, CSV, sincronizzazione, migrazione v15 con backup |
 | `unit/n_tappa2.test.js` | parole da Interactive Hanzi: migrazione v13 con backup, arrivo, chiave naturale senza doppioni, campi mancanti, data e ora nelle Bozze, sync in sola lettura |
 
 ## Test nell'interfaccia (Playwright)
@@ -34,7 +35,7 @@ node --test unit/*.test.js
 ```sh
 cd tests
 node e2e/run.js            # tutti i blocchi
-node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P Q R M; R = Ripasso infinito, M = pad di scrittura)
+node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P Q R M X; R = Ripasso infinito, M = pad di scrittura, X = sezione Scrittura, con screenshot in `docs/screenshots/fase1/`)
 ```
 
 Se Playwright è installato globalmente: `NODE_PATH=$(npm root -g) node e2e/run.js`.

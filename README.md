@@ -53,6 +53,10 @@ Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. 
 
 Home → «Ripasso infinito»: un mazzo senza limite, separato dal ripasso normale. Le parole difficili e quelle sbagliate di recente tornano più spesso, alternate alle altre. Le risposte **non cambiano** il ripasso programmato; compaiono nelle Statistiche nel riquadro «Ripasso infinito». Tocca la carta per girarla; lo swipe valuta come nella Home.
 
+## Scrittura (contenuti con l'AI)
+
+Home → «Scrittura» → «Crea contenuti secondo le mie difficoltà». L'app sceglie le parole che ti riescono peggio (difficili, sbagliate di recente, da ripassare) e prepara un messaggio: lo puoi modificare, poi «Copia negli appunti» e lo incolli nell'AI che preferisci. Il testo che ricevi lo incolli nel riquadro «Testo generato dall'AI» e, se vuoi, lo salvi in archivio, da dove si riapre. Il numero massimo di parole si cambia nella sezione (20 consigliato). I testi sono nel backup e si esportano in CSV dalla sezione.
+
 ## Scrittura a mano
 
 Nelle versioni Produzione e Ascolto, «✍ Scrivi» apre un riquadro dove scrivere il carattere con il dito o il mouse. Il riconoscimento avviene nel telefono, senza internet. Mostra il carattere giusto e suggerisce una valutazione, che scegli tu. Funziona meglio con l'ordine dei tratti standard; se non riconosce bene, puoi scrivere nel campo di testo con qualsiasi tastiera.

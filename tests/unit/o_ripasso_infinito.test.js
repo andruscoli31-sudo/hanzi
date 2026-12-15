@@ -87,13 +87,13 @@ test("Statistiche: sezione «Ripasso infinito» separata; i numeri delle flashca
   assert.equal(srsPart(h), srsPart(before), "«corrette SRS» conta solo il ripasso classico");
 });
 
-test("migrazione v13 → v14: backup, nessun dato cambia", () => {
+test("migrazione da v13 (prima del Ripasso infinito) alla versione attuale: backup, nessun dato cambia", () => {
   const d = deck(); d.schemaVersion = 13;
   const app = makeApp({ now: NOW, voices: ZH, data: JSON.parse(JSON.stringify(d)) });
-  const bk = Object.keys(app.store).filter(k => /^hanzisrs\.backup-v14-/.test(k));
+  const S = app.run("SCHEMA"), bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + S + "-"));
   assert.equal(bk.length, 1);
   assert.equal(JSON.stringify(JSON.parse(app.store[bk[0]]).srs), JSON.stringify(d.srs));
-  assert.equal(app.run("D.schemaVersion"), 14);
+  assert.equal(app.run("D.schemaVersion"), S);
   assert.equal(JSON.stringify(app.run("D.srs")), JSON.stringify(d.srs));
   assert.equal(JSON.stringify(app.run("D.log")), JSON.stringify(d.log));
 });
