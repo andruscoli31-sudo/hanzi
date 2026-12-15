@@ -33,8 +33,39 @@ function makeStorage(init) {
   return s;
 }
 
+/* IndexedDB finto (scritto per questi test): un solo archivio chiave → valore, asincrono con le microtask
+   (setTimeout è fermo). db = {data: Map condivisa tra i "riavvii", failPut(k), failOpen} */
+function fakeIDB(db) {
+  db.data = db.data || new Map();
+  const later = f => Promise.resolve().then(f);
+  const req = () => ({ onsuccess: null, onerror: null, result: undefined, error: null });
+  const tx = () => {
+    let n = 0, err = null, done = false;
+    const t = { oncomplete: null, onerror: null, onabort: null, error: null };
+    const end = () => later(() => later(() => { if (done || n) return; done = true; if (err) { t.error = err; (t.onerror || t.onabort || (() => {}))() } else t.oncomplete && t.oncomplete() }));
+    const op = f => { const r = req(); n++; later(() => { try { r.result = f(); r.onsuccess && r.onsuccess() } catch (e) { r.error = err = e; r.onerror && r.onerror() } n--; end() }); return r };
+    const st = {
+      get: k => op(() => db.data.has(k) ? db.data.get(k) : undefined),
+      getAllKeys: () => op(() => [...db.data.keys()]),
+      put: (v, k) => op(() => { if (db.failPut && db.failPut(k, v)) throw new Error("QuotaExceededError"); db.data.set(k, v) }),
+      delete: k => op(() => { db.data.delete(k) })
+    };
+    t.objectStore = () => st; end();
+    return t;
+  };
+  return {
+    open() {
+      const r = req();
+      later(() => { if (db.failOpen) { r.error = new Error("open"); return r.onerror && r.onerror() }
+        r.result = { transaction: tx, createObjectStore() {} }; if (!db.made) { db.made = 1; r.onupgradeneeded && r.onupgradeneeded() } r.onsuccess && r.onsuccess() });
+      return r;
+    }
+  };
+}
+
 /* Crea un'istanza dell'app.
-   opts.data: oggetto D da mettere in localStorage; opts.now: timestamp iniziale; opts.voices: voci del dispositivo */
+   opts.data: oggetto D da mettere in localStorage; opts.now: timestamp iniziale; opts.voices: voci del dispositivo;
+   opts.idb: IndexedDB finto (fakeIDB), senza resta solo localStorage; opts.nav: navigator */
 function makeApp(opts = {}) {
   const store = makeStorage(opts.storage);
   if (opts.data) store.setItem("hanzisrs.v1", JSON.stringify(opts.data));
@@ -47,7 +78,7 @@ function makeApp(opts = {}) {
     createElement: t => el(t), addEventListener() {}
   };
   const ctx = {
-    console, document, localStorage: store, navigator: {}, URL: { createObjectURL: () => "blob:", revokeObjectURL() {} },
+    console, document, localStorage: store, navigator: opts.nav || {}, URL: { createObjectURL: () => "blob:", revokeObjectURL() {} },
     Blob: function () {}, Image: function () {}, FileReader: function () {},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     innerHeight: 844, innerWidth: 390, location: { origin: "http://x", pathname: "/" },
@@ -55,6 +86,7 @@ function makeApp(opts = {}) {
     SpeechSynthesisUtterance: function (t) { this.text = t }
   };
   ctx.speechSynthesis = { getVoices: () => ctx.__voices, cancel() {}, speak(u) { ctx.__spoken = (ctx.__spoken || []).concat(u.text) } };
+  if (opts.idb) ctx.indexedDB = fakeIDB(opts.idb);
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   /* opts.server: Supabase finto condiviso tra più "dispositivi" ({row, fail, writes, session}) */
   if (opts.server) {

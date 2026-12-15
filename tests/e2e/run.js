@@ -48,6 +48,7 @@ async function open(b, d, opts = {}) {
   p.on("pageerror", e => errs.push("pageerror: " + e.message));
   await routeCdn(p);
   await p.addInitScript(FAKE_VOICE);
+  if (opts.init) await p.addInitScript(opts.init);
   if (opts.noClipboard) await p.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: undefined }) });
   await p.addInitScript(d => { if (!localStorage.getItem("hanzisrs.v1")) localStorage.setItem("hanzisrs.v1", d) }, JSON.stringify(d));
   await p.goto("file://" + path.join(ROOT, "index.html"));
@@ -452,13 +453,13 @@ async function blockIh(b) {
     if (vw == 390 && scheme == "light") {
       /* La pagina esterna non viene caricata davvero: si risponde con una pagina vuota e si controlla l'indirizzo */
       await p.context().route("https://andruscoli31-sudo.github.io/**", r => r.fulfill({ status: 200, contentType: "text/html", body: "<title>IH</title>" }));
-      const d0 = await p.evaluate(() => localStorage.getItem("hanzisrs.v1"));
+      const d0 = await p.evaluate(() => dataGet());
       const [pop] = await Promise.all([p.waitForEvent("popup"), a.click()]);
       await pop.waitForLoadState();
       ok(new URL(pop.url()).searchParams.get("q") == "吃", "Ponte: la nuova scheda si apre con ?q=吃");
       const k = await p.evaluate(() => JSON.parse(localStorage.getItem("hanzi-bridge")));
       ok(k && k.v == 1 && k.focus == "吃" && Math.abs(Date.now() - k.ts) < 60000 && Object.keys(k).length == 3, "Ponte: chiave hanzi-bridge {v:1, focus, ts} e nient'altro");
-      ok(await p.evaluate(() => localStorage.getItem("hanzisrs.v1")) == d0, "Ponte: i dati di Hanzi SRS non cambiano");
+      ok(await p.evaluate(() => dataGet()) == d0, "Ponte: i dati di Hanzi SRS non cambiano");
       await pop.close();
     }
     await p.close();
@@ -906,7 +907,7 @@ async function blockImg(b) {
   await p.locator(".imgdlg .imgc button").nth(1).click(); await p.waitForTimeout(200);
   ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => cur.imgPref) == cands[1] && (await p.locator("#card figure.imgb img").getAttribute("src")) == cands[1],
     "Img: il candidato scelto diventa l'immagine della parola");
-  ok(await p.evaluate(() => JSON.parse(localStorage.getItem("hanzisrs.v1")).cards.find(c => c.id == cur.id).imgPref) == cands[1], "Img: scelta salvata sul dispositivo");
+  ok(await p.evaluate(() => JSON.parse(dataGet()).cards.find(c => c.id == cur.id).imgPref) == cands[1], "Img: scelta salvata sul dispositivo");
   /* Fase 4: prima il carattere cinese, poi l'inglese; nessun risultato → messaggio; caricamento a mano con la precedenza */
   ok(IMGLOG.slice(n0).length > 0 && IMGLOG.slice(n0).every(q => /[㐀-鿿]/.test(q)), "Img: Cerca immagine parte dal carattere cinese: " + IMGLOG.slice(n0).join());
   /* C: approfondimento e scheda usano lo stesso componente */
@@ -1087,8 +1088,8 @@ async function blockRipToni(b) {
   const snap = (p, n) => p.screenshot({ path: path.join(RTS, n + ".png") });
   /* 1. impostazioni spente di default, poi accese; migrazione v18 → v19 con backup */
   let now = Date.now(), p = await open(b, rtSeed(now), { dpr: 2 });
-  const mg = await p.evaluate(() => ({ v: D.schemaVersion, bk: Object.keys(localStorage).filter(k => k.startsWith("hanzisrs.backup-v19-")).length, a: D.set.rvPanel, w: D.set.rvWrite }));
-  ok(mg.v == 19 && mg.bk == 1 && mg.a === false && mg.w === false, "Ripasso toni: migrazione v18 → v19 con backup, impostazioni spente " + JSON.stringify(mg));
+  const mg = await p.evaluate(() => ({ v: D.schemaVersion, bk: bkKeys().filter(k => k.startsWith("hanzisrs.backup-v" + SCHEMA + "-")).length, s: SCHEMA, a: D.set.rvPanel, w: D.set.rvWrite }));
+  ok(mg.v == mg.s && mg.bk == 1 && mg.a === false && mg.w === false, "Ripasso toni: migrazione v18 → versione attuale con backup, impostazioni spente " + JSON.stringify(mg));
   await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
   ok(await p.locator("text=♪ Toni").count() == 0 && await p.locator(".tnw").count() == 0, "Ripasso toni: spento, ripasso come prima");
   await p.evaluate(() => { REV = 0; go("set"); document.querySelector("details[data-sec=rip]").open = true }); await p.waitForTimeout(150);
@@ -1205,11 +1206,111 @@ async function blockRipToni(b) {
   ok(await p.locator("text=Nessun dato ancora").count() == 6, "Statistiche: senza dati «Nessun dato ancora» in ogni riquadro");
   await snap(p, "16-statistiche-senza-dati-computer"); await p.close();
 }
+/* Archivio in IndexedDB (schema v20): spostamento automatico da localStorage con backup, immagine grande caricata a mano,
+   molti testi (più di quanto entra in localStorage), riavvio, spazio usato nelle Impostazioni, backup JSON e reimportazione */
+const IDS = path.join(ROOT, "docs", "screenshots", "indexeddb");
+/* Riassunto di quello che non deve perdersi (parole, immagini, ripasso, registro = statistiche, testi) */
+const IDSUM = "o=>JSON.stringify({c:o.cards.map(c=>[c.id,c.zh,c.it,c.img?c.img.length:0]),s:o.srs,l:o.log.map(e=>e.t+e.k+e.id),w:(o.writes||[]).map(w=>[w.id,w.title,w.text.length])})";
+function idbSeed(now) {
+  const d = concrete(seed(now)); d.schemaVersion = 19; d.set = { hskAuto: false };
+  for (let i = 0; i < 400; i++) d.log.push({ t: now - i * 36e5, k: "s", id: "c" + (i % 10), sk: "recognition", g: 3, ok: 1, n: 0 });
+  d.writes = [];
+  for (let i = 0; i < 30; i++) d.writes.push({ id: "wr" + i, ts: now - i * DAY, type: "libero", title: "Testo " + i, text: "我喝茶。".repeat(50), words: ["茶"], prompt: "", runs: [], u: now - i * DAY });
+  return d;
+}
+/* Riavvio dell'app: la pagina si chiude e se ne apre un'altra nello stesso profilo del browser (stessi dati) */
+async function restart(p) {
+  const ctx = p.context(); await p.close();
+  const q = await ctx.newPage();
+  q.on("console", m => { if (m.type() == "error" || m.type() == "warning") errs.push(m.type() + ": " + m.text()) });
+  q.on("pageerror", e => errs.push("pageerror: " + e.message));
+  await routeCdn(q); await q.addInitScript(FAKE_VOICE);
+  await q.goto("file://" + path.join(ROOT, "index.html")); await q.waitForTimeout(800);
+  return q;
+}
+async function blockIdb(b) {
+  fs.mkdirSync(IDS, { recursive: true });
+  const snap = (p, n) => p.screenshot({ path: path.join(IDS, n + ".png") });
+  const sumOf = p => p.evaluate(f => (0, eval)(f)(D), IDSUM);
+  const d0 = idbSeed(Date.now()), s0 = (0, eval)(IDSUM)(d0);
+  /* 1. primo avvio: spostamento da localStorage a IndexedDB con backup prima */
+  let p = await open(b, d0, { dpr: 2 });
+  const t1 = await p.textContent("#toast");
+  await snap(p, "02-migrazione-completata");
+  const m = await p.evaluate(() => ({ db: !!STDB, ls: JSON.parse(localStorage.getItem("hanzisrs.v1")), bk: bkKeys(), v: D.schemaVersion, s: SCHEMA, blocked: !!D.migrationBlocked }));
+  ok(/Dati spostati nell'archivio del browser/.test(t1) && m.db && m.ls.store == "idb" && !m.ls.cards && m.v == m.s && !m.blocked,
+    "IndexedDB: dati spostati al primo avvio, in localStorage solo le impostazioni: " + t1);
+  const bk = m.bk.find(k => k.startsWith("hanzisrs.backup-prima-di-indexeddb-"));
+  ok(bk && m.bk.some(k => k.startsWith("hanzisrs.backup-v" + m.s + "-")), "IndexedDB: backup completo prima dello spostamento e della migrazione " + m.bk.join());
+  ok(await sumOf(p) == s0, "IndexedDB: nessuna parola, statistica (registro) o testo perso nello spostamento");
+  ok(await p.evaluate(async ([k, f, s]) => (0, eval)(f)(JSON.parse(await stRead(k))) == s, [bk, IDSUM, s0]), "IndexedDB: il backup di prima dello spostamento contiene i dati di partenza");
+  /* 2. immagine grande (foto 4000 × 3000) caricata a mano */
+  const big = Buffer.from(await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 4000; c.height = 3000; const x = c.getContext("2d"), im = x.createImageData(4000, 3000);
+    for (let i = 0; i < im.data.length; i++) { const q = i >> 2, X = q % 4000, Y = q / 4000 | 0; im.data[i] = i % 4 == 3 ? 255 : [X / 16, Y / 12, 255 - X / 16][i % 4] * .8 + Math.random() * 50 } x.putImageData(im, 0, 0); return c.toDataURL("image/jpeg", .95).split(",")[1] }), "base64");
+  const bigF = path.join(SHOTS, "foto-grande.jpg"); fs.writeFileSync(bigF, big);
+  const cid = await p.evaluate(() => { imgSearch(D.cards[0].id); return D.cards[0].id }); await p.waitForTimeout(400);
+  await p.setInputFiles(".imgdlg input[type=file]", bigF); await p.waitForTimeout(1500);
+  const img = await p.evaluate(id => D.cards.find(c => c.id == id).img, cid);
+  ok(big.length > 3e6 && /^data:image\/jpeg/.test(img || "") && await p.locator(".imgdlg").count() == 0, "IndexedDB: immagine grande (" + (big.length / 1048576).toFixed(1) + " MB) caricata e ridotta");
+  /* 3. molti testi: più di quanto localStorage può tenere */
+  const w = await p.evaluate(async () => { const now = Date.now();
+    for (let i = 0; i < 400; i++) D.writes.push({ id: "big" + i, ts: now - i, type: "libero", title: "Lungo " + i, text: ("我每天早上喝茶，然后去学校学习中文。" + i).repeat(1100), words: ["茶"], prompt: "", runs: [] });
+    save(); const fl = await stFlush(), raw = dataGet(); let full = false;
+    try { localStorage.setItem("hanzisrs.prova", raw) } catch (e) { full = true } localStorage.removeItem("hanzisrs.prova");
+    return { fl, n: raw.length, full, t: document.querySelector("#toast").textContent } });
+  ok(w.fl && w.n > 7e6 && w.full && !/sospeso|non riuscito/.test(w.t), "IndexedDB: 430 testi salvati (" + (w.n / 1e6).toFixed(1) + " milioni di caratteri, in localStorage non entrerebbero)");
+  const s1 = await sumOf(p);
+  /* 4. riavvio */
+  p = await restart(p);
+  const r = await p.evaluate(id => ({ db: !!STDB, n: D.writes.length, img: D.cards.find(c => c.id == id).img, t: document.querySelector("#toast") && document.querySelector("#toast").textContent }), cid);
+  ok(r.db && r.n == 430 && r.img == img && !r.t, "IndexedDB: dopo il riavvio testi e immagine ci sono, nessun nuovo spostamento");
+  ok(await sumOf(p) == s1, "IndexedDB: dopo il riavvio parole, registro e testi uguali");
+  await p.evaluate(id => sheetOpen(id), cid);
+  await p.waitForTimeout(400);
+  const shown = await p.evaluate(src => [...document.images].some(i => i.src == src && i.getBoundingClientRect().width > 0), img);
+  ok(shown, "IndexedDB: l'immagine si vede dopo il riavvio");
+  await snap(p, "03-immagine-dopo-riavvio");
+  /* 5. Impostazioni: archivio, persistenza, spazio usato */
+  await p.evaluate(() => { sheetClose(); go("set"); document.querySelector("details[data-sec=dati]").open = true; document.querySelector("#stinfo").scrollIntoView({ block: "center" }) });
+  await p.waitForFunction(() => /MB/.test(document.querySelector("#stinfo").textContent), null, { timeout: 5000 });
+  const si = await p.textContent("#stinfo");
+  ok(/Archivio: IndexedDB/.test(si) && /Persistenza: (concessa|non concessa)/.test(si) && /Spazio usato: [\d.,]+ MB/.test(si), "IndexedDB: Impostazioni mostrano archivio, persistenza e spazio usato: " + si);
+  await snap(p, "01-impostazioni-spazio-usato");
+  /* 6. backup JSON scaricato e reimportato */
+  await p.evaluate(() => go("lib")); await p.waitForTimeout(200);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("button:has-text('Backup JSON')")]);
+  const bf = await dl.path(), bj = JSON.parse(fs.readFileSync(bf, "utf8"));
+  ok((0, eval)(IDSUM)(bj) == s1, "IndexedDB: il backup JSON contiene tutto (testi, immagine, registro)");
+  await p.evaluate(() => { D.cards.splice(0, 3); D.writes.length = 5; D.log.length = 10; save() });
+  await p.evaluate(() => stFlush());
+  await p.setInputFiles(".box input[type=file][accept^='.csv']", bf); await p.waitForTimeout(500);
+  await p.click(".dlg button:has-text('Ripristina'), button:has-text('Ripristina')"); await p.waitForTimeout(800);
+  ok(await sumOf(p) == s1 && await p.evaluate(() => bkKeys().some(k => k.startsWith("hanzisrs.backup-prima-del-ripristino-"))), "IndexedDB: backup reimportato, copia dei dati di prima conservata");
+  p = await restart(p);
+  ok(await sumOf(p) == s1, "IndexedDB: dopo la reimportazione e il riavvio i dati sono quelli del backup");
+  /* 7. il backup di prima dello spostamento si scarica dalle Impostazioni */
+  await p.evaluate(() => { go("set"); document.querySelector("details[data-sec=dati]").open = true }); await p.waitForTimeout(200);
+  const [d2] = await Promise.all([p.waitForEvent("download"), p.click(`.row:has-text('${bk}') button:has-text('Scarica')`)]);
+  ok((0, eval)(IDSUM)(JSON.parse(fs.readFileSync(await d2.path(), "utf8"))) == s0, "IndexedDB: backup di prima dello spostamento scaricabile dalle Impostazioni");
+  fs.unlinkSync(bigF);
+  await p.close();
+  /* 8. spostamento non riuscito (l'archivio rifiuta le scritture): si resta sui dati di prima, messaggio che resta fino a OK */
+  const d1 = idbSeed(Date.now());
+  p = await open(b, d1, { init: () => { IDBObjectStore.prototype.put = function () { throw new DOMException("Spazio esaurito", "QuotaExceededError") } } });
+  const f = await p.evaluate(() => ({ db: STDB, ls: JSON.parse(localStorage.getItem("hanzisrs.v1")), dlg: document.body.innerText, n: D.cards.length }));
+  ok(!f.db && f.ls.cards && f.ls.cards.length == d1.cards.length && f.n == d1.cards.length && /Spostamento dei dati nel nuovo archivio del browser non riuscito: l'app continua con i dati di prima/.test(f.dlg),
+    "IndexedDB: spostamento non riuscito → dati di prima in localStorage, l'app li usa, messaggio chiaro");
+  await snap(p, "04-spostamento-non-riuscito");
+  await p.click("button:text-is('OK')");
+  ok(await sumOf(p) == (0, eval)(IDSUM)(d1), "IndexedDB: dopo lo spostamento non riuscito nessun dato perso");
+  await p.close();
+}
+
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

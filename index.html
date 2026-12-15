@@ -155,9 +155,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=19;
+const SCHEMA=20;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.15.7";
+const APP_VERSION="2026.12.16.1";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -190,7 +190,10 @@ console.info("Hanzi SRS "+APP_VERSION);
    v19: pannello dei toni nel ripasso e scrittura obbligatoria. Nuove impostazioni rvPanel e rvWrite (spente). Gli eventi k:"t" hanno
         nuovi valori di x ("ripasso", "infinito", "obbligatoria"); gli eventi k:"c" possono avere id = carta, x:"obbligatoria" e bs
         (tratti del modello disegnati male). Formato degli eventi esistenti invariato, nessun dato esistente cambia; il numero di
-        versione impedisce a un'app vecchia di sincronizzare questi eventi. */
+        versione impedisce a un'app vecchia di sincronizzare questi eventi.
+   v20: archivio IndexedDB. I dati (tutto D, stesso testo JSON) e i backup passano da localStorage a IndexedDB (stMove, con backup
+        prima e lettura di controllo); in localStorage restano le chiavi piccole e la copia delle impostazioni. Nessun campo di D
+        cambia; il numero di versione impedisce a un'app vecchia di sincronizzare con questi dati. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -203,9 +206,75 @@ function migrate(o){const v=o.schemaVersion||0;
  if(v<15)o.writes=o.writes||[];
  if(v<16){o.prompts=o.prompts||[];(o.writes||[]).forEach(w=>{if(["testo","dialogo","frasi"].includes(w.type)){w.form=w.type;w.type="libero"}w.runs=w.runs||[]})}
  o.schemaVersion=SCHEMA}
-/* Backup completo in localStorage prima di ogni migrazione: chiave hanzisrs.backup-vN-<data> */
-function backupBefore(o){const bk="hanzisrs.backup-v"+SCHEMA+"-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
- try{localStorage.setItem(bk,JSON.stringify(o));return localStorage.getItem(bk)?bk:null}catch(e){return null}}
+/* ARCHIVIO: livello unico di lettura e scrittura. Il resto dell'app usa solo dataGet, dataSave, stGet, stSet, stKeys,
+   stRead e stFlush, e non sa dove stanno i dati.
+   Dove: i dati grandi (hanzisrs.v1 = tutto D, compresi immagini caricate a mano, testi della Scrittura e registro; i backup
+   hanzisrs.backup-*) in IndexedDB, database "hanzisrs", archivio "kv", valori = lo stesso testo JSON di prima. Le chiavi piccole
+   (data dell'ultimo backup e della sincronizzazione, email, ponte con Interactive Hanzi) in localStorage. Con IndexedDB, in
+   localStorage sotto hanzisrs.v1 resta solo una copia delle impostazioni {store:"idb", schemaVersion, set}: serve ad applicare il
+   tema prima che i dati arrivino e dice che i dati veri sono in IndexedDB.
+   Lettura: all'avvio (stOpen) i dati e l'elenco dei backup si leggono una volta in memoria (STM, STK); poi dataGet e stKeys sono
+   immediati; il contenuto di un backup si legge solo quando serve (stRead). Scrittura: la memoria subito, IndexedDB subito dopo,
+   una scrittura alla volta (STQ: per ogni chiave vale l'ultima); stFlush aspetta che tutto sia scritto e dice se è andata bene.
+   Senza IndexedDB (browser vecchi, alcune finestre private, test Node) o se l'apertura non riesce, tutto resta in localStorage
+   come prima (STDB = null). */
+let STDB=null,STW=null,STERR=null;const STM=new Map(),STK=new Set(),STQ=new Map(),STBIG=k=>k==K||k.startsWith("hanzisrs.backup-");
+/* Richiesta IndexedDB → promessa; transazione di scrittura → promessa risolta solo quando è scritta davvero (complete) */
+const idbReq=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error||new Error("IndexedDB"))});
+function idbTx(fn){return new Promise((ok,ko)=>{const t=STDB.transaction("kv","readwrite");fn(t.objectStore("kv"));
+ t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ko(t.error||new Error("Scrittura non riuscita"))})}
+async function stOpen(){if(!window.indexedDB)return false;
+ try{const rq=indexedDB.open("hanzisrs",1);rq.onupgradeneeded=()=>rq.result.createObjectStore("kv");STDB=await idbReq(rq);
+  const s=STDB.transaction("kv").objectStore("kv"),[v,ks]=await Promise.all([idbReq(s.get(K)),idbReq(s.getAllKeys())]);
+  if(v!=null)STM.set(K,v);ks.filter(k=>k!=K).forEach(k=>STK.add(k));return true}
+ catch(e){STDB=null;return false}}
+async function stRun(){while(STQ.size){const[k,v]=STQ.entries().next().value;STQ.delete(k);
+  try{await idbTx(s=>s.put(v,k))}catch(e){STERR=e;toast("Salvataggio non riuscito: memoria piena o non disponibile")}}STW=null}
+/* true se tutte le scritture fatte finora sono arrivate in IndexedDB (o in localStorage) */
+async function stFlush(){STERR=null;while(STW)await STW;return!STERR}
+function stPut(k,v){STQ.set(k,v);if(!STW)STW=stRun()}
+/* Chiavi qualsiasi: le grandi in IndexedDB (se c'è), le piccole in localStorage */
+function stGet(k){if(STDB&&STBIG(k))return k==K?STM.get(K)??null:null;try{return localStorage.getItem(k)}catch(e){return null}}
+function stSet(k,v){if(STDB&&STBIG(k)){if(k==K)STM.set(K,v);else STK.add(k);stPut(k,v);return true}
+ try{localStorage.setItem(k,v);return localStorage.getItem(k)!=null}catch(e){return false}}
+const stKeys=p=>[...new Set([...STK,...Object.keys(localStorage)])].filter(k=>k.startsWith(p)).sort();
+/* Contenuto di una chiave grande (un backup): letto da IndexedDB solo quando serve */
+async function stRead(k){if(!(STDB&&STBIG(k)&&k!=K))return stGet(k);if(STQ.has(k))return STQ.get(k);return idbReq(STDB.transaction("kv").objectStore("kv").get(k))}
+/* Dati dell'app: testo JSON di D. Con IndexedDB, in localStorage resta solo la copia delle impostazioni */
+const dataGet=()=>stGet(K);
+function dataSave(o){const t=JSON.stringify(o);if(!STDB){localStorage.setItem(K,t);return}stSet(K,t);try{stMirrorSave(o)}catch(e){}}
+const stMirror=t=>{try{const o=JSON.parse(t);return o&&o.store=="idb"?o:null}catch(e){return null}},
+ stMirrorSave=o=>localStorage.setItem(K,JSON.stringify({store:"idb",schemaVersion:o.schemaVersion,set:o.set})),
+ stAsync=()=>!!window.indexedDB,stSettings=()=>(stMirror(localStorage.getItem(K))||{}).set||null;
+/* Avvio dell'archivio: apre IndexedDB e, se i dati sono ancora in localStorage, li sposta (stMove). Risultato: {raw: testo dei dati,
+   msg} oppure, se mancano, {set: impostazioni della copia, msg, stop: i dati sono nell'archivio ma non si apre → niente salvataggi} */
+async function stBoot(){const ls=localStorage.getItem(K),m=stMirror(ls),ok=await stOpen();let msg="";
+ if(ok&&ls!=null&&!m){if(dataGet()==null)msg=await stMove(ls)?"Dati spostati nell'archivio del browser":"!Spostamento dei dati nel nuovo archivio del browser non riuscito: l'app continua con i dati di prima, nulla è cambiato. Riproverà al prossimo avvio.";
+  /* l'archivio ha già i dati e localStorage ne ha un'altra copia completa (scritta da una versione vecchia dell'app): diventa un backup */
+  else if(stSet(bkName("localstorage"),ls)&&await stFlush())stMirrorSave(JSON.parse(dataGet()))}
+ if(m&&!STDB)return{set:m.set,stop:1,msg:"!Non riesco ad aprire l'archivio dei dati: chiudi e riapri l'app. I dati non sono stati toccati."};
+ if(m&&dataGet()==null)return{set:m.set,msg:"!L'archivio del browser è vuoto: i dati di questo dispositivo non ci sono più. Sincronizza o ripristina un backup JSON."};
+ return{raw:dataGet(),msg}}
+/* Spostamento da localStorage a IndexedDB (v20): backup del testo originale, dati, lettura di controllo, poi i vecchi backup.
+   Solo alla fine, con tutto verificato, localStorage tiene la sola copia delle impostazioni. Qualsiasi errore: false, i dati
+   originali restano in localStorage e l'app continua con quelli. */
+async function stMove(raw){const bk=bkName("prima-di-indexeddb"),get=k=>idbReq(STDB.transaction("kv").objectStore("kv").get(k));
+ try{await idbTx(s=>{s.put(raw,bk);s.put(raw,K)});if(await get(K)!==raw||await get(bk)!==raw)throw new Error("Controllo non riuscito");
+  STM.set(K,raw);STK.add(bk);
+  for(const k of Object.keys(localStorage).filter(k=>k.startsWith("hanzisrs.backup-"))){const v=localStorage.getItem(k);
+   await idbTx(s=>s.put(v,k));if(await get(k)===v){STK.add(k);localStorage.removeItem(k)}}
+  stMirrorSave(JSON.parse(raw));return true}
+ catch(e){try{await idbTx(s=>s.delete(K))}catch(x){}STM.delete(K);STDB=null;return false}}
+/* Persistenza e spazio (Impostazioni → Dati): il browser non cancella da solo i dati persistenti quando manca spazio */
+let STPER=null;
+function stPersist(){const s=navigator.storage;if(!s||!s.persisted)return;s.persisted().then(p=>p||(s.persist?s.persist():false)).then(p=>{STPER=!!p;stInfo()}).catch(()=>{})}
+const mb=n=>(n/1048576).toLocaleString("it",{maximumFractionDigits:n<1048576?2:1})+" MB";
+function stInfo(){const e=$("#stinfo");if(!e)return;const s=navigator.storage,h=`Archivio: ${STDB?"IndexedDB":"localStorage (IndexedDB non disponibile)"}<br>Persistenza: ${STPER===null?"non disponibile in questo browser":STPER?"concessa: il browser non cancella i dati da solo":"non concessa: se manca spazio il browser potrebbe cancellare i dati. Installare l'app aiuta."}`;
+ e.innerHTML=h+"<br>Spazio usato: …";if(!s||!s.estimate){e.innerHTML=h+"<br>Spazio usato: non disponibile in questo browser";return}
+ s.estimate().then(q=>{const x=$("#stinfo");if(x)x.innerHTML=h+`<br>Spazio usato: ${mb(q.usage||0)}${q.quota?" su "+mb(q.quota)+" disponibili":""}`}).catch(()=>{})}
+/* Backup completo prima di ogni migrazione, nell'archivio: chiave hanzisrs.backup-vN-<data> */
+const bkName=t=>"hanzisrs.backup-"+t+"-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
+function backupBefore(o){const bk=bkName("v"+SCHEMA);return stSet(bk,JSON.stringify(o))?bk:null}
 function init(o){let bk=null,blocked=false;
  if(o&&(o.schemaVersion||0)<SCHEMA&&[o.cards,o.dict,o.sents].some(a=>a&&a.length)){bk=backupBefore(o);blocked=!bk}
  D=o||{};D.cards=D.cards||[];D.log=D.log||[];D.sents=D.sents||[];D.sents.forEach(x=>{if(!x.id)x.id=uid()});D.notes=D.notes||[];D.dict=D.dict||[];D.writes=D.writes||[];D.prompts=D.prompts||[];D.srs=D.srs||{};D.del=D.del||{};
@@ -214,12 +283,20 @@ function init(o){let bk=null,blocked=false;
  /* Senza backup non si migra e non si salva: l'app resta consultabile finché l'utente non esporta i dati */
  if(blocked){D.migrationBlocked=true;toast("Aggiornamento sospeso: spazio locale insufficiente per il backup. Esporta un backup JSON.")}else migrate(D);
  bindAll();syncDictCards();SNAP=snapOf(D)}
-function load(){const raw=localStorage.getItem(K);let o;try{o=JSON.parse(raw)}catch(e){
+function loadRaw(raw){let o;try{o=JSON.parse(raw)}catch(e){
  /* Dati locali illeggibili: se ne conserva una copia prima che un salvataggio li sostituisca */
- const bk="hanzisrs.backup-illeggibile-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");try{localStorage.setItem(bk,raw)}catch(x){}
- setTimeout(()=>toast(localStorage.getItem(bk)?"Dati locali illeggibili: copia conservata in Impostazioni → Backup. Ripristina da un backup o sincronizza.":"Dati locali illeggibili e spazio insufficiente per conservarne una copia: esporta subito i dati da un altro dispositivo."),300)}
+ const ok=stSet(bkName("illeggibile"),raw);
+ setTimeout(()=>toast(ok?"Dati locali illeggibili: copia conservata in Impostazioni → Backup. Ripristina da un backup o sincronizza.":"Dati locali illeggibili e spazio insufficiente per conservarne una copia: esporta subito i dati da un altro dispositivo."),300)}
  init(o)}
-function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera spazio o esporta un backup JSON");try{bindAll();syncDictCards();D.updatedAt=Date.now();stamp();localStorage.setItem(K,JSON.stringify(D));clearTimeout(PUSHT);PUSHT=setTimeout(sync,1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
+/* Avvio. Senza IndexedDB: subito (null). Con IndexedDB: tema dalla copia delle impostazioni, poi una promessa che apre l'archivio
+   (stBoot) e carica D */
+function load(){if(!stAsync()){loadRaw(dataGet());return null}
+ const s=stSettings();if(s){D={set:setDefaults(s)};applyLook()}
+ return stBoot().then(async r=>{if(r.raw===undefined){init({set:r.set});if(r.stop)D.migrationBlocked=true}
+  else{loadRaw(r.raw);if(!await stFlush()){D.migrationBlocked=true;r.msg="!Aggiornamento sospeso: backup non riuscito. Esporta un backup JSON."}}
+  /* «!» = problema: finestra che resta finché non si preme OK; altrimenti avviso breve */
+  if(r.msg)r.msg[0]=="!"?askDlg(`<b>${esc(r.msg.slice(1))}</b>`,[{t:"OK",v:true,c:"pri"}]):toast(r.msg)})}
+function save(){if(D.migrationBlocked)return toast("Salvataggio sospeso: libera spazio o esporta un backup JSON");try{bindAll();syncDictCards();D.updatedAt=Date.now();stamp();dataSave(D);clearTimeout(PUSHT);PUSHT=setTimeout(sync,1500)}catch(e){toast("Salvataggio non riuscito: memoria piena o non disponibile")}}
 function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),t0=()=>dayOf(Date.now());
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
@@ -257,7 +334,7 @@ const imgTitleOk=(t,T)=>{const n=String(t||"").toLowerCase().replace(/[_\-.]/g,"
 const imgOn=()=>!!D.set.imgAuto,imgShown=c=>c&&(c.img||imgOn()&&(c.imgPref||c.autoImg))||null;
 const noTags=s=>String(s||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 /* Salvataggio solo locale: i campi immagine non cambiano u e non vanno al cloud, quindi niente sincronizzazione */
-function imgSave(){if(D.migrationBlocked)return;try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
+function imgSave(){if(D.migrationBlocked)return;try{dataSave(D)}catch(e){}}
 /* Una pagina di 10 risultati: i file bitmap non troppo piccoli e non tolti, con titolo. {hits, end}; errore di rete o server = eccezione */
 async function searchImgs(query,offset=0,skip=[]){if(!query)return{hits:[],end:true};
  const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&gsroffset="+offset
@@ -399,7 +476,9 @@ function onPop(e){if(NOTE)return noteClose();if(SHEET)return sheetClose();if(DPO
 if(HIS){try{history.replaceState({v:"home",id:null,p:null,n:HN},"")}catch(e){}addEventListener("popstate",onPop)}
 function go(v,id){const ch=v!=V||(id||null)!=(eid||null);V=v;eid=id||null;if(ch)navPush();render()}
 /* Dopo un nuovo disegno il fuoco torna sull'elemento con lo stesso id (tastiera e lettori di schermo non perdono il punto) */
-function render(){applyLook();const fid=document.activeElement&&document.activeElement.id;
+/* READY: dati caricati (boot). Prima, con IndexedDB, D non c'è ancora: eventi come onvoiceschanged non disegnano nulla */
+let READY=false;
+function render(){if(!READY)return;applyLook();const fid=document.activeElement&&document.activeElement.id;
  $("main").dataset.v=V;$("main").innerHTML=VIEW[V]();if(fid){const f=document.getElementById(fid);if(f&&f!==document.activeElement&&f.focus)f.focus()}(AFTER[V]||(()=>{}))();roAttach();const nv=["ex","stats","drafts","notes"].includes(V)?V:"home",n=drafts().length;document.querySelectorAll("nav button").forEach(b=>{const k=b.dataset.v,on=k==nv;if(!b.firstChild)b.innerHTML=ic(k,NAVN[k])+(k=="drafts"?"<span id=drn class=nb></span>":"");b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
  const bd=$("#drn");if(bd){bd.textContent=n||"";bd.setAttribute("aria-label",n+" bozze")}const il=$("#isl");if(il&&!il.firstChild)il.innerHTML=ic("notes");document.querySelectorAll("input[type=range]").forEach(rgSync)}
 const NAVN={ex:"Allenamento",home:"Home",drafts:"Bozze",notes:"Note",stats:"Statistiche"};
@@ -504,7 +583,7 @@ function cardGest(e,rate,flipFn,onClick){let x0=null,y0=null,dx=0,dy=0,tap=0;
 function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);padAttach();tnAttach();
  const x=FRF.cur,said="i"+infKey(x)+FRF.hist.length+FRF.back,ap=D.set.autoplay;
  if((!FRF.back&&(x.sk=="listening"||ap=="front")||FRF.back&&ap=="back")&&SAID!=said){SAID=said;speak(x.c.zh)}}
-document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
+document.addEventListener("keydown",e=>{if(!READY||SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
  if(V=="free"){if(!FRF.cur||a=="undo")return;e.preventDefault();if(a=="flip")frFlip();else frAns(+a);return}
  if(!cur)return;e.preventDefault();if(a=="flip")doFlip();else if(a=="undo")undo();else ans(+a)});
 /* ESERCIZI */
@@ -815,8 +894,7 @@ let ROWS=[];
 function discarded(bad){if(!bad.length)return;askDlg(`<b>${bad.length==1?"1 riga non importata":bad.length+" righe non importate"}</b><div style="max-height:45vh;overflow:auto;text-align:left">${bad.slice(0,200).map(b=>`<p style="margin:8px 0"><span class=zh style="font-size:15px">${esc(b.l)}</span><br><small>${esc(b.r)}</small></p>`).join("")}</div>`,[{t:"Copia le righe",v:true,c:"g"},{t:"OK",v:false,c:"pri"}]).then(v=>{if(v)clip(bad.map(b=>b.l).join("\n"),"Righe copiate: correggile e incollale di nuovo")})}
 /* Ripristino di un backup JSON: conferma, copia dei dati attuali, poi sostituzione */
 async function restoreBackup(o){if(!await confirmDlg("Sostituire tutti i dati attuali ("+D.cards.length+" parole) con il backup ("+o.cards.length+" parole)? Prima viene salvata una copia dei dati attuali.","Ripristina"))return;
- const bk="hanzisrs.backup-prima-del-ripristino-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
- try{localStorage.setItem(bk,JSON.stringify(D))}catch(e){}if(!localStorage.getItem(bk))return toast("Spazio locale insufficiente per la copia: ripristino annullato. Scarica prima un backup.");
+ if(!stSet(bkName("prima-del-ripristino"),JSON.stringify(D))||!await stFlush())return toast("Spazio locale insufficiente per la copia: ripristino annullato. Scarica prima un backup.");
  init(o);save();toast("Backup ripristinato");go("home")}
 function imp(){const t=$("#io").value.trim();if(!t)return;
  if(t[0]=="{"){let o;try{o=JSON.parse(t);if(!Array.isArray(o.cards))throw 0}catch(e){return toast("Backup non valido: non è un backup JSON di Hanzi SRS")}restoreBackup(o);return}
@@ -831,12 +909,13 @@ const q2=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
 function expCsv(){$("#io").value=FD.map(f=>f[0]).join(",")+"\n"+D.cards.map(c=>[c.zh,c.py,c.it,c.cats.join("|"),c.tags.join("|"),c.ex,c.exPy,c.exIt].map(q2).join(",")).join("\n");$("#io").select()}
 /* Scarica un testo come file */
 function dlFile(name,text,type="application/json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));localStorage.setItem("hanzisrs.lastBackup",String(Date.now()));toast("Backup scaricato")}
+function expJson(){dlFile("hanzisrs-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(D));stSet("hanzisrs.lastBackup",String(Date.now()));toast("Backup scaricato")}
 /* Promemoria: giorni dall'ultimo backup scaricato su questo dispositivo (null = mai) */
-const bkAge=()=>{const t=+localStorage.getItem("hanzisrs.lastBackup");return t?Math.floor((Date.now()-t)/DAY):null};
+const bkAge=()=>{const t=+stGet("hanzisrs.lastBackup");return t?Math.floor((Date.now()-t)/DAY):null};
 /* Backup automatici fatti prima delle migrazioni, scaricabili come JSON */
-const bkKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith("hanzisrs.backup-")).sort();
-function bkBox(){const L=bkKeys(),a=bkAge(),t=+localStorage.getItem("hanzisrs.lastBackup");return `<div><b class=sl>Backup</b><p id=bkage style="margin:0 0 6px;color:var(--${a===null||a>14?"no":"ok"})"><b>${a===null?"Nessun backup scaricato da questo dispositivo.":"Ultimo backup scaricato: "+new Date(t).toLocaleDateString("it",{day:"numeric",month:"long",year:"numeric"})+(a?" ("+a+(a==1?" giorno fa)":" giorni fa)"):" (oggi)")}</b>${a===null||a>14?" Scaricane uno adesso.":""}</p><small class=h>Prima di ogni aggiornamento del formato dati l'app salva una copia completa sul dispositivo. Consigliato: scarica un backup prima di ogni aggiornamento dell'app.</small><button onclick="expJson()">Scarica backup completo adesso</button>${L.map(k=>`<div class=row><small>${esc(k)}</small><button class=g onclick="dlFile('${esc(k)}.json',localStorage.getItem('${esc(k)}'))">Scarica</button></div>`).join("")}</div>`}
+const bkKeys=()=>stKeys("hanzisrs.backup-");
+const bkDl=k=>stRead(k).then(t=>t?dlFile(k+".json",t):toast("Backup non leggibile"));
+function bkBox(){const L=bkKeys(),a=bkAge(),t=+stGet("hanzisrs.lastBackup");return `<div><b class=sl>Backup</b><p id=bkage style="margin:0 0 6px;color:var(--${a===null||a>14?"no":"ok"})"><b>${a===null?"Nessun backup scaricato da questo dispositivo.":"Ultimo backup scaricato: "+new Date(t).toLocaleDateString("it",{day:"numeric",month:"long",year:"numeric"})+(a?" ("+a+(a==1?" giorno fa)":" giorni fa)"):" (oggi)")}</b>${a===null||a>14?" Scaricane uno adesso.":""}</p><small class=h>Prima di ogni aggiornamento del formato dati l'app salva una copia completa sul dispositivo. Consigliato: scarica un backup prima di ogni aggiornamento dell'app.</small><button onclick="expJson()">Scarica backup completo adesso</button>${L.map(k=>`<div class=row><small>${esc(k)}</small><button class=g onclick="bkDl('${esc(k)}')">Scarica</button></div>`).join("")}</div>`}
 /* SCHEDA PAROLA */
 /* EDITOR UNICO DELLA PAROLA: serve la pagina di modifica del Vocabolario e la scheda (bottom sheet).
    Una carta nata dal dizionario si modifica nella sua voce di dizionario (syncDictCards la ricopia nella carta). */
@@ -900,7 +979,7 @@ function sheetDrag(e){let y0=null,dy=0;const h=e.querySelector(".shh");
    indirizzo con ?q=<parola> e chiave condivisa hanzi-bridge (versione 1) con la sola parola e il momento. Nessun altro dato esce. */
 const IH_URL="https://andruscoli31-sudo.github.io/interactive-hanzi/",BRIDGE_KEY="hanzi-bridge";
 const ihLink=w=>IH_URL+"?q="+encodeURIComponent(w);
-function ihMark(w){try{localStorage.setItem(BRIDGE_KEY,JSON.stringify({v:1,focus:w,ts:Date.now()}))}catch(e){}}
+function ihMark(w){stSet(BRIDGE_KEY,JSON.stringify({v:1,focus:w,ts:Date.now()}))}
 const ihBtn=w=>cjk(w)?`<a class="btn ih" href="${esc(ihLink(w))}" target=_blank rel=noopener onclick="ihMark(this.dataset.w)" data-w="${esc(w)}">Approfondisci <span aria-hidden=true>↗</span><span class=sr> (apre Interactive Hanzi in una nuova scheda)</span></a>`:"";
 function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(SHEET.id),o=c||x,id=SHEET.id;
  const top=`<div class=row><h2 id=shtit class=zh style="margin:0;font-size:40px">${esc(o.zh)}</h2><span>${SND(o.zh)}<button class=g aria-label="Chiudi" onclick="back()">✕</button></span></div>`;
@@ -1764,8 +1843,9 @@ async function catDel(k){const n=catCount(k);
 /* Parti delle sezioni che non sono singole impostazioni */
 const SEXTRA={
  cat:()=>{const L=cats();return `<div class=srow data-q="categorie elimina etichette tag ${esc(L.join(" ").toLowerCase())}"><b class=sl>Categorie</b>${L.length?`<ul class=catl>${L.map(k=>`<li><span>${esc(k)} <small class=mu>${catCount(k)} flashcard</small></span><button class=g onclick="catDel(${esc(JSON.stringify(k))})">Elimina</button></li>`).join("")}</ul>`:`<p class=mu>Nessuna categoria ancora.</p>`}<small class=h>Togli le categorie che non usi: spariscono da tutte le flashcard. Parole e progressi restano.</small></div>`},
- dati:()=>`<div class=srow data-q="sincronizzazione email accesso supabase dispositivi"><b class=sl>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${localStorage.getItem('hanzi_email')||''}"><div class=btns><button class=pri onclick="synLogin()">Accedi con email</button><button onclick="synCheck()">Verifica accesso</button><button onclick="sync()">Sincronizza ora</button><button class=g onclick="synLogout()">Esci</button></div><small class=h>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi. Le modifiche fatte su dispositivi diversi si uniscono parola per parola; le cancellazioni non riappaiono.</small><p><b>Cambia password</b></p><input id=spw1 type=password placeholder="Nuova password (almeno 8 caratteri)" autocomplete=new-password><input id=spw2 type=password placeholder="Ripeti la nuova password" autocomplete=new-password><div class=btns><button onclick="synChangePassword()">Salva nuova password</button></div><small class=h>Serve l'account connesso su questo dispositivo. La password vale anche per Interactive Hanzi.</small></div>
+ dati:()=>`<div class=srow data-q="sincronizzazione email accesso supabase dispositivi"><b class=sl>Sincronizzazione</b><p><small id=syn>${SYN||(SESS?"Connesso come "+SESS.user.email:"Non connesso")}</small></p><input id=semail type=email placeholder="La tua email" value="${esc(stGet('hanzi_email')||'')}"><div class=btns><button class=pri onclick="synLogin()">Accedi con email</button><button onclick="synCheck()">Verifica accesso</button><button onclick="sync()">Sincronizza ora</button><button class=g onclick="synLogout()">Esci</button></div><small class=h>Il link di accesso arriva via email. Usa la stessa email su tutti i dispositivi. Le modifiche fatte su dispositivi diversi si uniscono parola per parola; le cancellazioni non riappaiono.</small><p><b>Cambia password</b></p><input id=spw1 type=password placeholder="Nuova password (almeno 8 caratteri)" autocomplete=new-password><input id=spw2 type=password placeholder="Ripeti la nuova password" autocomplete=new-password><div class=btns><button onclick="synChangePassword()">Salva nuova password</button></div><small class=h>Serve l'account connesso su questo dispositivo. La password vale anche per Interactive Hanzi.</small></div>
   <div class=srow data-q="backup scarica copia dati">${bkBox()}</div>
+  <div class=srow data-q="archivio spazio memoria persistenza indexeddb"><b class=sl>Archivio dei dati</b><p><small id=stinfo></small></p><small class=h>Parole, immagini, testi e registro stanno nell'archivio del browser su questo dispositivo; qui vedi quanto spazio occupano.</small></div>
   <div class=srow data-q="esporta importa impostazioni file json"><b class=sl>Impostazioni su file</b><div class=btns><button onclick="dlFile('hanzi-impostazioni-'+new Date().toISOString().slice(0,10)+'.json',setExport())">Esporta impostazioni</button><label class=btnf>Importa impostazioni<input type=file accept=".json,application/json" onchange="setImportFile(this.files[0]);this.value=''"></label></div><small class=h>Un file JSON con le sole impostazioni, separato dai dati: utile per portarle su un altro dispositivo.</small></div>`,
  ver:()=>`<div class=srow data-q="svuota cache immagini offline spazio"><b class=sl>Cache delle immagini</b><button onclick="imgClear()">Svuota cache immagini</button><small class=h>Libera lo spazio delle immagini preparate offline. Parole, progressi e scelte delle immagini non cambiano.</small></div>`,
  adv:()=>`<div class=srow data-q="versione aggiornamenti app aggiorna"><b class=sl>Versione dell'app: <span id=appv>${APP_VERSION}</span></b><button onclick="appUpdate()">Controlla aggiornamenti</button><small class=h>Dopo aver caricato una nuova versione su GitHub, premi qui: se il numero cambia, l'aggiornamento è arrivato. L'app funziona anche offline dopo il primo caricamento.</small></div>
@@ -1788,7 +1868,7 @@ function setFilter(){const q=SETQ.trim().toLowerCase();let any=0;
  const n=$("#setnone");if(n)n.style.display=any?"none":""}
 /* Versioni delle carte: descrizione */
 const SKD={recognition:"Fronte: carattere. Retro: pinyin, traduzione, frase.",production:"Fronte: traduzione italiana. Retro: carattere e pinyin.",pinyin:"Fronte: carattere. Retro: pinyin con i toni colorati.",listening:"Fronte: solo audio. Retro: carattere, pinyin, traduzione."};
-const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView,wr:wrView},AFTER={home:afterHome,free:afterFree,wr:()=>{padAttach();tnAttach()},set:setFilter,lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
+const VIEW={home,ex:exv,lib,edit,stats,set,sents:sentsView,dict:dictView,drafts:draftView,seg:segView,notes:notesView,free:freeView,wr:wrView},AFTER={home:afterHome,free:afterFree,wr:()=>{padAttach();tnAttach()},set:()=>{setFilter();stInfo()},lib:()=>{list();const q=$("#q");if(q){q.oninput=()=>list();q.onkeyup=()=>list();q.onchange=()=>list()}}};
 /* Area approfondimento */
 let DPO=false,DP={w:"",big:{}},PL3=null;
 const hl=(t,w)=>{const z=esc(t);if(!w)return z;return z.split(esc(w)).join(`<mark style="background:var(--ac);color:var(--onac);border-radius:4px;padding:0 2px">${esc(w)}</mark>`)};
@@ -2154,7 +2234,7 @@ async function noteToEx(id){const n=D.notes.find(x=>x.id==id);if(!n||!n.ref)retu
  o.ex=n.text.trim();LEXV++;save();toast("Frase d'esempio aggiornata");render()}
 /* Trascinamento dall'alto: apre una nota rapida (stesso sistema) */
 let PL=null;
-document.addEventListener("pointerdown",e=>{PL=!NOTE&&!SHEET&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
+document.addEventListener("pointerdown",e=>{PL=READY&&!NOTE&&!SHEET&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
 document.addEventListener("pointerup",e=>{if(!PL)return;const dy=e.clientY-PL.y,dx=e.clientX-PL.x;PL=null;if(dy>90&&Math.abs(dy)>Math.abs(dx))noteQuick()});
 
 /* Motore FSRS: ts-fsrs 5.4.1 (vendor/ts-fsrs.umd.js, globale FSRS), sempre disponibile anche offline */
@@ -2224,22 +2304,21 @@ async function sync(){if(!synInit())return synMsg("Sincronizzazione non disponib
   if(r.data&&r.data.payload){let R,M;
    try{R=syncRemote(r.data.payload)}catch(e){return synMsg(e.message)}
    /* Prima della prima fusione su questo dispositivo: backup completo */
-   if(!localStorage.getItem("hanzisrs.synced")){const bk="hanzisrs.backup-sync-"+new Date().toISOString().slice(0,19).replace(/:/g,"-");
-    try{localStorage.setItem(bk,JSON.stringify(D))}catch(e){}if(!localStorage.getItem(bk))return synMsg("Backup locale non riuscito: sincronizzazione sospesa, nessun dato modificato. Esporta un backup JSON.")}
+   if(!stGet("hanzisrs.synced")&&!(stSet(bkName("sync"),JSON.stringify(D))&&await stFlush()))return synMsg("Backup locale non riuscito: sincronizzazione sospesa, nessun dato modificato. Esporta un backup JSON.");
    try{M=mergeData(D,R)}catch(e){return synMsg("Fusione non riuscita: nessun dato modificato. "+e.message)}
    const before=dataSig(D);M.updatedAt=Date.now();
-   try{localStorage.setItem(K,JSON.stringify(M))}catch(e){return synMsg("Memoria locale piena: sincronizzazione sospesa, nessun dato modificato")}
+   try{dataSave(M)}catch(e){return synMsg("Memoria locale piena: sincronizzazione sospesa, nessun dato modificato")}
    D=M;bindAll();syncDictCards();SNAP=snapOf(D);LEXV++;
    if(dataSig(D)!=before&&!SHEET&&!NOTE)render()}
   try{const [li,dr]=await Promise.all([SB.from("lexical_items").select("id,characters,pinyin,extra,legacy_card_id,legacy_dict_id,created_at").is("deleted_at",null),
     SB.from("drafts").select("lexical_item_id,created_at").eq("kind","word").is("deleted_at",null)]);
-   if(!li.error&&ihImport(li.data,dr.error?[]:dr.data)){D.updatedAt=Date.now();syncDictCards();stamp();localStorage.setItem(K,JSON.stringify(D));LEXV++;if(!SHEET&&!NOTE)render()}}catch(e){}
+   if(!li.error&&ihImport(li.data,dr.error?[]:dr.data)){D.updatedAt=Date.now();syncDictCards();stamp();dataSave(D);LEXV++;if(!SHEET&&!NOTE)render()}}catch(e){}
   const w=await SB.from("user_data").upsert({user_id:SESS.user.id,payload:cloudOf(D),updated_at:new Date(D.updatedAt||Date.now()).toISOString()});
   if(w.error)return synMsg("Invio al cloud non riuscito: "+w.error.message+". I dati di questo dispositivo sono al sicuro.");
-  localStorage.setItem("hanzisrs.synced",String(Date.now()));synMsg("Sincronizzato alle "+new Date().toLocaleTimeString("it",{hour:"2-digit",minute:"2-digit"}))}
+  stSet("hanzisrs.synced",String(Date.now()));synMsg("Sincronizzato alle "+new Date().toLocaleTimeString("it",{hour:"2-digit",minute:"2-digit"}))}
  catch(e){synMsg("Sincronizzazione non riuscita: "+e.message)}
  finally{SYNCING=false;if(AGAIN){AGAIN=false;clearTimeout(PUSHT);PUSHT=setTimeout(sync,1500)}}}
-async function synLogin(){if(!synInit())return toast("Non disponibile qui");const em=($("#semail").value||"").trim();if(!em)return toast("Scrivi la tua email");localStorage.setItem("hanzi_email",em);
+async function synLogin(){if(!synInit())return toast("Non disponibile qui");const em=($("#semail").value||"").trim();if(!em)return toast("Scrivi la tua email");stSet("hanzi_email",em);
  const r=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
  synMsg(r.error?"Errore: "+r.error.message:"Link inviato: aprilo dalla posta su questo dispositivo")}
 async function synChangePassword(){if(!synInit())return toast("Non disponibile qui");const a=$("#spw1").value,b=$("#spw2").value;if(!SESS){const r=await SB.auth.getSession();SESS=r.data.session}if(!SESS)return toast("Prima accedi con l'email su questo dispositivo");if(a.length<8)return toast("La password deve avere almeno 8 caratteri");if(a!==b)return toast("Le due password non coincidono");const r=await SB.auth.updateUser({password:a});if(r.error)return toast("Errore: "+r.error.message);$("#spw1").value="";$("#spw2").value="";toast("Password aggiornata")}
@@ -2250,5 +2329,6 @@ async function appUpdate(){let v;try{if(navigator.onLine===false)throw 0;v=((awa
  toast("Nuova versione "+v+": aggiorno...");const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.unregister();
  if(window.caches)for(const k of await caches.keys())await caches.delete(k);location.reload()}
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(e=>console.warn("Service worker non registrato: "+e.message));
-load();render();syncStart();loadWords();
+function boot(){READY=true;render();syncStart();loadWords();stPersist()}
+const BOOT=load();if(BOOT)BOOT.then(boot);else boot();
 </script></body></html>
