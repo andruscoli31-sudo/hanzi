@@ -15,7 +15,7 @@ function deck(set = {}, sk = "recognition", extra = {}) {
   const C = [card({ id: "a", zh: "你好", py: "nǐ hǎo", it: "ciao" }), card({ id: "m", zh: "猫", py: "māo", it: "gatto" }), card({ id: "x", zh: "好", py: "???", it: "bene" })];
   const S = sk == "production" ? { "m:production": st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000), m: st(NOW - 20 * DAY, NOW - 10 * DAY, NOW + 9 * DAY), a: st(NOW - 20 * DAY, NOW - 10 * DAY, NOW + 9 * DAY) }
     : sk == "x" ? { x: st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000) } : { a: st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000) };
-  return data(C, S, Object.assign({ schemaVersion: 19, log: [], set: Object.assign({ skills: ["recognition", "production"], hskAuto: false, skillOrder: ["recognition", "production", "pinyin", "listening"] }, set) }, extra));
+  return data(C, S, Object.assign({ schemaVersion: 20, log: [], set: Object.assign({ skills: ["recognition", "production"], hskAuto: false, skillOrder: ["recognition", "production", "pinyin", "listening"] }, set) }, extra));
 }
 const STROKES = fs.readFileSync(path.join(ROOT, "vendor", "hanzi-strokes.js"), "utf8");
 const withPad = app => { app.run(STROKES); app.run("loadStrokes();setTimeout=(f)=>{f();return 0}"); return app };
@@ -253,17 +253,16 @@ test("scheda della parola: solo le valutazioni, esclusi caratteri e toni (k:\"c\
   assert.ok(!app.run("$('#shb').innerHTML").includes("Ultime risposte"), "nessun evento dei caratteri");
 });
 
-test("migrazione v18 → v19: backup completo, nessun dato cambia, impostazioni nuove spente", () => {
+test("migrazione da v18 alla versione attuale: backup completo, nessun dato cambia, impostazioni nuove spente", () => {
   const d = deck({}, "recognition", { schemaVersion: 18, log: logData() });
   delete d.set.rvPanel; delete d.set.rvWrite;
   const before = J(d);
   const app = makeApp({ now: NOW, data: d });
-  assert.equal(app.run("SCHEMA"), 19);
-  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v19-"));
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + app.run("SCHEMA") + "-"));
   assert.equal(bk.length, 1);
   assert.deepEqual(JSON.parse(app.store.getItem(bk[0])), before);
   const D = app.run("D");
-  assert.equal(D.schemaVersion, 19);
+  assert.equal(D.schemaVersion, app.run("SCHEMA"));
   assert.deepEqual(J([D.cards, D.srs, D.log]), [before.cards, before.srs, before.log]);
   assert.equal(D.set.rvPanel, false); assert.equal(D.set.rvWrite, false);
 });

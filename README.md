@@ -34,6 +34,15 @@ Sul retro della carta, nell'approfondimento e nella scheda della parola compare 
 
 Le scelte sulle immagini restano **solo sul dispositivo**: non vanno nel cloud. Le immagini delle prossime carte vengono preparate per l'uso offline (Impostazioni → Versioni delle carte → «Immagini da preparare offline», 10 consigliato); lì si possono anche spegnere e si svuota la loro cache.
 
+## Dove stanno i dati
+
+Dalla versione 2026.12.16 parole, immagini caricate a mano, testi della Scrittura, registro delle risposte e copie automatiche stanno nell'**archivio del browser (IndexedDB)**, che ha molto più spazio di prima: il messaggio «Salvataggio sospeso: libera spazio» non dovrebbe più comparire. Restano nel piccolo archivio di prima (localStorage) solo le impostazioni e pochi dati di servizio.
+
+- **Primo avvio** della nuova versione: l'app salva una copia completa (Impostazioni → Backup, «prima-di-indexeddb»), sposta i dati e lo dice con un avviso breve. Se lo spostamento non riesce, una finestra lo spiega e l'app continua con i dati di prima, senza cambiare nulla; riprova all'avvio successivo.
+- **Impostazioni → Dati e sincronizzazione → Archivio dei dati**: archivio in uso, persistenza (se il browser ha promesso di non cancellare i dati da solo; installare l'app come PWA aiuta) e spazio usato.
+- Backup JSON, CSV e sincronizzazione funzionano come prima.
+- Una versione vecchia dell'app, se ancora aperta in un'altra scheda, non vede i dati spostati: chiudila e riapri l'app.
+
 ## Backup
 
 - **Scarica**: Impostazioni → Dati e sincronizzazione → Backup. L'app ricorda quando hai scaricato l'ultimo e ti avvisa dopo 14 giorni.
