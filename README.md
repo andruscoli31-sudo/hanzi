@@ -76,12 +76,12 @@ Con il pannello acceso, anche l'esercizio frase per frase di «Testo da pinyin»
 
 ## Toni e scrittura nel ripasso
 
-Impostazioni → Ripasso, due interruttori spenti di default:
+Impostazioni → Ripasso, due interruttori spenti di default («Disegna i toni» e «Scrittura obbligatoria»):
 
-- **Pannello dei toni nel ripasso**: nel ripasso e nel Ripasso infinito, sulle carte con il pinyin, compare «♪ Toni». Si apre lo stesso pannello della sezione Scrittura, con la carta in alto: disegni i toni e tocchi «Verifica». L'app evidenzia una valutazione (Non la so, Difficile, Bene, Facile) ma non la sceglie: la confermi tu, con i pulsanti o con lo swipe sulla carta come sempre. Nel Ripasso infinito i toni vanno solo nelle statistiche.
-- **Scrittura obbligatoria**: nel ripasso il pannello si apre da solo su ogni carta e scrivi la faccia nascosta. Se vedi la traduzione (o senti l'audio) scrivi il carattere nel pannello, poi i toni; se vedi il carattere scrivi le lettere del pinyin e i toni (modalità «Lettere + tono» fissa). Anche qui l'esito suggerisce una valutazione e decidi tu. La ✕ chiude il pannello per quella carta.
+- **Disegna i toni**: lo stesso interruttore compare anche sulla carta, sopra i pulsanti di valutazione, nel ripasso e nel Ripasso infinito, e resta come lo lasci. Acceso, la carta si riduce e sotto il carattere compare un pannello: disegni i toni (linea = 1°, salita = 2°, V = 3°, discesa = 4°, punto = neutro), oppure con «Tastiera» scrivi le lettere del pinyin («Disegna toni» per tornare). «Pulisci» cancella, «Suggerimento» mostra il pinyin senza toni. Se la carta mostra la traduzione o l'audio, prima scrivi i caratteri, uno alla volta con le frecce ‹ ›, poi i toni. «Verifica» mostra l'esito nella carta, carattere per carattere e per tutta la parola, e suggerisce una valutazione (Non la so, Difficile, Bene, Facile): la confermi tu, con i pulsanti, lo swipe o la tastiera. Nel Ripasso infinito i risultati vanno solo nelle statistiche. Il testo dei gesti si chiude in «Funzionamento gestures», che puoi riaprire.
+- **Scrittura obbligatoria**: nel ripasso il pannello è sempre aperto nella carta e scrivi la faccia nascosta: il carattere (poi i toni) se vedi la traduzione o senti l'audio, le lettere del pinyin e i toni se vedi il carattere. Anche qui l'esito suggerisce una valutazione e decidi tu. L'interruttore sulla carta chiude il pannello solo per quella carta.
 
-Swipe sulla barra del pannello = cambia modalità; swipe sulla carta = valutazione, come prima.
+Tocchi e tratti dentro il pannello non girano la carta; swipe sulla carta fuori dal pannello = valutazione, come prima.
 
 Statistiche → «Scrittura e toni»: confronto tra toni e caratteri, successo per tipo di esercizio, andamento per settimana o per mese (con filtri), caratteri con errori ricorrenti, tratti più difficili (solo con almeno 20 caratteri scritti nella scrittura obbligatoria), punti di forza. Dove mancano i dati: «Nessun dato ancora». Da qui si esportano in CSV i toni e i caratteri.
 

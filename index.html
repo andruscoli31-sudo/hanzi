@@ -55,7 +55,19 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .hk{position:relative;min-height:var(--hk);height:auto;padding:6px 2px;border-radius:var(--r1);font:400 calc(var(--hk)*.36)/1.2 var(--fzh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow-wrap:anywhere;min-width:0}
 .hk.no{background:var(--bg2);color:var(--mu);border:1px dashed var(--bd)}.hk.in{background:var(--card);color:var(--fg);border:1px solid var(--bd)}.hk.on{background:color-mix(in srgb,var(--ic-verde) 16%,var(--card));color:var(--fg);border:1px solid var(--ic-verde)}
 .hk i{position:absolute;top:1px;right:4px;font:700 11px/1.2 var(--font)}.hk.on i{color:var(--ic-verde)}.hk.in i{color:var(--mu)}.hk small{font:11px/1.2 var(--font);color:var(--mu)}
-.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}#padc{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:var(--sp2) auto;border:1px solid var(--bd);border-radius:var(--r2);background:var(--card);touch-action:none;cursor:crosshair}.pad label{display:block;margin-top:var(--sp2)}.rate .sug{outline:3px solid currentColor;outline-offset:2px}.infg{position:absolute;top:var(--sp2);right:var(--sp3);color:var(--mu);font-size:12px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
+.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}#padc{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:var(--sp2) auto;border:1px solid var(--bd);border-radius:var(--r2);background:var(--card);touch-action:none;cursor:crosshair}.pad label{display:block;margin-top:var(--sp2)}.rate .sug{outline:3px solid currentColor;outline-offset:2px}
+.card.dr{min-height:0;justify-content:flex-start;padding:var(--sp3) var(--sp3) var(--sp2)}.card.dr .zh{font-size:calc(46px*var(--zhs))}.rvp p{margin:0}
+.card.rvin{animation:rvin .35s ease}.card.rvin .zh{animation:rvzh .35s ease}.card.rvout{animation:rvout .35s ease}
+@keyframes rvin{from{min-height:min(52vh,420px)}}@keyframes rvzh{from{font-size:calc(80px*var(--zhs))}}@keyframes rvout{from{min-height:200px}}
+.rvp{align-self:stretch;display:flex;flex-direction:column;gap:var(--sp2);margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid var(--bd);text-align:left;user-select:text;-webkit-user-select:text}
+.rvp .row{align-items:baseline}.rvp .tnsy{margin:0;justify-content:center}.rvp>small{text-align:center}
+.rvpa{position:relative;width:100%;aspect-ratio:2/1;max-height:min(38vh,300px);border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);overflow:hidden}
+.rvpa #padc,.rvpa #tnc{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:transparent}
+.rvpa input{position:absolute;left:var(--sp3);right:var(--sp3);top:50%;transform:translateY(-50%);width:auto;font-size:22px;text-align:center}
+.rva{position:absolute;top:50%;transform:translateY(-50%);min-width:40px;min-height:44px;padding:4px 8px;font-size:24px;line-height:1;background:var(--card)}.rva.l{left:6px}.rva.r{right:6px}
+.rvb{justify-content:center;margin:0}.rvb button{flex:1 1 0;min-width:0;padding-left:var(--sp1);padding-right:var(--sp1);font-size:14px}.rvf{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}@media (orientation:landscape) and (min-width:700px) and (max-height:900px){.card.dr{flex-direction:row;align-items:center;gap:var(--sp3)}.card.dr .rvf{flex:1 1 0;min-width:0;align-self:center}.card.dr .rvp{flex:1.6 1 0;min-width:0;align-self:center;margin:0;padding:0 0 0 var(--sp3);border-top:0;border-left:1px solid var(--bd)}.rvpa{max-height:42vh}}
+.rvsw{display:flex;align-items:center;justify-content:center;gap:var(--sp2);margin:var(--sp2) 0;font-weight:600;cursor:pointer}.rvsw input{width:auto;margin:0}
+.gst summary{cursor:pointer;color:var(--mu);font-size:14px;padding:var(--sp1) 0}.infg{position:absolute;top:var(--sp2);right:var(--sp3);color:var(--mu);font-size:12px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
 .btns{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--r1);background:var(--card);color:var(--fg);text-decoration:none;flex:1;text-align:center}a.ih{border-color:var(--ic-ocra)}a.ih span{color:var(--ic-ocra)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
@@ -76,8 +88,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{border-radius:var(--rp);padding:2px 10px;font-size:12px;font-weight:600;border:1.5px solid var(--vc);color:var(--vc)}
 .big{width:100%;font-size:18px;padding:16px;border-radius:var(--r2);margin:var(--sp4) 0 var(--sp2)}
 .wrs{margin:var(--sp2) 0}.tnw{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);overflow:hidden;z-index:80;background:var(--bg);display:grid;grid-template-rows:minmax(0,1fr) min(34dvh,45%)}.tncard{overflow:auto;padding:var(--sp3) var(--sp4);min-height:0}.tnp{display:flex;flex-direction:column;gap:var(--sp2);min-height:0;padding:var(--sp2) var(--sp4) calc(var(--sp2) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);background:var(--card)}.tnbar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);touch-action:pan-y;user-select:none;-webkit-user-select:none}#tnc{flex:1;min-height:0;width:100%;touch-action:none;border:1px solid var(--bd);border-radius:var(--r);background:var(--bg)}
-.tnp #padc{flex:1;min-height:0;width:100%;max-width:none;aspect-ratio:auto;margin:0;background:var(--bg)}
-.tncard .card{min-height:150px;padding:var(--sp3);margin:var(--sp2) 0}.tnzh{font-size:40px;margin:var(--sp2) 0 0}.tnsy{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp2) 0}.tns{min-width:48px;font-size:20px;padding:6px 10px}.tns.on{border-color:var(--wri);box-shadow:0 0 0 2px var(--wri)}.tns.ok{color:var(--ok);border-color:var(--ok)}.tns.no{color:var(--no);border-color:var(--no)}@media (min-width:768px),(orientation:landscape){.tnw{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(300px,40%)}.tnp{border-top:0;border-left:1px solid var(--bd)}}.wxq{font-size:22px;line-height:1.5;margin:var(--sp2) 0 0}.wxr{border-bottom:1px solid var(--bd);padding:var(--sp2) 0}.wxc{display:grid;gap:2px;font-size:22px;margin-top:4px}.wx-no{color:var(--no);text-decoration:underline}.wx-inc{text-decoration:underline dotted}.wrt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:17px;margin:var(--sp2) 0}
+
+.tnzh{font-size:40px;margin:var(--sp2) 0 0}.tnsy{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp2) 0}.tns{min-width:48px;font-size:20px;padding:6px 10px}.tns.on{border-color:var(--wri);box-shadow:0 0 0 2px var(--wri)}.tns.ok{color:var(--ok);border-color:var(--ok)}.tns.no{color:var(--no);border-color:var(--no)}@media (min-width:768px),(orientation:landscape){.tnw{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(300px,40%)}.tnp{border-top:0;border-left:1px solid var(--bd)}}.wxq{font-size:22px;line-height:1.5;margin:var(--sp2) 0 0}.wxr{border-bottom:1px solid var(--bd);padding:var(--sp2) 0}.wxc{display:grid;gap:2px;font-size:22px;margin-top:4px}.wx-no{color:var(--no);text-decoration:underline}.wx-inc{text-decoration:underline dotted}.wrt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:17px;margin:var(--sp2) 0}
 .streak{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--g2)}
 .hb{display:flex;gap:2px}.hb .ib svg.ic{color:var(--ic-blu)}.hb .ia svg.ic{color:var(--ic-ardesia)}.hb button{padding:8px 10px}
 svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -155,9 +167,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=20;
+const SCHEMA=21;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.16.1";
+const APP_VERSION="2026.12.16.2";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -193,7 +205,9 @@ console.info("Hanzi SRS "+APP_VERSION);
         versione impedisce a un'app vecchia di sincronizzare questi eventi.
    v20: archivio IndexedDB. I dati (tutto D, stesso testo JSON) e i backup passano da localStorage a IndexedDB (stMove, con backup
         prima e lettura di controllo); in localStorage restano le chiavi piccole e la copia delle impostazioni. Nessun campo di D
-        cambia; il numero di versione impedisce a un'app vecchia di sincronizzare con questi dati. */
+        cambia; il numero di versione impedisce a un'app vecchia di sincronizzare con questi dati.
+   v21: pannello «Disegna i toni» dentro la carta. L'impostazione rvPanel (pulsante «♪ Toni») diventa rvDraw (acceso se lo era);
+        gli eventi k:"c" possono avere x:"ripasso" e x:"infinito". Formato degli eventi esistenti invariato. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -205,6 +219,7 @@ function migrate(o){const v=o.schemaVersion||0;
  if(v<12)(o.cards||[]).forEach(c=>{if(c.imgNoMatch&&!(c.imgBlock&&c.imgBlock.length))delete c.imgNoMatch});
  if(v<15)o.writes=o.writes||[];
  if(v<16){o.prompts=o.prompts||[];(o.writes||[]).forEach(w=>{if(["testo","dialogo","frasi"].includes(w.type)){w.form=w.type;w.type="libero"}w.runs=w.runs||[]})}
+ if(v<21&&o.set){if(o.set.rvPanel)o.set.rvDraw=true;delete o.set.rvPanel;if(o.setU&&o.setU.rvPanel){o.setU.rvDraw=o.setU.rvPanel;delete o.setU.rvPanel}}
  o.schemaVersion=SCHEMA}
 /* ARCHIVIO: livello unico di lettura e scrittura. Il resto dell'app usa solo dataGet, dataSave, stGet, stSet, stKeys,
    stRead e stFlush, e non sa dove stanno i dati.
@@ -497,11 +512,11 @@ function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 par
   if(TN&&TN.rv&&(!it||runOver()))TN=null;
   if(!it)return top+`<div class=box><b>Finito per oggi</b><p>${nextTxt()}</p><button class=pri onclick="REV=0;render()">Torna al riepilogo</button></div>`;
   if(runOver())return top+`<div class=box><b>Pausa?</b><p>Hai studiato ${Math.round((Date.now()-RUN.t)/6e4)} minuti di fila: è un buon momento per fermarti. Il resto aspetta.</p><button onclick="RUN.more=1;render()">Continua comunque</button></div>`;
-  const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;rvSync();if(TN)return tnView("");
-  return top+`<div id=card class="card${fl?" fl":""}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${cardFace(c,CURSK,flip)}</div>
-  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class="g${g}${padSug(g)}" onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
-  ${padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip?"":padBtn(CURSK)+rvBtn()}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
-  <p><small>Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.</small></p>`}
+  const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;rvSync();const rp=rvOn();
+  return top+`<div id=card class="card${fl?" fl":""}${rvCls()}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${rp?`<div class=rvf>${cardFace(c,CURSK,flip)}</div>${rvPanel(flip)}`:cardFace(c,CURSK,flip)}</div>
+  ${rvSw()}<div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class="g${g}${padSug(g)}" onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
+  ${rp?"":padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip||rp?"":padBtn(CURSK)}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
+  ${rvGst(`Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.`)}`}
  const by={};q.forEach(x=>by[x.sk]=(by[x.sk]||0)+1);const sk=streak();
  return head+`${HSKERR&&D.set.hskAuto?`<div class=box role=status>Lista HSK non disponibile: per ora non posso aggiungere parole nuove automaticamente. Il ripasso funziona come sempre.</div>`:""}<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
@@ -1086,17 +1101,17 @@ function padOpen(){const x=padCard();if(!x||!padCan(x.sk))return;
  PAD=padNew(x);loadStrokes();render();
  const c=$("#padc");if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
 function padOn(){const x=padCard();if(PAD&&(!x||PAD.key!=x.k))PAD=null;return PAD}
-function padFinish(){if(TN&&TN.rv&&TN.step=="ch")return rvChars();const R=PAD.res;PAD.done=1;if(PAD.ex)return render();PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
-function padCheck(){const P=padOn();if(!P||P.done)return;const t=(($("#padtxt")||{}).value||"").trim();
+function padFinish(){const R=PAD.res;PAD.done=1;if(PAD.ex)return render();PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
+function padCheck(){if(TN&&TN.rv&&TN.step=="ch")return rvVerify();const P=padOn();if(!P||P.done)return;const t=(($("#padtxt")||{}).value||"").trim();
  if(t){P.res=[{ch:P.zh,typed:t,v:(P.ex?han(t):t)==P.zh?"ok":"no"}];return padFinish()}
  if(!P.S.length)return toast("Disegna il carattere, oppure scrivilo con la tastiera");
  if(!HZT){if(HZTERR){render();return toast("Riconoscimento non disponibile: usa il campo di testo")}P.wait=1;loadStrokes();return toast("Carico i tratti dei caratteri…")}
  const ch=P.chars[P.i],S=P.S;P.busy=1;render();
- setTimeout(()=>{const r=hzRecognize(S,ch),bs=TN&&TN.rv&&hzBad(S,ch);P.busy=0;P.res.push(HZT.some(t=>t.ch==ch)?Object.assign({ch,top:r.top,v:hzVerdict(r)},bs?{bs}:{}):{ch,top:r.top,v:"na"});P.S=[];P.i++;
+ setTimeout(()=>{const r=hzRecognize(S,ch);P.busy=0;P.res.push({ch,top:r.top,v:HZT.some(t=>t.ch==ch)?hzVerdict(r):"na"});P.S=[];P.i++;
   if(P.i>=P.chars.length)padFinish();else render()},20)}
 function padUndo(){if(PAD){PAD.S.pop();padDraw()}}
 function padClear(){if(PAD){PAD.S=[];padDraw()}}
-const PADV={ok:"✓ corretto",inc:"? incerto",no:"✗ errato",na:"– senza modello, controlla tu"},PADG={1:"Non la so",3:"Bene"};
+const PADV={ok:"✓ corretto",inc:"? incerto",no:"✗ errato",na:"– senza modello, controlla tu",miss:"✗ non scritto"},PADG={1:"Non la so",3:"Bene"};
 function padHtml(){const P=padOn();if(!P)return "";
  if(P.done&&P.ex&&!P.show)return `<div class="box pad" role=status><b>Frase scritta</b> <small>Tocca «${WX&&WX.i+1>=WX.items.length?"Vai al confronto":"Avanti"}».</small></div>`;
  if(P.done){const R=P.res,ok=R.every(r=>r.v!="no");
@@ -1122,7 +1137,7 @@ function padAttach(){const c=$("#padc");if(!c||!PAD)return;padDraw();let s=null;
  c.onpointermove=v=>{if(!s)return;s.push(pt(v));padDraw()};
  c.onpointerup=c.onpointercancel=()=>{s=null}}
 const padBtn=sk=>padCan(sk)?`<button class=g onclick="padOpen()">✍ Scrivi</button>`:"";
-const padSug=g=>PAD&&PAD.done&&PAD.sug==g?" sug":"";
+const padSug=g=>PAD&&PAD.done&&PAD.sug==g||TN&&TN.rv&&TN.sug==g?" sug":"";
 /* RIPASSO INFINITO: mazzo separato, senza scadenze né limiti. Le risposte NON toccano D.srs (stabilità, difficoltà,
    scadenze restano quelle del ripasso classico) ma vanno nel registro come eventi k:"i" {t,id,sk,g,ok}: le Statistiche
    le contano a parte («Ripasso infinito»), mai insieme alle flashcard (k:"s").
@@ -1178,11 +1193,11 @@ function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<s
   <div class=btns role=group aria-label="Versione">${["all",...activeSkills()].map(k=>chip(FRF.sk==k,k=="all"?"Tutte":SKN[k],`onclick="frSet('sk','${k}')"`)).join("")}</div></details>`;
  const x=FRF.cur;
  if(!x){if(TN&&TN.rv)TN=null;return h+filters+`<div class=box>Nessuna carta con questi filtri.</div>`}
- rvSync();if(TN)return tnView("");
- return h+filters+`<div id=card class="card inf" data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite><small class=infg>${INFG[x.g]}</small>${cardFace(x.c,x.sk,FRF.back)}</div>
- <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
- ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)+rvBtn()}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
- <p><small>Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.</small></p>`}
+ rvSync();const rp=rvOn();
+ return h+filters+`<div id=card class="card inf${rvCls()}" data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite><small class=infg>${INFG[x.g]}</small>${rp?`<div class=rvf>${cardFace(x.c,x.sk,FRF.back)}</div>${rvPanel(FRF.back)}`:cardFace(x.c,x.sk,FRF.back)}</div>
+ ${rvSw()}<div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
+ ${rp?"":padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back||rp?"":padBtn(x.sk)}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
+ ${rvGst("Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.")}`}
 /* SCRITTURA: contenuti creati da un'AI esterna sulle parole deboli (Fase 1) ed esercizi di scrittura su quei testi (Fase 2).
    L'app sceglie le parole e prepara il messaggio; l'utente lo copia nell'AI che preferisce e incolla qui la risposta. Nessun servizio
    esterno viene chiamato e nessuna parola nuova nasce dai testi.
@@ -1454,8 +1469,9 @@ function tnStart(x,wid){const items=tnItems(x,wid);if(!items.length)return toast
  const w=wid&&D.writes.find(v=>v.id==wid);TN={x,wid:wid||null,title:w?w.title:"Parole da esercitare",items,i:0,ok:0,n:0,end:0};tnItem();render();return TN}
 function tnItem(){Object.assign(TN,{tones:[],letters:"",sel:0,done:0,res:null,S:[],drawn:0,msg:"",t0:Date.now()})}
 /* Sillabe su cui si lavora: in «Solo tono» quelle attese (senza segno), in «Lettere + tono» quelle scritte con la tastiera */
-/* Modalità in uso: quella scelta, salvo la scrittura obbligatoria sul carattere (TN.lock = «lettere», fissa) */
-const tnM=()=>TN&&TN.lock||D.set.tnMode;
+/* Modalità in uso: quella scelta; nel pannello del ripasso «lettere» se sono state scritte lettere con la tastiera, altrimenti «solo»;
+   nella scrittura obbligatoria sul carattere sempre «lettere» (TN.lock) */
+const tnM=()=>TN&&TN.lock||(TN&&TN.rv?(TN.letters.trim()?"lettere":"solo"):D.set.tnMode);
 const tnSy=()=>tnM()=="solo"?TN.items[TN.i].sy.map(s=>s.b):(pySyl(TN.letters)||[]).map(s=>s.b);
 function tnSel(j){if(TN.done)return;TN.sel=j;TN.S=[];TN.drawn=0;TN.msg="";render()}
 /* Un gesto finito: tono alla sillaba scelta, poi la sillaba successiva (in «Solo tono» la prossima senza tono) */
@@ -1479,30 +1495,29 @@ function tnCheck(){if(!TN||TN.done)return;const it=TN.items[TN.i],E=tnEval(),now
 function tnNext(){if(!TN)return;if(TN.i+1<TN.items.length){TN.i++;tnItem();render()}else{TN.end=1;render();$("main").scrollTop=0}}
 function tnStop(){TN=null;render()}
 /* Cambio di modalità: d = +1 (successiva) o -1 (precedente); il lavoro sulla carta in corso ricomincia */
-function tnMode(d){if(TN&&TN.lock)return toast("Nella scrittura obbligatoria scrivi lettere e toni: la modalità resta «Lettere + tono»");const i=TN_MODES.findIndex(m=>m[0]==D.set.tnMode),n=TN_MODES.length;if(TN&&!TN.done){TN.tones=[];TN.letters="";TN.sel=0;TN.S=[];TN.drawn=0;TN.msg=""}setVal("tnMode",TN_MODES[((i+d)%n+n)%n][0])}
+function tnMode(d){const i=TN_MODES.findIndex(m=>m[0]==D.set.tnMode),n=TN_MODES.length;if(TN&&!TN.done){TN.tones=[];TN.letters="";TN.sel=0;TN.S=[];TN.drawn=0;TN.msg=""}setVal("tnMode",TN_MODES[((i+d)%n+n)%n][0])}
 function tnChips(){const Y=tnSy();if(!Y.length)return `<small class=mu>${TN.letters.trim()?"Non riconosco queste lettere come pinyin.":"Le sillabe compaiono qui mentre scrivi."}</small>`;
  return Y.map((b,j)=>{const r=TN.done&&TN.res[j],t=TN.tones[j],cls=r?(r.ok&&r.lt!==0?"ok":"no"):j==TN.sel?"on":"";
-  return `<button class="tns ${cls}" ${TN.done?"disabled":""} aria-pressed=${!TN.done&&j==TN.sel} aria-label="Sillaba ${j+1}: ${esc(pyMark(b,t))}${t?", "+TN_N[t]:", senza tono"}" onclick="tnSel(${j})">${esc(pyMark(b,t))}</button>`}).join("")}
-function tnView(h){const X=TN,rv=X.rv,n=X.wx?WX.items.length:X.items.length,I=X.wx?WX.i:X.i,close=X.wx?"wxStop()":"tnStop()";
+  const hid=TN.rv&&!TN.done&&!TN.hint&&tnM()=="solo",lab=hid?(t?TN_SYM[t]:String(j+1)):pyMark(b,t);
+  return `<button class="tns ${cls}" ${TN.done?"disabled":""} aria-pressed=${!TN.done&&j==TN.sel} aria-label="Sillaba ${j+1}${hid?"":": "+esc(pyMark(b,t))}${t?", "+TN_N[t]:", senza tono"}" onclick="tnSel(${j})">${esc(lab)}</button>`}).join("")}
+/* Esiti dei toni di un elemento (esercizio della Fase A e pannello nel ripasso) */
+const tnRes=X=>`<div class=box role=status><b>${X.res.every(r=>r.ok)?"✓ Toni corretti":"✗ "+X.res.filter(r=>!r.ok).length+" "+(X.res.filter(r=>!r.ok).length==1?"tono sbagliato":"toni sbagliati")}</b>${X.res.map((r,j)=>`<div class=row><small>${j+1}. ${esc(pyMark(r.got||r.b,r.g))}${r.lt===0?` <span style="color:var(--no)">(lettere: ${esc(r.b)})</span>`:""}</small><small style="color:var(--${r.ok?"ok":"no"})">${r.ok?"✓ "+TN_N[r.e]:"✗ atteso "+esc(pyMark(r.b,r.e))+" · "+TN_N[r.e]+(r.g?", disegnato "+TN_N[r.g]:", nessun tono")}</small></div>`).join("")}${X.extra?`<p><small class=mu>Sillabe in più: ${esc(X.extra)}</small></p>`:""}</div>`;
+function tnView(h){const X=TN,n=X.wx?WX.items.length:X.items.length,I=X.wx?WX.i:X.i,close=X.wx?"wxStop()":"tnStop()";
  if(X.end)return h+`<div class=box role=status><b>Toni · ${X.ok} su ${X.n} giusti</b><p><small>Esercizio sulle ${TN_X[X.x]}${X.wid?" di «"+esc(X.title)+"»":""}: gli esiti sono nelle Statistiche, sezione «Toni». Il ripasso delle carte non cambia.</small></p></div>
   <div class=btns><button class=wri onclick="tnStart(TN.x,TN.wid)">Ricomincia</button><button class=g onclick="tnStop()">Chiudi</button></div>`;
  const it=X.items[X.i],m=tnM(),mi=TN_MODES.findIndex(v=>v[0]==m);
- const res=X.done?`<div class=box role=status><b>${X.res.every(r=>r.ok)?"✓ Toni corretti":"✗ "+X.res.filter(r=>!r.ok).length+" "+(X.res.filter(r=>!r.ok).length==1?"tono sbagliato":"toni sbagliati")}</b>${X.res.map((r,j)=>`<div class=row><small>${j+1}. ${esc(pyMark(r.got||r.b,r.g))}${r.lt===0?` <span style="color:var(--no)">(lettere: ${esc(r.b)})</span>`:""}</small><small style="color:var(--${r.ok?"ok":"no"})">${r.ok?"✓ "+TN_N[r.e]:"✗ atteso "+esc(pyMark(r.b,r.e))+" · "+TN_N[r.e]+(r.g?", disegnato "+TN_N[r.g]:", nessun tono")}</small></div>`).join("")}${X.extra?`<p><small class=mu>Sillabe in più: ${esc(X.extra)}</small></p>`:""}</div>`:"";
+ const res=X.done?tnRes(X):"";
  const sy=it?`${m=="lettere"?`<label for=tnin><small>Scrivi le lettere del pinyin con la tastiera (senza toni, v = ü), poi tocca una sillaba e disegna il tono</small></label><input id=tnin lang=en autocomplete=off autocapitalize=off spellcheck=false value="${esc(X.letters)}" ${X.done?"disabled":""} oninput="tnLetters(this.value)">`:`<p><small>Disegna il tono di ogni sillaba nel pannello; tocca una sillaba per rifarla.</small></p>`}
   <div id=tnsy class=tnsy>${tnChips()}</div>${X.msg?`<p role=status><small>${esc(X.msg)}</small></p>`:""}`:"";
- const card=rv?rvCard(sy,res):`<div class=revbar><button class=g aria-label="Chiudi l'esercizio" onclick="${close}">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${I} aria-label="${TN_X[X.x]}"><i style="width:${100*I/n}%"></i></div><small>${I+1}/${n}</small></div>
+ const card=`<div class=revbar><button class=g aria-label="Chiudi l'esercizio" onclick="${close}">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${I} aria-label="${TN_X[X.x]}"><i style="width:${100*I/n}%"></i></div><small>${I+1}/${n}</small></div>
   <div class=box>${X.wx?`<small class=mu>${esc(WX.title||"")} · frase ${I+1} di ${n} · ora i toni</small><p class=wxq lang=zh-Latn>${esc(pyPlain(WX.items[I].py))}</p>`:`<small class=mu>Toni · ${X.x=="frasi"?"frase":"parola"} ${I+1} di ${n}</small><p class=tnzh lang=zh-CN>${esc(it.zh)}</p>${it.it?`<p><small>${esc(it.it)}</small></p>`:""}`}
   ${sy}
   <div class=btns>${X.wx?`<button class=pri onclick="wxNext()">${I+1<n?"Avanti":"Vai al confronto"}</button>${I+1<n?`<button class=g onclick="wxEnd()">Termina ora</button>`:""}`:X.done?`<button class=pri onclick="tnNext()">${X.i+1<n?"Avanti":"Fine"}</button>`:`<button class=pri onclick="tnCheck()">Verifica</button>`}</div>${X.wx?`<p><small>I caratteri e i toni giusti si vedono solo alla fine.</small></p>`:""}</div>${res}`;
- const bar=X.lock?`<div class=tnbar><span><b>${TN_MODES[mi][1]}</b> <small class=mu>fissa nella scrittura obbligatoria</small></span></div>`:`<div class=tnbar aria-label="Modalità: scorri a destra o a sinistra"><button class=g aria-label="Modalità precedente" onclick="tnMode(-1)">‹</button><span><b>${TN_MODES[mi][1]}</b> <small class=mu>${mi+1}/${TN_MODES.length}</small></span><button class=g aria-label="Modalità successiva" onclick="tnMode(1)">›</button></div>`;
- const P=rv&&X.step=="ch"&&padOn();
- return `<div class=tnw role=dialog aria-label="${rv?(X.ob?"Scrittura obbligatoria":"Toni della carta"):"Esercizio sui toni"}"><div class=tncard>${card}</div>
-  ${P?`<div class=tnp><div class=tnbar><span><b>Scrivi il carattere</b> <small class=mu>${P.chars.length>1?`${P.i+1} di ${P.chars.length}`:""}</small></span></div>
-  <canvas id=padc aria-label="Pannello: scrivi il carattere con il dito o il mouse"></canvas>
-  <div class=btns><button class=g onclick="padUndo()">↶ Tratto</button><button class=g onclick="padClear()">Cancella</button><button class=pri onclick="padCheck()" ${P.busy?"disabled":""}>${P.busy?"Riconosco…":"Controlla"}</button></div></div>`
-  :`<div class=tnp>${bar}
+ const bar=`<div class=tnbar aria-label="Modalità: scorri a destra o a sinistra"><button class=g aria-label="Modalità precedente" onclick="tnMode(-1)">‹</button><span><b>${TN_MODES[mi][1]}</b> <small class=mu>${mi+1}/${TN_MODES.length}</small></span><button class=g aria-label="Modalità successiva" onclick="tnMode(1)">›</button></div>`;
+ return `<div class=tnw role=dialog aria-label="Esercizio sui toni"><div class=tncard>${card}</div>
+  <div class=tnp>${bar}
   <canvas id=tnc aria-label="Pannello: disegna il tono con il dito o il mouse"></canvas>
-  <div class=row><small class=mu>— 1 · ／ 2 · V 3 · ＼ 4 · • neutro</small><button class=g onclick="tnClear()" ${X.done||!it?"disabled":""}>Cancella</button></div></div>`}</div>`}
+  <div class=row><small class=mu>— 1 · ／ 2 · V 3 · ＼ 4 · • neutro</small><button class=g onclick="tnClear()" ${X.done||!it?"disabled":""}>Cancella</button></div></div></div>`}
 /* Disegno nel pannello e swipe sulla barra delle modalità */
 function tnPaint(){const c=$("#tnc");if(!c||!TN||!c.getContext)return;const r=c.getBoundingClientRect(),dp=window.devicePixelRatio||1;
  if(c.width!=Math.round(r.width*dp)||c.height!=Math.round(r.height*dp)){c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp)}
@@ -1518,54 +1533,91 @@ function tnAttach(){const c=$("#tnc"),bar=$(".tnbar");if(!TN||!c||!c.getBounding
  if(bar){let p=null;bar.onpointerdown=v=>{p=[v.clientX,v.clientY]};
   bar.onpointerup=v=>{if(!p)return;const dx=v.clientX-p[0],dy=v.clientY-p[1];p=null;if(Math.abs(dx)>=TN_SW&&Math.abs(dx)>Math.abs(dy))tnMode(dx<0?1:-1)}}}
 /* Altezza visibile (tastiera virtuale aperta): il pannello resta sopra la tastiera e si riduce */
-function tnKb(){const a=document.activeElement;if(TN&&a&&a.closest&&a.closest(".tncard"))a.scrollIntoView({block:"nearest"})}
+function tnKb(){const a=document.activeElement;if(TN&&a&&a.closest&&a.closest(".tncard,.rvp"))a.scrollIntoView({block:"nearest"})}
 if(window.visualViewport){const vv=()=>{const s=document.documentElement.style;s.setProperty("--vvh",visualViewport.height+"px");s.setProperty("--vvt",visualViewport.offsetTop+"px");requestAnimationFrame(tnKb)};visualViewport.addEventListener("resize",vv);visualViewport.addEventListener("scroll",vv);vv()}
-/* PANNELLO DEI TONI NEL RIPASSO (Fase B) e SCRITTURA OBBLIGATORIA (Fase C). Lo stesso pannello della Fase A (TN) si apre sulla carta
-   in corso (TN.rv = chiave della carta, come per il pad): la carta resta in alto con i suoi gesti (swipe = valutazione, tocco = gira),
-   i pulsanti di valutazione sono sotto. L'esito suggerisce una valutazione (rvSug), solo evidenziata: FSRS cambia soltanto quando chi
-   studia la conferma (ans). Ripasso classico: D.set.rvPanel, eventi k:"t" con x:"ripasso". Ripasso infinito: x:"infinito", mai D.srs.
-   Scrittura obbligatoria (D.set.rvWrite, solo ripasso classico): il pannello si apre da solo su ogni carta. Faccia mostrata = traduzione
-   o audio (Produzione, Ascolto): prima il carattere nel pannello (eventi k:"c", x:"obbligatoria"), poi i toni. Faccia mostrata =
-   carattere (Riconoscimento, Pinyin): pinyin e toni nel pannello, modalità «Lettere + tono» fissa (TN.lock). Toni: k:"t", x:"obbligatoria". */
-let RVX=null;/* carta su cui la scrittura obbligatoria è stata chiusa a mano: non si riapre da sola */
-const RV_FAST=4000,RVN={1:"Non la so",2:"Difficile",3:"Bene",4:"Facile"};
-/* Valutazione suggerita. ch = esiti dei caratteri (ok/inc/no/na/miss) o null, tn = esiti dei toni ({ok, lt}) o null, ms = tempo.
-   Un carattere sbagliato o non scritto → 1. Toni: tutti sbagliati → 1, alcuni → 2. Tutto giusto → 3; 4 se tutti i caratteri sono
-   giusti al primo posto e la risposta è veloce (al massimo RV_FAST ms per carattere e per sillaba). 0 = niente da suggerire. */
-function rvSug(ch,tn,ms){const C=ch||[],T=tn||[],n=C.length+T.length;if(!n)return 0;
+/* PANNELLO «DISEGNA I TONI» NEL RIPASSO (Fase B) e SCRITTURA OBBLIGATORIA (Fase C). Interruttore sulla carta (D.set.rvDraw, spento
+   di default, resta tra una carta e l'altra e tra le sessioni), sopra i pulsanti di valutazione, nel ripasso classico e nel Ripasso
+   infinito. Acceso: la carta si rimpicciolisce (animazione, RVA) e il pannello sta dentro la carta, sotto il carattere; la guida dei
+   gesti si chiude nella voce «Funzionamento gestures». Stato TN (TN.rv = chiave della carta, come PAD.key).
+   Carte con la faccia senza carattere (Produzione, Ascolto): prima la modalità carattere (PAD, stessi riquadro e proporzioni, frecce
+   ‹ › tra i caratteri, «Verifica» riconosce i caratteri uno per uno con hzRecognize e mostra l'esito della parola), poi i toni.
+   Toni: disegno con i gesti della Fase A oppure «Tastiera» per le lettere del pinyin («Disegna toni» torna al disegno); senza lettere
+   le sillabe non si vedono (si disegna per posizione, modalità «solo»), con le lettere è «lettere». «Pulisci» cancella; «Suggerimento»
+   mostra il pinyin senza segni (la valutazione suggerita non va oltre «Bene»). L'esito suggerisce una valutazione (rvSug), solo
+   evidenziata: FSRS cambia soltanto con la conferma (ans). Ripasso infinito: frAns, mai D.srs.
+   Registro: toni k:"t" (tnEv), caratteri k:"c" {t,id: carta,zh,got,v,ok,x,ms,bs}; x = "ripasso", "infinito" o "obbligatoria".
+   Scrittura obbligatoria (D.set.rvWrite, solo ripasso classico): il pannello è aperto su ogni carta anche con l'interruttore spento;
+   spegnerlo lo chiude solo per quella carta (RVX). Sulle carte con il carattere visibile servono le lettere (TN.lock = «lettere»). */
+let RVX=null,RVA="",GSTO=false;/* RVA = animazione della carta al prossimo disegno ("in" | "out"); GSTO = guida dei gesti aperta */
+const RV_FAST=4000,RVN={1:"Non la so",2:"Difficile",3:"Bene",4:"Facile"},TN_SYM={1:"ˉ",2:"ˊ",3:"ˇ",4:"ˋ",5:"·"};
+/* Valutazione suggerita. ch = esiti dei caratteri (ok/inc/no/na/miss) o null, tn = esiti dei toni ({ok, lt}) o null, ms = tempo,
+   hint = suggerimento usato. Un carattere sbagliato o non scritto → 1. Toni: tutti sbagliati → 1, alcuni → 2. Tutto giusto → 3;
+   4 se tutti i caratteri sono giusti al primo posto, la risposta è veloce (al massimo RV_FAST ms per carattere e per sillaba) e
+   senza suggerimento. 0 = niente da suggerire. */
+function rvSug(ch,tn,ms,hint){const C=ch||[],T=tn||[],n=C.length+T.length;if(!n)return 0;
  if(C.some(v=>v=="no"||v=="miss"))return 1;
  const w=T.filter(r=>!r.ok||r.lt===0).length;if(w)return w<T.length?2:1;
- return C.every(v=>v=="ok")&&ms>0&&ms<=RV_FAST*n?4:3}
-const rvTn=x=>tnOne(x.c.id,x.c.zh,x.c.it,x.c.py);
-/* Apre il pannello sulla carta in corso: ob = scrittura obbligatoria; quiet = nessun avviso (apertura automatica) */
-function rvOpen(ob,quiet){const x=padCard();if(!x||!x.c)return null;const it=rvTn(x),ch=!!ob&&padCan(x.sk);
- if(!it&&!ch)return quiet?null:(toast("Questa carta non ha un pinyin leggibile"),null);
- PAD=ch?padNew(x):null;if(ch)loadStrokes();RVX=null;
- TN={x:V=="free"?"infinito":ob?"obbligatoria":"ripasso",rv:x.k,ob:ob?1:0,lock:ob&&!ch?"lettere":"",step:ch?"ch":"tn",items:it?[it]:[],i:0,ok:0,n:0,end:0,t1:Date.now(),sug:0,ch:null};
+ return !hint&&C.every(v=>v=="ok")&&ms>0&&ms<=RV_FAST*n?4:3}
+const rvTn=x=>tnOne(x.c.id,x.c.zh,x.c.it,x.c.py),rvOb=()=>V=="home"&&!!D.set.rvWrite;
+/* Pannello acceso sulla carta in corso */
+function rvOn(){const x=padCard();return!!(x&&x.c)&&(rvOb()?RVX!=x.k:!!D.set.rvDraw)}
+/* Apre il pannello sulla carta in corso (null se la carta non ha né pinyin leggibile né caratteri da scrivere) */
+function rvOpen(){const x=padCard();if(!x||!x.c)return null;const ob=rvOb(),it=rvTn(x),ch=padCan(x.sk);if(!it&&!ch)return null;
+ PAD=ch?Object.assign(padNew(x),{SS:[],kb:0,txt:""}):null;if(ch)loadStrokes();
+ TN={x:V=="free"?"infinito":ob?"obbligatoria":"ripasso",rv:x.k,ob:ob?1:0,lock:ob&&!ch?"lettere":"",step:ch?"ch":"tn",items:it?[it]:[],i:0,ok:0,n:0,end:0,t1:Date.now(),sug:0,ch:null,kb:ob&&!ch?1:0,hint:0};
  tnItem();return TN}
-/* A ogni disegno della carta: il pannello resta solo sulla sua carta; con la scrittura obbligatoria si apre da solo */
+/* A ogni disegno della carta: il pannello resta solo sulla sua carta e solo se acceso */
 function rvSync(){const x=padCard();if(TN&&(!TN.rv||!x||TN.rv!=x.k))TN=null;
- if(!TN&&V=="home"&&D.set.rvWrite&&x&&RVX!=x.k)rvOpen(1,1)}
-function rvClose(){RVX=TN&&TN.rv;TN=null;PAD=null;render()}
-/* Fine dei caratteri (dal pad): un evento k:"c" per carattere (bs = tratti del modello disegnati male), poi i toni */
+ if(TN&&!rvOn()){TN=null;PAD=null}if(!TN&&rvOn())rvOpen()}
+/* Interruttore «Disegna i toni»: cambia D.set.rvDraw (con la scrittura obbligatoria chiude o riapre il pannello solo su questa carta) */
+function rvToggle(){const x=padCard();if(!x)return;const on=rvOn();RVA=on?"out":"in";
+ if(rvOb()){RVX=on?x.k:null;render()}else setVal("rvDraw",!on)}
+/* Fine dei caratteri: un evento k:"c" per carattere (bs = tratti del modello disegnati male), poi i toni */
 function rvChars(){const R=PAD.res,c=padCard().c,now=Date.now();PAD.done=1;TN.ch=R;
- R.forEach((r,j)=>D.log.push(Object.assign({k:"c",t:now+j,id:c.id,zh:r.ch,got:r.typed!=null?r.typed:(r.top||[])[0]||"",v:r.v,ok:r.v=="no"?0:1,x:"obbligatoria",ms:j?0:Math.min(6e4,now-TN.t1)},r.bs?{bs:r.bs}:{})));
+ R.forEach((r,j)=>D.log.push(Object.assign({k:"c",t:now+j,id:c.id,zh:r.ch,got:r.typed!=null?r.typed:(r.top||[])[0]||"",v:r.v,ok:["ok","inc","na"].includes(r.v)?1:0,x:TN.x,ms:j?0:Math.min(6e4,now-TN.t1)},r.bs?{bs:r.bs}:{})));
  save();TN.t0=Date.now();if(TN.items.length)TN.step="tn";else rvDone();render()}
-function rvDone(){TN.step="done";TN.sug=rvSug(TN.ch&&TN.ch.map(r=>r.v),TN.res,Date.now()-TN.t1);if(V=="home")flip=1;else FRF.back=1}
-function rvBtn(){const x=padCard();if(!x||!x.c)return "";
- if(V=="home"&&D.set.rvWrite&&(padCan(x.sk)||rvTn(x)))return `<button class=wri onclick="rvOpen(1)&&render()">✍ Scrittura obbligatoria</button>`;
- return D.set.rvPanel&&rvTn(x)?`<button class=wri onclick="rvOpen(0)&&render()">♪ Toni</button>`:""}
-/* Parte alta del pannello nel ripasso: carta, campo di testo del carattere o sillabe dei toni, esiti e valutazione */
-function rvCard(sy,res){const X=TN,x=padCard(),P=X.step=="ch"&&padOn(),C=X.ch||[],f=V=="home"?"ans":"frAns";
- return `<div class=revbar><button class=g aria-label="Chiudi il pannello" onclick="rvClose()">${ic("x")}</button><span style="flex:1;min-width:0"><b>${X.ob?"Scrittura obbligatoria":"Toni"}</b><br><small class=mu>${X.step=="ch"?"prima il carattere, poi i toni":X.lock?"pinyin e toni":X.x=="infinito"?"Ripasso infinito":"ripasso"}</small></span></div>
- <div id=card class=card data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite>${cardFace(x.c,x.sk,V=="home"?flip:FRF.back)}</div>
- ${P?`<div class=box><b>Scrivi ${P.chars.length>1?"i caratteri, uno alla volta,":"il carattere"} nel pannello</b>${HZTERR?`<p class=mu><small>Riconoscimento non disponibile (vendor/hanzi-strokes.js non caricato): usa il campo di testo.</small></p>`:""}
-  <label><small>Oppure scrivi con la tastiera (tutta la parola)</small><input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false></label></div>`
-  :X.items.length?`<div class=box>${X.ob&&!X.lock?`<small class=mu>Ora i toni</small>`:""}${sy}${X.done?"":`<div class=btns><button class=pri onclick="tnCheck()">Verifica</button></div>`}</div>`:""}
- ${C.length?`<div class=box role=status><b>${C.some(r=>r.v=="no")?"✗ Carattere sbagliato":"✓ Caratteri"}</b>${C.map(r=>`<p><small>${PADV[r.v]} · giusto <span class=zh style="font-size:24px">${esc(r.ch)}</span>${r.typed!=null?` · hai scritto «${esc(r.typed)}»`:r.v!="ok"&&r.top&&r.top.length?` · letto: <span lang=zh-CN>${r.top.slice(0,3).map(esc).join(" ")}</span>`:""}</small></p>`).join("")}</div>`:""}${res}
- ${X.sug?`<p role=status><small>Valutazione suggerita: <b>${RVN[X.sug]} (${GL[X.sug]})</b>. Conferma con i pulsanti o con lo swipe sulla carta, oppure scegline un'altra: decidi tu.${X.x=="infinito"?" Nel Ripasso infinito non cambia il ripasso programmato.":""}</small></p>`:""}
- <div class=rate role=group aria-label="Quanto la ricordi?">${[1,2,3,4].map(g=>`<button class="g${g}${X.sug==g?" sug":""}" onclick=${f}(${g})>${RVN[g]}</button>`).join("")}</div>
- <p><small>Swipe sulla carta: valuti come nel ripasso. Swipe sulla barra del pannello: cambi modalità.</small></p>`}
+function rvDone(){TN.step="done";TN.sug=rvSug(TN.ch&&TN.ch.map(r=>r.v),TN.res,Date.now()-TN.t1,TN.hint);if(V=="home")flip=1;else FRF.back=1}
+/* Modalità carattere: frecce tra i caratteri (i tratti di ognuno restano), «Verifica» riconosce i caratteri uno per uno */
+function rvGo(d){const P=PAD;if(!P)return;P.SS[P.i]=P.S;P.i=Math.max(0,Math.min(P.chars.length-1,P.i+d));P.S=P.SS[P.i]||[];render()}
+function rvVerify(){const X=TN,P=PAD;if(!X||X.step=="done")return;if(X.step=="tn")return tnCheck();P.SS[P.i]=P.S;
+ if(P.kb){const t=P.txt.trim();if(!t)return toast("Scrivi la parola con la tastiera");P.res=[{ch:P.zh,typed:t,v:han(t)==han(P.zh)?"ok":"no"}];return rvChars()}
+ if(!P.SS.some(s=>s&&s.length))return toast("Disegna il carattere, oppure scrivilo con la tastiera");
+ if(!HZT){if(HZTERR){P.kb=1;render();return toast("Riconoscimento non disponibile: usa la tastiera")}P.wait=1;loadStrokes();return toast("Carico i tratti dei caratteri…")}
+ P.res=P.chars.map((ch,j)=>{const S=P.SS[j]||[];if(!S.length)return{ch,top:[],v:"miss"};const r=hzRecognize(S,ch),bs=hzBad(S,ch);
+  return HZT.some(t=>t.ch==ch)?Object.assign({ch,top:r.top,v:hzVerdict(r)},bs?{bs}:{}):{ch,top:r.top,v:"na"}});
+ rvChars()}
+/* Pulisci: tratti del carattere in corso, oppure il tono della sillaba scelta; con la tastiera, il testo */
+function rvClean(){const X=TN;if(!X||X.step=="done")return;
+ if(X.step=="ch"){if(PAD.kb)PAD.txt="";else PAD.S=[];return render()}
+ if(X.kb){X.letters="";X.tones=[];X.sel=0;return render()}tnClear()}
+/* Tastiera ↔ disegno (caratteri: tastiera cinese ↔ scrittura a mano; toni: lettere del pinyin ↔ disegno dei toni) */
+function rvKb(){const X=TN;if(!X||X.step=="done")return;if(X.step=="ch")PAD.kb=1-PAD.kb;else X.kb=1-X.kb;render();
+ const e=$(X.step=="ch"?"#padtxt":"#tnin");if(e&&e.focus)e.focus()}
+function rvHint(){if(!TN||TN.step=="done")return;TN.hint=1;render()}
+/* Pannello dentro la carta. Sul retro (prima della verifica) non c'è: la risposta è già visibile */
+function rvPanel(back){const X=TN,x=padCard(),stop=`onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()"`;
+ if(!X)return `<div class=rvp ${stop}><p class=mu><small>Questa carta non ha un pinyin leggibile: niente da disegnare.</small></p></div>`;
+ const py=x&&x.c.py?`<small class=mu>Suggerimento: <span lang=zh-Latn>${esc(pyPlain(x.c.py))}</span></small>`:"";
+ const btn=(kb,a,b)=>`<div class="btns rvb"><button class=g onclick="rvClean()">Pulisci</button><button class=g onclick="rvKb()">${kb?b:a}</button><button class=g onclick="rvHint()" ${X.hint?"disabled":""}>Suggerimento</button></div>`;
+ if(X.step=="done"){const C=X.ch||[];
+  return `<div class=rvp ${stop}>${C.length?`<div role=status><b>${C.some(r=>r.v=="no"||r.v=="miss")?"✗ Parola sbagliata":"✓ Parola giusta"}</b>${C.map((r,j)=>`<p><small>${C.length>1?j+1+". ":""}${PADV[r.v]} · giusto <span class=zh style="font-size:24px">${esc(r.ch)}</span>${r.typed!=null?` · hai scritto «${esc(r.typed)}»`:r.v!="ok"&&r.top&&r.top.length?` · letto: <span lang=zh-CN>${r.top.slice(0,3).map(esc).join(" ")}</span>`:""}</small></p>`).join("")}</div>`:""}${X.res?tnRes(X):""}
+   ${X.sug?`<p role=status><small>Valutazione suggerita: <b>${RVN[X.sug]} (${GL[X.sug]})</b>${X.hint?", con il suggerimento":""}. Confermala con i pulsanti, i gesti o la tastiera, oppure scegline un'altra: decidi tu.${X.x=="infinito"?" Nel Ripasso infinito non cambia il ripasso programmato.":""}</small></p>`:""}</div>`}
+ if(back)return "";
+ if(X.step=="ch"){const P=PAD,n=P.chars.length;
+  return `<div class="rvp ch" ${stop}><div class=row><b>${n>1?`Carattere ${P.i+1} di ${n}`:"Scrivi il carattere"}</b>${X.hint?py:""}</div>
+  ${HZTERR?`<p class=mu><small>Riconoscimento non disponibile (vendor/hanzi-strokes.js non caricato): usa la tastiera.</small></p>`:""}
+  <div class=rvpa>${P.kb?`<input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false placeholder="Scrivi tutta la parola" aria-label="Scrivi tutta la parola con la tastiera" value="${esc(P.txt)}" oninput="PAD.txt=this.value">`
+   :`<canvas id=padc aria-label="Pannello: scrivi il carattere ${P.i+1} con il dito o il mouse"></canvas>${P.i>0?`<button class="rva l" aria-label="Carattere precedente" onclick="rvGo(-1)">‹</button>`:""}${P.i<n-1?`<button class="rva r" aria-label="Carattere successivo" onclick="rvGo(1)">›</button>`:""}`}</div>
+  ${btn(P.kb,"Tastiera","Scrivi a mano")}<button class=pri onclick="rvVerify()">Verifica</button></div>`}
+ return `<div class=rvp ${stop}>${X.ch?`<small class=mu>Ora i toni</small>`:""}<div id=tnsy class=tnsy>${tnChips()}</div>
+  <div class=rvpa>${X.kb?`<input id=tnin lang=en autocomplete=off autocapitalize=off spellcheck=false placeholder="Lettere del pinyin (v = ü)" aria-label="Lettere del pinyin, senza toni" value="${esc(X.letters)}" oninput="tnLetters(this.value)">`:`<canvas id=tnc aria-label="Pannello: disegna il tono con il dito o il mouse"></canvas>`}</div>
+  ${X.hint&&X.lock?py:""}${X.msg?`<p role=status><small>${esc(X.msg)}</small></p>`:""}
+  ${btn(X.kb,"Tastiera","Disegna toni")}<button class=pri onclick="rvVerify()">Verifica</button><small class=mu>— 1 · ／ 2 · V 3 · ＼ 4 · • neutro</small></div>`}
+/* Sopra i pulsanti di valutazione: interruttore. Sotto: guida dei gesti (chiusa in «Funzionamento gestures» con il pannello acceso) */
+const rvSw=()=>padCard()?`<label class=rvsw><input type=checkbox role=switch ${rvOn()?"checked":""} onchange="rvToggle()"> Disegna i toni${rvOb()?` <small class=mu>· scrittura obbligatoria</small>`:""}</label>`:"";
+const rvGst=t=>rvOn()?`<details class=gst ${GSTO?"open":""} ontoggle="GSTO=this.open"><summary>Funzionamento gestures</summary><p><small>${t} Nel pannello dei toni: — linea = 1° tono · ／ salita = 2° · V = 3° · ＼ discesa = 4° · • punto = tono neutro.</small></p></details>`:`<p><small>${t}</small></p>`;
+/* Classi della carta: rimpicciolita con il pannello, animazione una volta sola dopo l'interruttore */
+function rvCls(){const a=RVA;RVA="";return(rvOn()?" dr":"")+(a?" rv"+a:"")}
 /* Statistiche e CSV dei toni */
 function tnStats(L,hbar,box){const T=L.filter(l=>l.k=="t");
  if(!T.length)return `<div class=box><b>Toni</b><p class=mu>Nessun dato ancora.</p></div>`;
@@ -1716,8 +1768,8 @@ const SETS=[
  {k:"wrGram",s:"scr",l:"Vocaboli ↔ grammatica",h:"0 = il testo serve solo per i vocaboli, 100 = solo per la grammatica. Cambia le istruzioni del messaggio, non le parole scelte.",t:"range",min:0,max:100,step:5,def:50,f:v=>v+" su 100"},
  {k:"wrPanel",s:"scr",tn:1,l:"Attiva pannello di scrittura",h:"Pannello per disegnare i toni del pinyin, sotto la carta sul telefono e accanto su tablet o in orizzontale. Spento, la sezione è come prima.",t:"bool",def:false},
  {k:"tnMode",s:"scr",tn:1,l:"Modalità del pannello",h:"Solo tono: disegni il tono delle sillabe mostrate. Lettere + tono: scrivi le lettere con la tastiera, poi disegni il tono. Si cambia anche con lo swipe sulla barra del pannello.",t:"sel",o:TN_MODES,def:"solo"},
- {k:"rvPanel",s:"rip",l:"Pannello dei toni nel ripasso",h:"Pulsante «♪ Toni» sulle carte con il pinyin, nel ripasso e nel Ripasso infinito: disegni i toni nel pannello, «Verifica» suggerisce una valutazione e la confermi tu. Nel Ripasso infinito gli esiti vanno solo nelle statistiche dei toni.",t:"bool",def:false},
- {k:"rvWrite",s:"rip",l:"Scrittura obbligatoria",h:"Nel ripasso scrivi la faccia nascosta prima di valutare. Vedi la traduzione (o senti l'audio): scrivi il carattere nel pannello, poi i toni. Vedi il carattere: scrivi pinyin e toni. L'esito suggerisce una valutazione e la confermi tu.",t:"bool",def:false},
+ {k:"rvDraw",s:"rip",l:"Disegna i toni",h:"Pannello dentro la carta, nel ripasso e nel Ripasso infinito (si accende anche dall'interruttore sulla carta): disegni i toni o scrivi il pinyin, e sulle carte Produzione e Ascolto prima il carattere. «Verifica» suggerisce una valutazione e la confermi tu. Nel Ripasso infinito gli esiti vanno solo nelle statistiche.",t:"bool",def:false},
+ {k:"rvWrite",s:"rip",l:"Scrittura obbligatoria",h:"Nel ripasso il pannello «Disegna i toni» è aperto su ogni carta (l'interruttore sulla carta lo chiude solo per quella). Vedi la traduzione (o senti l'audio): scrivi il carattere, poi i toni. Vedi il carattere: scrivi pinyin e toni. L'esito suggerisce una valutazione e la confermi tu.",t:"bool",def:false},
  {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},

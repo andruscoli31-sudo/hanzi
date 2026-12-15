@@ -3,7 +3,7 @@
    o vuoto, persistenza e spazio usato nelle Impostazioni. IndexedDB finto in tests/harness.js (fakeIDB). */
 const test = require("node:test"), assert = require("node:assert");
 const { makeApp, card, st, data, DAY } = require("../harness");
-const NOW = Date.UTC(2026, 11, 16, 9), K = "hanzisrs.v1";
+const NOW = Date.UTC(2026, 11, 16, 9), K = "hanzisrs.v1", BKV = () => "hanzisrs.backup-v" + makeApp().run("SCHEMA") + "-";
 const IMG = "data:image/jpeg;base64," + "A".repeat(200000);
 
 /* Dati di prova come li lascia la versione 19 in localStorage: parole, ripasso, registro, testi, immagine caricata a mano */
@@ -65,17 +65,17 @@ test("spostamento da localStorage: backup prima, nulla si perde (parole, ripasso
   assert.equal(app.store["hanzisrs.backup-v19-2026-12-01T10-00-00"], undefined, "…e lasciano localStorage");
   assert.equal(app.store.hanzi_email, "a@b.c", "le chiavi piccole restano");
   assert.equal(JSON.parse(app.store[K]).store, "idb");
-  assert.ok([...idb.data.keys()].some(k => k.startsWith("hanzisrs.backup-v20-")), "backup della migrazione di schema 19 → 20");
+  assert.ok([...idb.data.keys()].some(k => k.startsWith(BKV())), "backup della migrazione di schema dalla 19");
   const D = app.D();
   assert.equal(D.schemaVersion, app.run("SCHEMA"));
-  assert.equal(app.run("SCHEMA"), 20);
+  assert.ok(app.run("SCHEMA") >= 20);
   assert.equal(sum(D), sum(d), "parole, ripasso, registro e testi uguali");
   assert.equal(D.set.theme, "dark");
   assert.equal(app.run("D.migrationBlocked"), undefined);
   /* un salvataggio dopo lo spostamento scrive nell'archivio, non in localStorage */
   app.run("save()");
   await app.idle();
-  assert.equal(JSON.parse(idb.data.get(K)).schemaVersion, 20);
+  assert.equal(JSON.parse(idb.data.get(K)).schemaVersion, app.run("SCHEMA"));
   assert.ok(app.store[K].length < 5000);
   /* riavvio: nessun nuovo spostamento, dati uguali */
   const b = open(idb, Object.assign({}, app.store));
@@ -94,7 +94,7 @@ test("spostamento non riuscito: l'app resta sui dati di prima, messaggio chiaro,
   assert.equal(idb.data.has(K), false, "niente di parziale nell'archivio");
   assert.equal(app.run("STDB"), null, "si lavora su localStorage");
   assert.equal(sum(app.D()), sum(d));
-  assert.ok(Object.keys(app.store).some(k => k.startsWith("hanzisrs.backup-v20-")), "backup della migrazione di schema in localStorage");
+  assert.ok(Object.keys(app.store).some(k => k.startsWith(BKV())), "backup della migrazione di schema in localStorage");
   /* l'app si usa: il salvataggio va in localStorage */
   app.run("D.cards[1].it='gatto (micio)';save()");
   assert.equal(JSON.parse(app.store[K]).cards[1].it, "gatto (micio)");
@@ -154,7 +154,7 @@ test("senza IndexedDB tutto resta in localStorage come prima", () => {
   assert.equal(sum(app.D()), sum(d));
   app.run("save()");
   assert.equal(JSON.parse(app.store[K]).cards.length, 42);
-  assert.ok(app.run("bkKeys()").some(k => k.startsWith("hanzisrs.backup-v20-")));
+  assert.ok(app.run("bkKeys()").some(k => k.startsWith(BKV())));
 });
 
 test("Impostazioni: persistenza richiesta e spazio usato", async () => {

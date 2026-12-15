@@ -1,6 +1,7 @@
 /* Fasi B + C: pannello dei toni nel ripasso e nel Ripasso infinito, scrittura obbligatoria (carattere → pad e toni, carattere mostrato
    → pinyin e toni), valutazione suggerita che si conferma, registro separato (k:"c" caratteri, k:"t" toni), tratti difficili,
-   statistiche «Scrittura e toni» in sola lettura, CSV dei caratteri, migrazione v18 → v19 */
+   statistiche «Scrittura e toni» in sola lettura, CSV dei caratteri, migrazioni.
+   Fase B nuova (v21): interruttore «Disegna i toni» sulla carta, pannello dentro la carta, tastiera ↔ disegno, frecce tra i caratteri */
 const test = require("node:test"), assert = require("node:assert");
 const fs = require("fs"), path = require("path");
 const { makeApp, card, st, data, DAY } = require("../harness");
@@ -15,12 +16,12 @@ function deck(set = {}, sk = "recognition", extra = {}) {
   const C = [card({ id: "a", zh: "你好", py: "nǐ hǎo", it: "ciao" }), card({ id: "m", zh: "猫", py: "māo", it: "gatto" }), card({ id: "x", zh: "好", py: "???", it: "bene" })];
   const S = sk == "production" ? { "m:production": st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000), m: st(NOW - 20 * DAY, NOW - 10 * DAY, NOW + 9 * DAY), a: st(NOW - 20 * DAY, NOW - 10 * DAY, NOW + 9 * DAY) }
     : sk == "x" ? { x: st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000) } : { a: st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000) };
-  return data(C, S, Object.assign({ schemaVersion: 20, log: [], set: Object.assign({ skills: ["recognition", "production"], hskAuto: false, skillOrder: ["recognition", "production", "pinyin", "listening"] }, set) }, extra));
+  return data(C, S, Object.assign({ schemaVersion: 21, log: [], set: Object.assign({ skills: ["recognition", "production"], hskAuto: false, skillOrder: ["recognition", "production", "pinyin", "listening"] }, set) }, extra));
 }
 const STROKES = fs.readFileSync(path.join(ROOT, "vendor", "hanzi-strokes.js"), "utf8");
 const withPad = app => { app.run(STROKES); app.run("loadStrokes();setTimeout=(f)=>{f();return 0}"); return app };
 const fake = (app, ch, o = {}) => JSON.parse(app.run(`(()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  const l=window.__L||(window.__L=new Map(${JSON.stringify(JSON.parse(STROKES.slice(STROKES.indexOf("=") + 1, STROKES.lastIndexOf(";"))).split("\n").filter(l => "猫水".includes(l[0])).map(l => [l[0], l.slice(1)]))}));
+  const l=window.__L||(window.__L=new Map(${JSON.stringify(JSON.parse(STROKES.slice(STROKES.indexOf("=") + 1, STROKES.lastIndexOf(";"))).split("\n").filter(l => "猫水你好".includes(l[0])).map(l => [l[0], l.slice(1)]))}));
   const t=l.get(${JSON.stringify(ch)}),S=[];for(let k=0;k<t.length;k+=10){const p=[];for(let j=0;j<5;j++)p.push([HZA.indexOf(t[k+j*2])*16*.3+40+(r()-.5)*8,HZA.indexOf(t[k+j*2+1])*16*.3+30+(r()-.5)*8]);S.push(p)}
   ${o.drop ? "S.splice(1,1);" : ""}return JSON.stringify(S)})()`));
 
@@ -42,86 +43,151 @@ test("valutazione suggerita (rvSug): caratteri, toni, tempo", () => {
   assert.equal(s(["ok", "miss"], [ok, ok], 1000), 1, "carattere non scritto → Again");
 });
 
-test("impostazioni spente di default: ripasso come prima, nessun pulsante ♪ Toni né pannello", () => {
+/* Mazzo con una parola di due caratteri (你好) in Produzione da ripassare */
+const deck2 = (set = {}) => data([card({ id: "a", zh: "你好", py: "nǐ hǎo", it: "ciao" })], { "a:production": st(NOW - 9 * DAY, NOW - 5 * DAY, NOW - 1000), a: st(NOW - 20 * DAY, NOW - 10 * DAY, NOW + 9 * DAY) },
+  { schemaVersion: 21, log: [], set: Object.assign({ skills: ["recognition", "production"], hskAuto: false, skillOrder: ["recognition", "production", "pinyin", "listening"] }, set) });
+const rev = app => { app.run("REV=1;flip=0;go('home')"); return app.main() };
+
+test("interruttore «Disegna i toni»: spento di default sopra i pulsanti; acceso → carta ridotta con animazione e guida chiusa; spento → carta normale", () => {
   const app = makeApp({ now: NOW, data: deck() });
-  assert.equal(app.run("D.set.rvPanel"), false); assert.equal(app.run("D.set.rvWrite"), false);
-  app.run("REV=1;flip=0;go('home')");
-  const h = app.main();
-  assert.ok(h.includes("id=card") && !h.includes("♪ Toni") && !h.includes("class=tnw") && !h.includes("Scrittura obbligatoria"));
+  assert.equal(app.run("D.set.rvDraw"), false); assert.equal(app.run("D.set.rvWrite"), false);
+  let h = rev(app);
+  assert.ok(h.includes("class=rvsw") && h.indexOf("Disegna i toni") < h.indexOf("class=rate") && h.indexOf("id=card") < h.indexOf("class=rvsw"), "interruttore tra la carta e i pulsanti");
+  assert.ok(!h.includes("checked") && !h.includes("class=rvp") && h.includes('class="card"') && h.includes("<p><small>Tocca la carta"), "spento: ripasso come prima");
   assert.equal(app.run("TN"), null);
+  app.run("rvToggle()");
+  h = app.main();
+  assert.equal(app.run("D.set.rvDraw"), true);
+  assert.ok(h.includes('class="card dr rvin"') && h.includes("checked") && h.includes("class=rvp") && h.includes("<canvas id=tnc"), "acceso: carta ridotta con animazione, pannello dentro la carta");
+  assert.ok(h.indexOf("class=rvp") < h.indexOf("class=rvsw"), "il pannello è dentro la carta");
+  assert.ok(h.includes("<summary>Funzionamento gestures</summary><p><small>Tocca la carta") && h.includes("• punto = tono neutro"), "guida dei gesti chiusa, con il punto = neutro");
+  app.run("render()");
+  assert.ok(app.main().includes('class="card dr"'), "l'animazione parte una volta sola");
+  app.run("GSTO=true;render()"); assert.ok(app.main().includes("<details class=gst open "), "la guida si riapre e resta aperta");
+  /* resta tra le sessioni: nuova apertura dell'app con gli stessi dati */
+  const b = makeApp({ now: NOW, storage: Object.assign({}, app.store) });
+  assert.ok(rev(b).includes("class=rvp") && b.run("!!D.set.rvDraw"));
+  app.run("rvToggle()");
+  h = app.main();
+  assert.ok(!app.run("D.set.rvDraw") && app.run("TN") === null && h.includes('class="card rvout"') && !h.includes("class=rvp"), "spento: pannello chiuso, carta normale");
   app.run("go('set')");
-  assert.ok(app.main().includes("Pannello dei toni nel ripasso") && app.main().includes("Scrittura obbligatoria"), "voci in Impostazioni");
+  assert.ok(app.main().includes("Disegna i toni") && app.main().includes("Scrittura obbligatoria"), "voci in Impostazioni");
 });
 
-test("ripasso con il pannello: Verifica suggerisce, FSRS cambia solo alla conferma, toni nel registro (x:ripasso)", () => {
-  const app = makeApp({ now: NOW, data: deck({ rvPanel: true }) });
-  app.run("REV=1;flip=0;go('home')");
-  assert.ok(app.main().includes("♪ Toni"));
+test("tastiera ↔ disegno, Pulisci e Suggerimento", () => {
+  const app = makeApp({ now: NOW, data: deck({ rvDraw: true }) });
+  let h = rev(app);
+  assert.ok(h.includes(">Pulisci<") && h.includes(">Tastiera<") && h.includes(">Suggerimento<") && h.includes(">Verifica<"));
+  assert.ok(h.includes(">1</button>") && h.includes(">2</button>") && !h.includes(">ni<"), "senza lettere le sillabe non si vedono");
+  draw(app, 3);
+  assert.ok(app.main().includes(">ˇ</button>"), "tono disegnato sulla prima sillaba");
+  app.run("tnSel(0);rvClean()"); assert.equal(app.run("TN.tones[0]"), undefined, "Pulisci toglie il tono della sillaba scelta");
+  app.run("rvKb()"); h = app.main();
+  assert.ok(h.includes("<input id=tnin") && h.includes(">Disegna toni<") && !h.includes("id=tnc"), "«Tastiera» apre il campo, il pulsante diventa «Disegna toni»");
+  assert.ok(/class=rvpa><input id=tnin/.test(h), "stesso riquadro del disegno");
+  app.run("tnLetters('nihao')"); assert.equal(app.run("tnM()"), "lettere");
+  app.run("rvKb()"); h = app.main();
+  assert.ok(h.includes("<canvas id=tnc") && h.includes(">Tastiera<") && h.includes(">ni</button>") && h.includes(">hao</button>"), "«Disegna toni» torna al disegno con le sillabe scritte");
+  app.run("rvKb();rvClean()"); assert.equal(app.run("TN.letters"), "", "Pulisci con la tastiera svuota il campo");
+  /* Suggerimento: pinyin senza segni, la valutazione suggerita non va oltre «Bene» */
+  const b = makeApp({ now: NOW, data: deck({ rvDraw: true }) });
+  rev(b); b.run("rvHint()"); h = b.main();
+  assert.ok(h.includes(">ni</button>") && h.includes(">hao</button>") && /onclick="rvHint\(\)" disabled/.test(h));
+  b.setNow(NOW + 3000); draw(b, 3); draw(b, 3); b.run("rvVerify()");
+  assert.equal(b.run("TN.sug"), 3); assert.ok(b.main().includes("con il suggerimento"));
+});
+
+test("ripasso: Verifica suggerisce, FSRS cambia solo alla conferma, toni nel registro (x:ripasso)", () => {
+  const app = makeApp({ now: NOW, data: deck({ rvDraw: true }) });
+  rev(app);
   const srs0 = JSON.stringify(app.run("D.srs"));
-  app.run("rvOpen(0)&&render()");
-  let h = app.main();
-  assert.ok(h.includes("class=tnw") && h.includes("id=card") && h.includes('data-word="a"') && h.includes("id=tnc") && h.includes(">ni<") && h.includes(">hao<"), "carta in alto, pannello, sillabe");
-  assert.ok(h.includes("Solo tono") && h.includes("onclick=ans(1)") && h.includes("Verifica"), "modalità e pulsanti di valutazione");
   app.setNow(NOW + 20000);
-  draw(app, 3); draw(app, 3); app.run("tnCheck()");
+  draw(app, 3); draw(app, 3); app.run("rvVerify()");
   assert.equal(app.run("TN.sug"), 3); assert.equal(app.run("flip"), 1, "la carta si gira e mostra la risposta");
-  h = app.main();
+  let h = app.main();
   assert.ok(h.includes('class="g3 sug" onclick=ans(3)') && h.includes("Valutazione suggerita: <b>Bene (Good)</b>") && h.includes("✓ Toni corretti"));
+  assert.ok(h.indexOf("✓ Toni corretti") < h.indexOf("class=rvsw"), "esito dentro la carta");
   assert.equal(JSON.stringify(app.run("D.srs")), srs0, "nessun cambio di FSRS senza conferma");
-  assert.deepEqual(J(app.run("D.log")).map(l => [l.k, l.id, l.zh, l.sy, l.e, l.g, l.ok, l.x]), [["t", "a", "你", "ni", 3, 3, 1, "ripasso"], ["t", "a", "好", "hao", 3, 3, 1, "ripasso"]]);
+  assert.deepEqual(J(app.run("D.log")).map(l => [l.k, l.id, l.zh, l.sy, l.e, l.g, l.ok, l.m, l.x]), [["t", "a", "你", "ni", 3, 3, 1, "solo", "ripasso"], ["t", "a", "好", "hao", 3, 3, 1, "solo", "ripasso"]]);
   app.run("ans(3)");
   assert.notEqual(JSON.stringify(app.run("D.srs")), srs0, "conferma: FSRS aggiornato");
   assert.equal(J(app.run("D.log")).filter(l => l.k == "s").length, 1);
-  assert.equal(app.run("TN"), null, "carta successiva: pannello chiuso");
+  /* errori → Difficile o Non la so */
+  const e = makeApp({ now: NOW, data: deck({ rvDraw: true }) });
+  rev(e); draw(e, 3); draw(e, 4); e.run("rvVerify()"); assert.equal(e.run("TN.sug"), 2);
+  e.run("flip=0;TN=null;render()"); draw(e, 1); draw(e, 1); e.run("rvVerify()");
+  assert.equal(e.run("TN.sug"), 1); assert.ok(e.main().includes('class="g1 sug" onclick=ans(1)'));
+  /* retro prima della verifica: il pannello non c'è, la risposta è visibile; torna sul fronte */
+  e.run("flip=0;TN=null;render();doFlip()"); assert.ok(!e.main().includes("class=rvp"));
+  e.run("doFlip()"); assert.ok(e.main().includes("class=rvp"));
+  /* carta senza pinyin leggibile: messaggio nel pannello */
+  const x = makeApp({ now: NOW, data: deck({ rvDraw: true }, "x") });
+  assert.ok(rev(x).includes("non ha un pinyin leggibile"));
 });
 
-test("ripasso con il pannello: errori → Hard o Again; swipe sulla barra cambia modalità; carte senza pinyin leggibile senza pulsante", () => {
-  const app = makeApp({ now: NOW, data: deck({ rvPanel: true }) });
-  app.run("REV=1;flip=0;go('home');rvOpen(0)&&render()");
-  draw(app, 3); draw(app, 4); app.run("tnCheck()");
-  assert.equal(app.run("TN.sug"), 2);
-  app.run("flip=0;TN=null;rvOpen(0)&&render()");
-  draw(app, 1); draw(app, 1); app.run("tnCheck()");
-  assert.equal(app.run("TN.sug"), 1); assert.ok(app.main().includes('class="g1 sug" onclick=ans(1)'));
-  app.run("flip=0;TN=null;rvOpen(0)&&render();tnMode(1)");
-  assert.equal(app.run("D.set.tnMode"), "lettere"); assert.ok(app.main().includes("<input id=tnin"));
-  app.run("tnMode(-1)");
-  const b = makeApp({ now: NOW, data: deck({ rvPanel: true }, "x") });
-  b.run("REV=1;flip=0;go('home')");
-  assert.equal(b.run("cur.id"), "x"); assert.ok(!b.main().includes("♪ Toni"));
+test("modalità carattere: frecce tra i caratteri, stesso riquadro, verifica carattere per carattere, esito della parola alla fine", () => {
+  const app = withPad(makeApp({ now: NOW, voices: [{ lang: "zh-CN" }], data: deck2({ rvDraw: true }) }));
+  let h = rev(app);
+  assert.equal(app.run("CURSK"), "production");
+  assert.ok(app.run("TN.step") == "ch" && h.includes('class="rvp ch"') && h.includes("Carattere 1 di 2") && /class=rvpa><canvas id=padc/.test(h) && h.includes("ciao"), "pad nello stesso riquadro, si vede la traduzione");
+  assert.ok(h.includes('onclick="rvGo(1)"') && !h.includes('onclick="rvGo(-1)"'), "solo la freccia a destra sul primo carattere");
+  const S1 = fake(app, "你");
+  app.run(`PAD.S=${JSON.stringify(S1)};rvGo(1)`); h = app.main();
+  assert.ok(h.includes("Carattere 2 di 2") && h.includes('onclick="rvGo(-1)"') && !h.includes('onclick="rvGo(1)"') && app.run("PAD.S.length") == 0);
+  app.run("rvGo(-1)"); assert.equal(app.run("PAD.S.length"), S1.length, "tornando indietro i tratti ci sono ancora");
+  assert.equal(J(app.run("D.log")).length, 0, "nessun esito prima della verifica");
+  app.run(`rvGo(1);PAD.S=${JSON.stringify(fake(app, "好"))}`);
+  app.setNow(NOW + 3000); app.run("rvVerify()");
+  let L = J(app.run("D.log"));
+  assert.deepEqual(L.map(l => [l.k, l.id, l.zh, l.got, l.v, l.ok, l.x]), [["c", "a", "你", "你", "ok", 1, "ripasso"], ["c", "a", "好", "好", "ok", 1, "ripasso"]], "un esito per carattere");
+  assert.equal(L[0].ms, 3000); assert.ok(Array.isArray(L[0].bs));
+  h = app.main();
+  assert.ok(app.run("TN.step") == "tn" && h.includes("Ora i toni") && /class=rvpa><canvas id=tnc/.test(h), "poi i toni, stesse proporzioni");
+  draw(app, 3); draw(app, 3); app.run("rvVerify()");
+  assert.equal(app.run("TN.sug"), 4, "tutto giusto e veloce → Facile");
+  h = app.main();
+  assert.ok(h.includes("✓ Parola giusta") && h.includes("1. ✓ corretto") && h.includes("2. ✓ corretto") && h.includes('class="g4 sug" onclick=ans(4)'));
+  /* secondo carattere non scritto → esito della parola sbagliato, Non la so */
+  const b = withPad(makeApp({ now: NOW, voices: [{ lang: "zh-CN" }], data: deck2({ rvDraw: true }) }));
+  rev(b); b.run(`PAD.S=${JSON.stringify(fake(b, "你"))};rvVerify()`);
+  assert.deepEqual(J(b.run("D.log")).map(l => [l.v, l.ok]), [["ok", 1], ["miss", 0]]);
+  draw(b, 3); draw(b, 3); b.run("rvVerify()");
+  assert.equal(b.run("TN.sug"), 1); assert.ok(b.main().includes("✗ Parola sbagliata") && b.main().includes("✗ non scritto"));
+  /* tastiera al posto del disegno */
+  const c = makeApp({ now: NOW, data: deck2({ rvDraw: true }) });
+  rev(c); c.run("rvKb()"); h = c.main();
+  assert.ok(/class=rvpa><input id=padtxt/.test(h) && h.includes(">Scrivi a mano<"));
+  c.run("PAD.txt='你好';rvVerify()");
+  assert.deepEqual(J(c.run("D.log")).map(l => [l.k, l.zh, l.got, l.v, "bs" in l]), [["c", "你好", "你好", "ok", false]]);
 });
 
-test("Ripasso infinito: pannello solo nel registro dei toni (x:infinito), D.srs mai toccato", () => {
-  const app = makeApp({ now: NOW, data: deck({ rvPanel: true }) });
+test("Ripasso infinito: pannello solo nel registro (x:infinito), D.srs mai toccato, interruttore anche qui", () => {
+  const app = makeApp({ now: NOW, data: deck({ rvDraw: true }) });
   const srs0 = JSON.stringify(app.run("D.srs"));
   app.run("FRF.sk='recognition';frOpen();render()");
   assert.equal(app.run("FRF.cur.c.id"), "a", "l'unica parola studiata");
-  assert.ok(app.main().includes("♪ Toni"));
-  app.run("rvOpen(0)&&render()");
-  assert.equal(app.run("TN.x"), "infinito"); assert.ok(app.main().includes("onclick=frAns(3)") && app.main().includes("Ripasso infinito"));
-  draw(app, 3); draw(app, 3); app.run("tnCheck()");
-  assert.equal(app.run("FRF.back"), 1); assert.ok(app.main().includes("Nel Ripasso infinito non cambia il ripasso programmato"));
+  let h = app.main();
+  assert.ok(app.run("TN.x") == "infinito" && h.includes('class="card inf dr"') && h.includes("class=rvp") && h.includes("class=rvsw") && h.includes("onclick=frAns(3)"));
+  draw(app, 3); draw(app, 3); app.run("rvVerify()");
+  assert.equal(app.run("FRF.back"), 1); assert.ok(app.main().includes("Nel Ripasso infinito non cambia il ripasso programmato") && app.main().includes('class="g3 sug" onclick=frAns(3)'));
   assert.deepEqual(J(app.run("D.log")).map(l => [l.k, l.x, l.ok]), [["t", "infinito", 1], ["t", "infinito", 1]]);
   app.run("frAns(3)");
-  assert.equal(JSON.stringify(app.run("D.srs")), srs0);
-  assert.equal(app.run("TN"), null);
+  assert.equal(JSON.stringify(app.run("D.srs")), srs0, "D.srs mai toccato");
+  assert.ok(app.run("!TN||TN.done==0&&!TN.res"), "carta successiva (a caso): pannello nuovo, o messaggio se non ha pinyin");
+  app.run("rvToggle()"); assert.equal(app.run("D.set.rvDraw"), false); assert.ok(!app.main().includes("class=rvp"));
 });
 
-test("scrittura obbligatoria, carattere mostrato: pannello aperto da solo, pinyin e toni in «Lettere + tono» fissa", () => {
+test("scrittura obbligatoria nel nuovo pannello: carattere mostrato → lettere e toni; l'interruttore chiude solo la carta in corso", () => {
   const app = makeApp({ now: NOW, data: deck({ rvWrite: true }) });
-  app.run("REV=1;flip=0;go('home')");
-  let h = app.main();
-  assert.ok(app.run("TN.ob") == 1 && h.includes("class=tnw") && h.includes("Scrittura obbligatoria") && h.includes("<input id=tnin") && h.includes("fissa nella scrittura obbligatoria"));
-  assert.ok(h.includes('<div class=zh>你好</div>'), "si vede il carattere");
-  app.run("tnMode(1)"); assert.equal(app.run("D.set.tnMode"), "solo", "modalità fissa");
-  /* chiusura a mano: non si riapre su questa carta, resta il pulsante per riaprirla */
-  app.run("rvClose()");
-  assert.equal(app.run("TN"), null); h = app.main();
-  assert.ok(!h.includes("class=tnw") && h.includes("✍ Scrittura obbligatoria"));
-  app.run("render()"); assert.equal(app.run("TN"), null);
-  app.run("rvOpen(1)&&render()"); assert.equal(app.run("TN.lock"), "lettere");
+  let h = rev(app);
+  assert.ok(app.run("TN.ob") == 1 && app.run("TN.lock") == "lettere" && h.includes("class=rvp") && h.includes("<input id=tnin") && h.includes("scrittura obbligatoria") && h.includes("checked"), "aperto da solo, con la tastiera");
+  assert.ok(h.includes("<div class=zh>你好</div>"), "si vede il carattere");
+  app.run("rvToggle()");
+  assert.equal(app.run("TN"), null); assert.equal(app.run("D.set.rvDraw"), false, "l'impostazione non cambia");
+  app.run("render()"); assert.ok(!app.main().includes("class=rvp"), "resta chiuso su questa carta");
+  app.run("rvToggle()"); assert.equal(app.run("TN.lock"), "lettere");
   const srs0 = JSON.stringify(app.run("D.srs"));
-  app.run("tnLetters('nihao')"); app.run("tnSel(0)"); draw(app, 3); draw(app, 3); app.run("tnCheck()");
+  app.run("tnLetters('nihao');rvKb();tnSel(0)"); draw(app, 3); draw(app, 3); app.run("rvVerify()");
   assert.equal(app.run("TN.sug"), 3);
   assert.deepEqual(J(app.run("D.log")).map(l => [l.k, l.x, l.m, l.ok]), [["t", "obbligatoria", "lettere", 1], ["t", "obbligatoria", "lettere", 1]]);
   assert.equal(JSON.stringify(app.run("D.srs")), srs0);
@@ -129,37 +195,22 @@ test("scrittura obbligatoria, carattere mostrato: pannello aperto da solo, pinyi
   assert.equal(J(app.run("D.log")).filter(l => l.k == "s")[0].g, 2, "decide chi studia");
 });
 
-test("scrittura obbligatoria, traduzione mostrata: prima il carattere nel pannello (k:\"c\" con i tratti difficili), poi i toni", () => {
+test("scrittura obbligatoria, traduzione mostrata: prima il carattere (k:\"c\" con i tratti difficili), poi i toni", () => {
   const app = withPad(makeApp({ now: NOW, voices: [{ lang: "zh-CN" }], data: deck({ rvWrite: true }, "production") }));
-  app.run("REV=1;flip=0;go('home')");
-  assert.equal(app.run("CURSK"), "production");
-  let h = app.main();
-  assert.ok(app.run("TN.step") == "ch" && h.includes("<canvas id=padc") && h.includes("Scrivi il carattere") && h.includes("gatto") && !h.includes("id=tnc"), "pad nel pannello, si vede la traduzione");
+  let h = rev(app);
+  assert.ok(app.run("TN.step") == "ch" && h.includes("<canvas id=padc") && h.includes("Scrivi il carattere") && h.includes("gatto"));
   app.setNow(NOW + 3000);
-  app.run(`PAD.S=${JSON.stringify(fake(app, "猫"))};padCheck()`);
-  let L = J(app.run("D.log"));
-  assert.equal(L.length, 1);
+  app.run(`PAD.S=${JSON.stringify(fake(app, "猫"))};rvVerify()`);
+  const L = J(app.run("D.log"));
   assert.deepEqual([L[0].k, L[0].id, L[0].zh, L[0].got, L[0].v, L[0].ok, L[0].x, L[0].ms], ["c", "m", "猫", "猫", "ok", 1, "obbligatoria", 3000]);
   assert.deepEqual(L[0].bs, [], "tratti puliti: nessun tratto difficile");
-  h = app.main();
-  assert.ok(app.run("TN.step") == "tn" && h.includes("id=tnc") && h.includes("Ora i toni") && h.includes(">mao<"));
-  draw(app, 1); app.run("tnCheck()");
-  assert.equal(app.run("TN.sug"), 4, "tutto giusto e veloce → Easy");
-  h = app.main();
-  assert.ok(h.includes("✓ Caratteri") && h.includes('class="g4 sug" onclick=ans(4)'));
+  draw(app, 1); app.run("rvVerify()");
+  assert.equal(app.run("TN.sug"), 4);
   assert.deepEqual(J(app.run("D.log")).map(l => [l.k, l.x]), [["c", "obbligatoria"], ["t", "obbligatoria"]]);
-  /* carattere sbagliato con un tratto in meno → Again; bs segna il tratto mancante */
-  app.run("ans(1)");
   const b = withPad(makeApp({ now: NOW, voices: [{ lang: "zh-CN" }], data: deck({ rvWrite: true }, "production") }));
-  b.run("REV=1;flip=0;go('home')");
-  b.run(`PAD.S=${JSON.stringify(fake(b, "水"))};padCheck()`);
-  draw(b, 1); b.run("tnCheck()");
-  assert.equal(b.run("TN.sug"), 1);
-  assert.ok(b.main().includes("✗ Carattere sbagliato") && b.main().includes("letto:"));
-  /* tastiera */
-  const c = makeApp({ now: NOW, data: deck({ rvWrite: true }, "production") });
-  c.run("REV=1;flip=0;go('home');$('#padtxt').value='猫';padCheck()");
-  assert.deepEqual(J(c.run("D.log")).map(l => [l.k, l.zh, l.got, l.v, "bs" in l]), [["c", "猫", "猫", "ok", false]]);
+  rev(b); b.run(`PAD.S=${JSON.stringify(fake(b, "水"))};rvVerify()`);
+  draw(b, 1); b.run("rvVerify()");
+  assert.equal(b.run("TN.sug"), 1); assert.ok(b.main().includes("✗ Parola sbagliata") && b.main().includes("letto:"));
 });
 
 test("tratti difficili (hzBad): tratti puliti → [], tratto mancante segnato, carattere senza modello → null", () => {
@@ -255,7 +306,7 @@ test("scheda della parola: solo le valutazioni, esclusi caratteri e toni (k:\"c\
 
 test("migrazione da v18 alla versione attuale: backup completo, nessun dato cambia, impostazioni nuove spente", () => {
   const d = deck({}, "recognition", { schemaVersion: 18, log: logData() });
-  delete d.set.rvPanel; delete d.set.rvWrite;
+  delete d.set.rvDraw; delete d.set.rvWrite;
   const before = J(d);
   const app = makeApp({ now: NOW, data: d });
   const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + app.run("SCHEMA") + "-"));
@@ -264,5 +315,20 @@ test("migrazione da v18 alla versione attuale: backup completo, nessun dato camb
   const D = app.run("D");
   assert.equal(D.schemaVersion, app.run("SCHEMA"));
   assert.deepEqual(J([D.cards, D.srs, D.log]), [before.cards, before.srs, before.log]);
-  assert.equal(D.set.rvPanel, false); assert.equal(D.set.rvWrite, false);
+  assert.equal(D.set.rvDraw, false); assert.equal(D.set.rvWrite, false);
+});
+
+test("migrazione v20 → v21: «Pannello dei toni nel ripasso» acceso diventa «Disegna i toni» acceso, backup prima, nessun dato cambia", () => {
+  const on = deck({ rvPanel: true, rvWrite: true }, "recognition", { schemaVersion: 20, log: logData(), setU: { rvPanel: NOW - DAY } });
+  delete on.set.rvDraw;
+  const before = J(on), app = makeApp({ now: NOW, data: on }), D = app.run("D");
+  assert.equal(app.run("SCHEMA"), 21);
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v21-"));
+  assert.equal(bk.length, 1); assert.deepEqual(JSON.parse(app.store.getItem(bk[0])), before);
+  assert.equal(D.set.rvDraw, true); assert.equal("rvPanel" in D.set, false); assert.equal(D.set.rvWrite, true);
+  assert.deepEqual(J(D.setU), { rvDraw: NOW - DAY });
+  assert.deepEqual(J([D.cards, D.srs, D.log]), [before.cards, before.srs, before.log]);
+  const off = deck({ rvPanel: false }, "recognition", { schemaVersion: 20 });
+  delete off.set.rvDraw;
+  assert.equal(makeApp({ now: NOW, data: off }).run("D.set.rvDraw"), false);
 });
