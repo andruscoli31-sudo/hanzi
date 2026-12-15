@@ -75,7 +75,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-
 .ring{flex:none}.ring circle{fill:none;stroke-width:12}.ring .rb{stroke:var(--bg2)}.ring .rf{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset .6s ease}.ring text{fill:var(--fg);font:700 26px var(--font)}.ring .rs{fill:var(--mu);font:500 12px var(--font)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{border-radius:var(--rp);padding:2px 10px;font-size:12px;font-weight:600;border:1.5px solid var(--vc);color:var(--vc)}
 .big{width:100%;font-size:18px;padding:16px;border-radius:var(--r2);margin:var(--sp4) 0 var(--sp2)}
-.wrs{margin:var(--sp2) 0}.tnw{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);overflow:hidden;z-index:80;background:var(--bg);display:grid;grid-template-rows:minmax(0,1fr) min(34dvh,45%)}.tncard{overflow:auto;padding:var(--sp3) var(--sp4);min-height:0}.tnp{display:flex;flex-direction:column;gap:var(--sp2);min-height:0;padding:var(--sp2) var(--sp4) calc(var(--sp2) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);background:var(--card)}.tnbar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);touch-action:pan-y;user-select:none;-webkit-user-select:none}#tnc{flex:1;min-height:0;width:100%;touch-action:none;border:1px solid var(--bd);border-radius:var(--r);background:var(--bg)}.tnzh{font-size:40px;margin:var(--sp2) 0 0}.tnsy{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp2) 0}.tns{min-width:48px;font-size:20px;padding:6px 10px}.tns.on{border-color:var(--wri);box-shadow:0 0 0 2px var(--wri)}.tns.ok{color:var(--ok);border-color:var(--ok)}.tns.no{color:var(--no);border-color:var(--no)}@media (min-width:768px),(orientation:landscape){.tnw{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(300px,40%)}.tnp{border-top:0;border-left:1px solid var(--bd)}}.wxq{font-size:22px;line-height:1.5;margin:var(--sp2) 0 0}.wxr{border-bottom:1px solid var(--bd);padding:var(--sp2) 0}.wxc{display:grid;gap:2px;font-size:22px;margin-top:4px}.wx-no{color:var(--no);text-decoration:underline}.wx-inc{text-decoration:underline dotted}.wrt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:17px;margin:var(--sp2) 0}
+.wrs{margin:var(--sp2) 0}.tnw{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);overflow:hidden;z-index:80;background:var(--bg);display:grid;grid-template-rows:minmax(0,1fr) min(34dvh,45%)}.tncard{overflow:auto;padding:var(--sp3) var(--sp4);min-height:0}.tnp{display:flex;flex-direction:column;gap:var(--sp2);min-height:0;padding:var(--sp2) var(--sp4) calc(var(--sp2) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);background:var(--card)}.tnbar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);touch-action:pan-y;user-select:none;-webkit-user-select:none}#tnc{flex:1;min-height:0;width:100%;touch-action:none;border:1px solid var(--bd);border-radius:var(--r);background:var(--bg)}
+.tnp #padc{flex:1;min-height:0;width:100%;max-width:none;aspect-ratio:auto;margin:0;background:var(--bg)}
+.tncard .card{min-height:150px;padding:var(--sp3);margin:var(--sp2) 0}.tnzh{font-size:40px;margin:var(--sp2) 0 0}.tnsy{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp2) 0}.tns{min-width:48px;font-size:20px;padding:6px 10px}.tns.on{border-color:var(--wri);box-shadow:0 0 0 2px var(--wri)}.tns.ok{color:var(--ok);border-color:var(--ok)}.tns.no{color:var(--no);border-color:var(--no)}@media (min-width:768px),(orientation:landscape){.tnw{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(300px,40%)}.tnp{border-top:0;border-left:1px solid var(--bd)}}.wxq{font-size:22px;line-height:1.5;margin:var(--sp2) 0 0}.wxr{border-bottom:1px solid var(--bd);padding:var(--sp2) 0}.wxc{display:grid;gap:2px;font-size:22px;margin-top:4px}.wx-no{color:var(--no);text-decoration:underline}.wx-inc{text-decoration:underline dotted}.wrt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:17px;margin:var(--sp2) 0}
 .streak{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--g2)}
 .hb{display:flex;gap:2px}.hb .ib svg.ic{color:var(--ic-blu)}.hb .ia svg.ic{color:var(--ic-ardesia)}.hb button{padding:8px 10px}
 svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -104,7 +106,7 @@ label.btnf{display:inline-flex;align-items:center;min-height:44px;border:1px sol
 .nb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--ac);color:var(--onac);font-size:11px;line-height:18px;text-align:center}.nb:empty{display:none}
 .shbg{position:fixed;inset:0;z-index:88;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}.sh{background:var(--bg);border-radius:var(--r3) var(--r3) 0 0;width:100%;max-width:680px;max-height:88vh;overflow:auto;padding:6px var(--sp4) 20px;box-shadow:var(--sh3);animation:up .22s ease}@keyframes up{from{transform:translateY(40px);opacity:0}}.shh{width:48px;height:21px;margin:0 auto 6px;touch-action:none;cursor:grab;background:linear-gradient(var(--bd),var(--bd)) center/48px 5px no-repeat}
 [data-word]{-webkit-touch-callout:none}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--navh) + 30px);z-index:99;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:var(--rp);box-shadow:var(--sh2)}
+#toast{position:fixed;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--navh) + 30px);z-index:99;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:var(--rp);box-shadow:var(--sh2)}
 #isl{position:fixed;right:var(--sp4);bottom:calc(var(--navh) + var(--sp4) + env(safe-area-inset-bottom,0px));z-index:20;width:52px;height:52px;border:0;border-radius:50%;padding:0;background:var(--ic-blu);color:var(--onac);box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center}
 .ghost{position:fixed;z-index:90;pointer-events:none;width:56px;height:56px;border-radius:var(--r2);background:var(--card);border:2px solid var(--ac);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh2);font-family:var(--fzh)}
 
@@ -134,7 +136,7 @@ input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-w
 const K="hanzisrs.v1",DAY=864e5,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const EX={match:"Accoppia le parole",py:"Pinyin",tone:"Toni",tr:"Caratteri → traduzione",sent:"Traduzione → frase cinese"};
 const LB={new:"Nuova",learn:"In apprendimento",cons:"Consolidata",rec:"Da recuperare"};
-let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:"",v:"g",lv:1};
+let D,V="home",sel="",flip=0,shown=Date.now(),Q=null,cur=null,eid=null,imgT=null,lastEx=null,ST={r:"30",a:"",b:"",v:"g",lv:1,tu:"w",tk:"all",tx:"all"};
 /* Versioni della carta (competenze). Ogni versione ha la propria scheda FSRS:
    recognition usa D.srs[id], le altre D.srs["id:versione"], create alla prima valutazione. */
 const SK=["recognition","production","pinyin","listening"],SKN={recognition:"Riconoscimento",production:"Produzione",pinyin:"Pinyin",listening:"Ascolto"};
@@ -153,9 +155,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=18;
+const SCHEMA=19;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.15.6";
+const APP_VERSION="2026.12.15.7";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -184,7 +186,11 @@ console.info("Hanzi SRS "+APP_VERSION);
         cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi.
    v18: esercizio frase per frase con i toni. Nel registro un nuovo tipo di evento k:"c" {t,id,zh,got,v,ok,x,ms} (esito di un carattere
         scritto, id = w:<testo>:<frase>), separato dai toni k:"t" (formato invariato); negli esiti dei testi (runs) le frasi possono avere
-        tok/tn (toni giusti / toni). Nessun dato esistente cambia. */
+        tok/tn (toni giusti / toni). Nessun dato esistente cambia.
+   v19: pannello dei toni nel ripasso e scrittura obbligatoria. Nuove impostazioni rvPanel e rvWrite (spente). Gli eventi k:"t" hanno
+        nuovi valori di x ("ripasso", "infinito", "obbligatoria"); gli eventi k:"c" possono avere id = carta, x:"obbligatoria" e bs
+        (tratti del modello disegnati male). Formato degli eventi esistenti invariato, nessun dato esistente cambia; il numero di
+        versione impedisce a un'app vecchia di sincronizzare questi eventi. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -409,12 +415,13 @@ function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 par
  const head=`<div class=row><div><small>${new Date().toLocaleDateString("it",{weekday:"long",day:"numeric",month:"long"})}</small><h2 style="margin-top:0">Oggi</h2></div><span class=hb><button class="g ib" aria-label="Aggiungi parole" title="Aggiungi parole" onclick="go('dict')">${ic("plus")}</button><button class="g ib" aria-label="Vocabolario" title="Vocabolario" onclick="go('lib')">${ic("book")}</button><button class="g ia" aria-label="Impostazioni" title="Impostazioni" onclick="go('set')">${ic("gear")}</button></span></div>`;
  if(!D.cards.length)return head+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(REV){const top=`<div class=revbar><button class=g aria-label="Chiudi il ripasso" onclick="REV=0;render()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${tot} aria-valuenow=${done} aria-label="Avanzamento"><i style="width:${tot?100*done/tot:0}%"></i></div><small>${done}/${tot}</small></div>`;
+  if(TN&&TN.rv&&(!it||runOver()))TN=null;
   if(!it)return top+`<div class=box><b>Finito per oggi</b><p>${nextTxt()}</p><button class=pri onclick="REV=0;render()">Torna al riepilogo</button></div>`;
   if(runOver())return top+`<div class=box><b>Pausa?</b><p>Hai studiato ${Math.round((Date.now()-RUN.t)/6e4)} minuti di fila: è un buon momento per fermarti. Il resto aspetta.</p><button onclick="RUN.more=1;render()">Continua comunque</button></div>`;
-  const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;
+  const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;rvSync();if(TN)return tnView("");
   return top+`<div id=card class="card${fl?" fl":""}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${cardFace(c,CURSK,flip)}</div>
   <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class="g${g}${padSug(g)}" onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
-  ${padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip?"":padBtn(CURSK)}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
+  ${padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip?"":padBtn(CURSK)+rvBtn()}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
   <p><small>Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.</small></p>`}
  const by={};q.forEach(x=>by[x.sk]=(by[x.sk]||0)+1);const sk=streak();
  return head+`${HSKERR&&D.set.hskAuto?`<div class=box role=status>Lista HSK non disponibile: per ora non posso aggiungere parole nuove automaticamente. Il ripasso funziona come sempre.</div>`:""}<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
@@ -474,7 +481,7 @@ function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n
 function swipeRating(dx,dy){const t=D.set.swipe;if(Math.abs(dx)<t||Math.abs(dy)<t*2/3)return 0;return D.set.gest[(dx<0?"l":"r")+(dy>0?"b":"t")]}
 let SAID="";
 function afterHome(){imgPrefetchSoon();const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&(D.set.faces[CURSK]||FACEDEF[CURSK]).back.includes("img"))imgEnsure(cur)
- cardGest(e,ans,doFlip);padAttach()}
+ cardGest(e,ans,doFlip);padAttach();tnAttach()}
 /* Gesti sulla carta (Home e Ripasso infinito): trascinare oltre la soglia valuta (rate), un tocco senza
    spostamento gira (flip). Ogni pressione riparte da zero, quindi il tocco gira sempre, anche dopo uno
    scorrimento annullato. Mouse, penna e dito passano tutti dai pointer event.
@@ -494,7 +501,7 @@ function cardGest(e,rate,flipFn,onClick){let x0=null,y0=null,dx=0,dy=0,tap=0;
   if(Math.abs(dx)<8&&Math.abs(dy)<8){if(!onClick){flipFn();return}tap=1}
   reset()};
  if(onClick)e.onclick=v=>{const t=tap;tap=0;if(!t||v.target.closest("button,a,input,select,textarea,label"))return;flipFn()}}
-function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);padAttach();
+function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);padAttach();tnAttach();
  const x=FRF.cur,said="i"+infKey(x)+FRF.hist.length+FRF.back,ap=D.set.autoplay;
  if((!FRF.back&&(x.sk=="listening"||ap=="front")||FRF.back&&ap=="back")&&SAID!=said){SAID=said;speak(x.c.zh)}}
 document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
@@ -899,7 +906,7 @@ function sheetRender(){const b=$("#shb");if(!b||!SHEET)return;const{c,x}=wordOf(
  const top=`<div class=row><h2 id=shtit class=zh style="margin:0;font-size:40px">${esc(o.zh)}</h2><span>${SND(o.zh)}<button class=g aria-label="Chiudi" onclick="back()">✕</button></span></div>`;
  if(SHEET.mode=="edit"){b.innerHTML=top+editorHtml(id)+`<div class=btns><button class=pri onclick="sheetSave()">Salva</button><button class=g onclick="SHEET.mode='view';sheetRender()">Annulla</button></div>`;
   const f=$("#f_py")||$("#f_zh");if(f)f.focus();return}
- const L=D.log.filter(l=>c&&l.id==c.id&&l.k!="t").slice(-6).reverse();
+ const L=D.log.filter(l=>c&&l.id==c.id&&l.k!="t"&&l.k!="c").slice(-6).reverse();
  const sts=c?activeSkills().concat(SK.filter(s=>!activeSkills().includes(s)&&D.srs[skKey(c.id,s)])).map(sk=>{const s=D.srs[skKey(c.id,sk)],r=s&&s.reps>0;
   return `<div class=row><span class=sktag>${SKN[sk]}</span><small>${r?(s.lg==1?"da recuperare":s.S>=21?"consolidata":"in apprendimento")+" · prossimo "+fdt(s.due)+" · "+s.reps+" ripassi, "+(s.lapses||0)+" errori":"non ancora studiata"}</small></div>`}).join(""):"";
  b.innerHTML=top+`<div class=py>${pyHtml(o.py)||"<span class=mu>pinyin mancante</span>"}</div><div class=it>${esc(o.it)||"<span class=mu>traduzione mancante</span>"}</div>
@@ -959,10 +966,22 @@ function hzParse(txt){const iv={};for(let i=0;i<64;i++)iv[HZA[i]]=i*16;
 function hzD(a,i,b,j){const o=i*HZK*2,p=j*HZK*2;let d=0,r=0;
  for(let k=0;k<HZK;k++){const q=(HZK-1-k)*2;d+=Math.hypot(a[o+k*2]-b[p+k*2],a[o+k*2+1]-b[p+k*2+1]);r+=Math.hypot(a[o+k*2]-b[p+q],a[o+k*2+1]-b[p+q+1])}
  return Math.min(d,r+.5)/HZK}
-function hzScore(u,n,t){const m=t.n,W=m+1,D=new Float32Array((n+1)*W);
+function hzDP(u,n,t){const m=t.n,W=m+1,D=new Float32Array((n+1)*W);
  for(let i=1;i<=n;i++)D[i*W]=i*HZG;for(let j=1;j<=m;j++)D[j]=j*HZG;
  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i*W+j]=Math.min(D[(i-1)*W+j-1]+hzD(u,i-1,t.f,j-1),D[(i-1)*W+j]+HZG,D[i*W+j-1]+HZG);
- return D[n*W+m]/Math.max(n,m)}
+ return D}
+const hzScore=(u,n,t)=>hzDP(u,n,t)[n*(t.n+1)+t.n]/Math.max(n,t.n);
+/* Tratti del modello disegnati male (Statistiche, «Tratti più difficili»): l'allineamento di hzDP ripercorso dalla fine; un tratto
+   del modello senza tratto disegnato, o abbinato a uno lontano più di HZBAD, conta come difficile. Numeri da 1 nell'ordine standard;
+   [] = tutti i tratti a posto; null = carattere senza modello. HZBAD non è tarato su scrittura vera (vedi i limiti del riconoscitore). */
+const HZBAD=.15;
+function hzBad(S,ch){const t=HZT&&HZT.find(x=>x.ch==ch);if(!t||!S.length)return null;
+ const n=S.length,W=t.n+1,u=hzNorm(S.map(hzRes)),M=hzDP(u,n,t),bad=[],eq=(a,b)=>Math.abs(a-b)<1e-4;let i=n,j=t.n;
+ while(j>0){const d=i>0?hzD(u,i-1,t.f,j-1):0;
+  if(i>0&&eq(M[i*W+j],M[(i-1)*W+j-1]+d)){if(d>HZBAD)bad.push(j);i--;j--}
+  else if(i>0&&eq(M[i*W+j],M[(i-1)*W+j]+HZG))i--;
+  else{bad.push(j);j--}}
+ return bad.reverse()}
 /* Candidati più probabili (lim), più il carattere atteso se non è tra questi, con il suo posto (rank, da 0) */
 function hzRecognize(strokes,target,lim=5){const n=strokes.length;if(!n||!HZT)return{top:[],rank:-1};const u=hzNorm(strokes.map(hzRes)),tol=n>8?3:2,R=[];
  for(const t of HZT)if(Math.abs(t.n-n)<=tol||t.ch==target)R.push({ch:t.ch,s:hzScore(u,n,t)});
@@ -983,17 +1002,18 @@ let PAD=null;
 const isHan=ch=>/\p{Script=Han}/u.test(ch);
 function padCard(){return V=="wr"&&WR.pk?{k:WR.pk}:V=="home"&&cur?{c:cur,sk:CURSK,k:"h"+cur.id+CURSK+shown}:V=="free"&&FRF.cur?{c:FRF.cur.c,sk:FRF.cur.sk,k:"i"+infKey(FRF.cur)+FRF.shown}:null}
 const padCan=sk=>sk=="production"||sk=="listening";
+const padNew=x=>({key:x.k,zh:x.c.zh,chars:[...x.c.zh].filter(isHan),i:0,S:[],res:[],done:0,sug:0});
 function padOpen(){const x=padCard();if(!x||!padCan(x.sk))return;
- PAD={key:x.k,zh:x.c.zh,chars:[...x.c.zh].filter(isHan),i:0,S:[],res:[],done:0,sug:0};loadStrokes();render();
+ PAD=padNew(x);loadStrokes();render();
  const c=$("#padc");if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
 function padOn(){const x=padCard();if(PAD&&(!x||PAD.key!=x.k))PAD=null;return PAD}
-function padFinish(){const R=PAD.res;PAD.done=1;if(PAD.ex)return render();PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
+function padFinish(){if(TN&&TN.rv&&TN.step=="ch")return rvChars();const R=PAD.res;PAD.done=1;if(PAD.ex)return render();PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
 function padCheck(){const P=padOn();if(!P||P.done)return;const t=(($("#padtxt")||{}).value||"").trim();
  if(t){P.res=[{ch:P.zh,typed:t,v:(P.ex?han(t):t)==P.zh?"ok":"no"}];return padFinish()}
  if(!P.S.length)return toast("Disegna il carattere, oppure scrivilo con la tastiera");
  if(!HZT){if(HZTERR){render();return toast("Riconoscimento non disponibile: usa il campo di testo")}P.wait=1;loadStrokes();return toast("Carico i tratti dei caratteri…")}
  const ch=P.chars[P.i],S=P.S;P.busy=1;render();
- setTimeout(()=>{const r=hzRecognize(S,ch);P.busy=0;P.res.push(HZT.some(t=>t.ch==ch)?{ch,top:r.top,v:hzVerdict(r)}:{ch,top:r.top,v:"na"});P.S=[];P.i++;
+ setTimeout(()=>{const r=hzRecognize(S,ch),bs=TN&&TN.rv&&hzBad(S,ch);P.busy=0;P.res.push(HZT.some(t=>t.ch==ch)?Object.assign({ch,top:r.top,v:hzVerdict(r)},bs?{bs}:{}):{ch,top:r.top,v:"na"});P.S=[];P.i++;
   if(P.i>=P.chars.length)padFinish();else render()},20)}
 function padUndo(){if(PAD){PAD.S.pop();padDraw()}}
 function padClear(){if(PAD){PAD.S=[];padDraw()}}
@@ -1078,10 +1098,11 @@ function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<s
   <div class=btns role=group aria-label="Categorie">${cats.map(k=>chip(FRF.cats.includes(k),esc(k),`onclick="frCat(this.dataset.k)" data-k="${esc(k)}"`)).join("")||"<small class=mu>Nessuna categoria</small>"}</div>
   <div class=btns role=group aria-label="Versione">${["all",...activeSkills()].map(k=>chip(FRF.sk==k,k=="all"?"Tutte":SKN[k],`onclick="frSet('sk','${k}')"`)).join("")}</div></details>`;
  const x=FRF.cur;
- if(!x)return h+filters+`<div class=box>Nessuna carta con questi filtri.</div>`;
+ if(!x){if(TN&&TN.rv)TN=null;return h+filters+`<div class=box>Nessuna carta con questi filtri.</div>`}
+ rvSync();if(TN)return tnView("");
  return h+filters+`<div id=card class="card inf" data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite><small class=infg>${INFG[x.g]}</small>${cardFace(x.c,x.sk,FRF.back)}</div>
  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
- ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
+ ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)+rvBtn()}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
  <p><small>Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.</small></p>`}
 /* SCRITTURA: contenuti creati da un'AI esterna sulle parole deboli (Fase 1) ed esercizi di scrittura su quei testi (Fase 2).
    L'app sceglie le parole e prepara il messaggio; l'utente lo copia nell'AI che preferisce e incolla qui la risposta. Nessun servizio
@@ -1273,7 +1294,7 @@ function wrRead(w){const T=WR_TYPES[w.type],p=wrParse(w.text),src=T[2],r=p.ok?wr
  ${runs?`<div style="margin-top:var(--sp2)"><b>Esercizi fatti</b>${runs}</div>`:""}
  <div class=btns>${start}${D.set.wrPanel&&r?`<button class=wri onclick="tnStart('frasi','${w.id}')">Esercizio toni</button>`:""}<button class=g onclick="clip(D.writes.find(x=>x.id=='${w.id}').text,'Testo copiato')">Copia testo</button><button class=no onclick="wrDel('${w.id}')">Elimina</button><button class=pri onclick="wrOpen(null)">Chiudi</button></div>
  ${tr||w.type=="pinyin"?"":`<p><small>Il pad è facoltativo: tocca ✍ per scrivere una frase subito, oppure «Esercizio su tutte le frasi» per scriverle una dopo l'altra (dal pinyin) e vedere il confronto alla fine.</small></p>`}</div>`}
-function wrView(){const h=`<div class=row><button class=g aria-label="Indietro" onclick="${TN&&!TN.wx?"tnStop()":WX?"wxStop()":WR.open?"wrOpen(null)":"back()"}">←</button><h2>Scrittura</h2></div>`;
+function wrView(){if(TN&&TN.rv)TN=null;const h=`<div class=row><button class=g aria-label="Indietro" onclick="${TN&&!TN.wx?"tnStop()":WX?"wxStop()":WR.open?"wrOpen(null)":"back()"}">←</button><h2>Scrittura</h2></div>`;
  if(TN)return tnView(h);
  if(WX)return wxView(h);
  if(WR.open){const w=D.writes.find(x=>x.id==WR.open);if(w)return h+wrRead(w);WR.open=null}
@@ -1306,7 +1327,7 @@ function wrView(){const h=`<div class=row><button class=g aria-label="Indietro" 
    sillaba e si disegna il tono: il segno va sulla vocale giusta). Due esercizi: le parole deboli (come «Crea contenuti») e le frasi
    di un testo dell'archivio. «Verifica» registra un evento k:"t" per sillaba nel registro {t,id,zh,sy,e,g,ok,m,x,ms}: conta solo
    nella sezione «Toni» delle Statistiche, mai in D.srs. */
-const TN_MODES=[["solo","Solo tono"],["lettere","Lettere + tono"]],TN_N={0:"nessuno",1:"1° tono",2:"2° tono",3:"3° tono",4:"4° tono",5:"neutro"},TN_X={carte:"parole",frasi:"frasi"};
+const TN_MODES=[["solo","Solo tono"],["lettere","Lettere + tono"]],TN_N={0:"nessuno",1:"1° tono",2:"2° tono",3:"3° tono",4:"4° tono",5:"neutro"},TN_X={carte:"parole",frasi:"frasi",ripasso:"ripasso",infinito:"Ripasso infinito",obbligatoria:"scrittura obbligatoria"};
 /* Soglie dei gesti, in frazioni del lato corto del pannello (angoli in gradi) */
 const TN_DOT=.08,TN_V=.08,TN_VR=.3,TN_FLAT=22,TN_WAIT=350,TN_SW=40;
 /* Pinyin: vocali con il segno → [vocale, tono]; sillabe = iniziale facoltativa + finale (+ r dell'erhua davanti a consonante o in fondo) */
@@ -1354,47 +1375,55 @@ function tnStart(x,wid){const items=tnItems(x,wid);if(!items.length)return toast
  const w=wid&&D.writes.find(v=>v.id==wid);TN={x,wid:wid||null,title:w?w.title:"Parole da esercitare",items,i:0,ok:0,n:0,end:0};tnItem();render();return TN}
 function tnItem(){Object.assign(TN,{tones:[],letters:"",sel:0,done:0,res:null,S:[],drawn:0,msg:"",t0:Date.now()})}
 /* Sillabe su cui si lavora: in «Solo tono» quelle attese (senza segno), in «Lettere + tono» quelle scritte con la tastiera */
-const tnSy=()=>D.set.tnMode=="solo"?TN.items[TN.i].sy.map(s=>s.b):(pySyl(TN.letters)||[]).map(s=>s.b);
+/* Modalità in uso: quella scelta, salvo la scrittura obbligatoria sul carattere (TN.lock = «lettere», fissa) */
+const tnM=()=>TN&&TN.lock||D.set.tnMode;
+const tnSy=()=>tnM()=="solo"?TN.items[TN.i].sy.map(s=>s.b):(pySyl(TN.letters)||[]).map(s=>s.b);
 function tnSel(j){if(TN.done)return;TN.sel=j;TN.S=[];TN.drawn=0;TN.msg="";render()}
 /* Un gesto finito: tono alla sillaba scelta, poi la sillaba successiva (in «Solo tono» la prossima senza tono) */
 function tnDraw(S,size){if(!TN||TN.done)return;const g=tnGesture(S,size),Y=tnSy();TN.drawn=1;
  if(!Y.length){TN.msg="Scrivi prima le lettere del pinyin con la tastiera.";return render()}
  if(!g){TN.msg="Gesto non riconosciuto: linea (1), salita (2), V (3), discesa (4) o punto (neutro).";return render()}
  const j=Math.min(TN.sel,Y.length-1);TN.tones[j]=g;TN.msg="Riconosciuto: "+TN_N[g]+" → "+pyMark(Y[j],g);
- let k=Y.findIndex((_,q)=>q>j&&!TN.tones[q]);if(k<0)k=D.set.tnMode=="solo"?Y.findIndex(( _,q)=>!TN.tones[q]):j+1;TN.sel=k<0?j:Math.min(k,Y.length-1);render()}
+ let k=Y.findIndex((_,q)=>q>j&&!TN.tones[q]);if(k<0)k=tnM()=="solo"?Y.findIndex(( _,q)=>!TN.tones[q]):j+1;TN.sel=k<0?j:Math.min(k,Y.length-1);render()}
 function tnClear(){if(!TN||TN.done)return;delete TN.tones[TN.sel];TN.S=[];TN.drawn=0;TN.msg="";render()}
 function tnLetters(v){TN.letters=v;const Y=tnSy();TN.tones.length=Math.min(TN.tones.length,Y.length);if(TN.sel>=Y.length)TN.sel=Math.max(0,Y.length-1);const e=$("#tnsy");if(e)e.innerHTML=tnChips()}
 /* Verifica: esito per sillaba attesa, un evento k:"t" ciascuna nel registro; nessun effetto su D.srs */
 /* Esito per sillaba attesa: tono atteso e disegnato, lettere scritte (in «Lettere + tono») */
-function tnEval(){const it=TN.items[TN.i],typed=D.set.tnMode=="lettere"?pySyl(TN.letters)||[]:null;
- return{m:D.set.tnMode,extra:typed&&typed.length>it.sy.length?typed.slice(it.sy.length).map(s=>s.b).join(" "):"",
+function tnEval(){const it=TN.items[TN.i],m=tnM(),typed=m=="lettere"?pySyl(TN.letters)||[]:null;
+ return{m,extra:typed&&typed.length>it.sy.length?typed.slice(it.sy.length).map(s=>s.b).join(" "):"",
   res:it.sy.map((s,j)=>{const g=TN.tones[j]||0;return{b:s.b,e:s.t,g,ok:g==s.t?1:0,got:typed?(typed[j]||{}).b||"":s.b,lt:typed?((typed[j]||{}).b==s.b?1:0):null}})}}
 /* Evento k:"t" (formato della Fase A) */
 const tnEv=(t,it,r,j,m,x,ms)=>({k:"t",t,id:it.id,zh:it.ch?it.ch[j]:"",sy:r.b,e:r.e,g:r.g,ok:r.ok,m,x,ms});
 function tnCheck(){if(!TN||TN.done)return;const it=TN.items[TN.i],E=tnEval(),now=Date.now();TN.res=E.res;TN.extra=E.extra;
  TN.res.forEach((r,j)=>D.log.push(tnEv(now+j,it,r,j,E.m,TN.x,j?0:Math.min(6e4,now-TN.t0))));
- TN.n+=TN.res.length;TN.ok+=TN.res.filter(r=>r.ok).length;TN.done=1;TN.msg="";save();render()}
+ TN.n+=TN.res.length;TN.ok+=TN.res.filter(r=>r.ok).length;TN.done=1;TN.msg="";if(TN.rv)rvDone();save();render()}
 function tnNext(){if(!TN)return;if(TN.i+1<TN.items.length){TN.i++;tnItem();render()}else{TN.end=1;render();$("main").scrollTop=0}}
 function tnStop(){TN=null;render()}
 /* Cambio di modalità: d = +1 (successiva) o -1 (precedente); il lavoro sulla carta in corso ricomincia */
-function tnMode(d){const i=TN_MODES.findIndex(m=>m[0]==D.set.tnMode),n=TN_MODES.length;if(TN&&!TN.done){TN.tones=[];TN.letters="";TN.sel=0;TN.S=[];TN.drawn=0;TN.msg=""}setVal("tnMode",TN_MODES[((i+d)%n+n)%n][0])}
+function tnMode(d){if(TN&&TN.lock)return toast("Nella scrittura obbligatoria scrivi lettere e toni: la modalità resta «Lettere + tono»");const i=TN_MODES.findIndex(m=>m[0]==D.set.tnMode),n=TN_MODES.length;if(TN&&!TN.done){TN.tones=[];TN.letters="";TN.sel=0;TN.S=[];TN.drawn=0;TN.msg=""}setVal("tnMode",TN_MODES[((i+d)%n+n)%n][0])}
 function tnChips(){const Y=tnSy();if(!Y.length)return `<small class=mu>${TN.letters.trim()?"Non riconosco queste lettere come pinyin.":"Le sillabe compaiono qui mentre scrivi."}</small>`;
  return Y.map((b,j)=>{const r=TN.done&&TN.res[j],t=TN.tones[j],cls=r?(r.ok&&r.lt!==0?"ok":"no"):j==TN.sel?"on":"";
   return `<button class="tns ${cls}" ${TN.done?"disabled":""} aria-pressed=${!TN.done&&j==TN.sel} aria-label="Sillaba ${j+1}: ${esc(pyMark(b,t))}${t?", "+TN_N[t]:", senza tono"}" onclick="tnSel(${j})">${esc(pyMark(b,t))}</button>`}).join("")}
-function tnView(h){const X=TN,n=X.wx?WX.items.length:X.items.length,I=X.wx?WX.i:X.i,close=X.wx?"wxStop()":"tnStop()";
+function tnView(h){const X=TN,rv=X.rv,n=X.wx?WX.items.length:X.items.length,I=X.wx?WX.i:X.i,close=X.wx?"wxStop()":"tnStop()";
  if(X.end)return h+`<div class=box role=status><b>Toni · ${X.ok} su ${X.n} giusti</b><p><small>Esercizio sulle ${TN_X[X.x]}${X.wid?" di «"+esc(X.title)+"»":""}: gli esiti sono nelle Statistiche, sezione «Toni». Il ripasso delle carte non cambia.</small></p></div>
   <div class=btns><button class=wri onclick="tnStart(TN.x,TN.wid)">Ricomincia</button><button class=g onclick="tnStop()">Chiudi</button></div>`;
- const it=X.items[X.i],m=D.set.tnMode,mi=TN_MODES.findIndex(v=>v[0]==m);
+ const it=X.items[X.i],m=tnM(),mi=TN_MODES.findIndex(v=>v[0]==m);
  const res=X.done?`<div class=box role=status><b>${X.res.every(r=>r.ok)?"✓ Toni corretti":"✗ "+X.res.filter(r=>!r.ok).length+" "+(X.res.filter(r=>!r.ok).length==1?"tono sbagliato":"toni sbagliati")}</b>${X.res.map((r,j)=>`<div class=row><small>${j+1}. ${esc(pyMark(r.got||r.b,r.g))}${r.lt===0?` <span style="color:var(--no)">(lettere: ${esc(r.b)})</span>`:""}</small><small style="color:var(--${r.ok?"ok":"no"})">${r.ok?"✓ "+TN_N[r.e]:"✗ atteso "+esc(pyMark(r.b,r.e))+" · "+TN_N[r.e]+(r.g?", disegnato "+TN_N[r.g]:", nessun tono")}</small></div>`).join("")}${X.extra?`<p><small class=mu>Sillabe in più: ${esc(X.extra)}</small></p>`:""}</div>`:"";
- return `<div class=tnw role=dialog aria-label="Esercizio sui toni"><div class=tncard>
-  <div class=revbar><button class=g aria-label="Chiudi l'esercizio" onclick="${close}">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${I} aria-label="${TN_X[X.x]}"><i style="width:${100*I/n}%"></i></div><small>${I+1}/${n}</small></div>
+ const sy=it?`${m=="lettere"?`<label for=tnin><small>Scrivi le lettere del pinyin con la tastiera (senza toni, v = ü), poi tocca una sillaba e disegna il tono</small></label><input id=tnin lang=en autocomplete=off autocapitalize=off spellcheck=false value="${esc(X.letters)}" ${X.done?"disabled":""} oninput="tnLetters(this.value)">`:`<p><small>Disegna il tono di ogni sillaba nel pannello; tocca una sillaba per rifarla.</small></p>`}
+  <div id=tnsy class=tnsy>${tnChips()}</div>${X.msg?`<p role=status><small>${esc(X.msg)}</small></p>`:""}`:"";
+ const card=rv?rvCard(sy,res):`<div class=revbar><button class=g aria-label="Chiudi l'esercizio" onclick="${close}">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${I} aria-label="${TN_X[X.x]}"><i style="width:${100*I/n}%"></i></div><small>${I+1}/${n}</small></div>
   <div class=box>${X.wx?`<small class=mu>${esc(WX.title||"")} · frase ${I+1} di ${n} · ora i toni</small><p class=wxq lang=zh-Latn>${esc(pyPlain(WX.items[I].py))}</p>`:`<small class=mu>Toni · ${X.x=="frasi"?"frase":"parola"} ${I+1} di ${n}</small><p class=tnzh lang=zh-CN>${esc(it.zh)}</p>${it.it?`<p><small>${esc(it.it)}</small></p>`:""}`}
-  ${m=="lettere"?`<label for=tnin><small>Scrivi le lettere del pinyin con la tastiera (senza toni, v = ü), poi tocca una sillaba e disegna il tono</small></label><input id=tnin lang=en autocomplete=off autocapitalize=off spellcheck=false value="${esc(X.letters)}" ${X.done?"disabled":""} oninput="tnLetters(this.value)">`:`<p><small>Disegna il tono di ogni sillaba nel pannello; tocca una sillaba per rifarla.</small></p>`}
-  <div id=tnsy class=tnsy>${tnChips()}</div>${X.msg?`<p role=status><small>${esc(X.msg)}</small></p>`:""}
-  <div class=btns>${X.wx?`<button class=pri onclick="wxNext()">${I+1<n?"Avanti":"Vai al confronto"}</button>${I+1<n?`<button class=g onclick="wxEnd()">Termina ora</button>`:""}`:X.done?`<button class=pri onclick="tnNext()">${X.i+1<n?"Avanti":"Fine"}</button>`:`<button class=pri onclick="tnCheck()">Verifica</button>`}</div>${X.wx?`<p><small>I caratteri e i toni giusti si vedono solo alla fine.</small></p>`:""}</div>${res}</div>
-  <div class=tnp><div class=tnbar aria-label="Modalità: scorri a destra o a sinistra"><button class=g aria-label="Modalità precedente" onclick="tnMode(-1)">‹</button><span><b>${TN_MODES[mi][1]}</b> <small class=mu>${mi+1}/${TN_MODES.length}</small></span><button class=g aria-label="Modalità successiva" onclick="tnMode(1)">›</button></div>
+  ${sy}
+  <div class=btns>${X.wx?`<button class=pri onclick="wxNext()">${I+1<n?"Avanti":"Vai al confronto"}</button>${I+1<n?`<button class=g onclick="wxEnd()">Termina ora</button>`:""}`:X.done?`<button class=pri onclick="tnNext()">${X.i+1<n?"Avanti":"Fine"}</button>`:`<button class=pri onclick="tnCheck()">Verifica</button>`}</div>${X.wx?`<p><small>I caratteri e i toni giusti si vedono solo alla fine.</small></p>`:""}</div>${res}`;
+ const bar=X.lock?`<div class=tnbar><span><b>${TN_MODES[mi][1]}</b> <small class=mu>fissa nella scrittura obbligatoria</small></span></div>`:`<div class=tnbar aria-label="Modalità: scorri a destra o a sinistra"><button class=g aria-label="Modalità precedente" onclick="tnMode(-1)">‹</button><span><b>${TN_MODES[mi][1]}</b> <small class=mu>${mi+1}/${TN_MODES.length}</small></span><button class=g aria-label="Modalità successiva" onclick="tnMode(1)">›</button></div>`;
+ const P=rv&&X.step=="ch"&&padOn();
+ return `<div class=tnw role=dialog aria-label="${rv?(X.ob?"Scrittura obbligatoria":"Toni della carta"):"Esercizio sui toni"}"><div class=tncard>${card}</div>
+  ${P?`<div class=tnp><div class=tnbar><span><b>Scrivi il carattere</b> <small class=mu>${P.chars.length>1?`${P.i+1} di ${P.chars.length}`:""}</small></span></div>
+  <canvas id=padc aria-label="Pannello: scrivi il carattere con il dito o il mouse"></canvas>
+  <div class=btns><button class=g onclick="padUndo()">↶ Tratto</button><button class=g onclick="padClear()">Cancella</button><button class=pri onclick="padCheck()" ${P.busy?"disabled":""}>${P.busy?"Riconosco…":"Controlla"}</button></div></div>`
+  :`<div class=tnp>${bar}
   <canvas id=tnc aria-label="Pannello: disegna il tono con il dito o il mouse"></canvas>
-  <div class=row><small class=mu>— 1 · ／ 2 · V 3 · ＼ 4 · • neutro</small><button class=g onclick="tnClear()" ${X.done?"disabled":""}>Cancella</button></div></div></div>`}
+  <div class=row><small class=mu>— 1 · ／ 2 · V 3 · ＼ 4 · • neutro</small><button class=g onclick="tnClear()" ${X.done||!it?"disabled":""}>Cancella</button></div></div>`}</div>`}
 /* Disegno nel pannello e swipe sulla barra delle modalità */
 function tnPaint(){const c=$("#tnc");if(!c||!TN||!c.getContext)return;const r=c.getBoundingClientRect(),dp=window.devicePixelRatio||1;
  if(c.width!=Math.round(r.width*dp)||c.height!=Math.round(r.height*dp)){c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp)}
@@ -1404,7 +1433,7 @@ function tnPaint(){const c=$("#tnc");if(!c||!TN||!c.getContext)return;const r=c.
  TN.S.forEach(s=>{x.beginPath();s.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));if(s.length==1)x.lineTo(s[0][0]+.1,s[0][1]);x.stroke()})}
 function tnAttach(){const c=$("#tnc"),bar=$(".tnbar");if(!TN||!c||!c.getBoundingClientRect)return;tnPaint();let s=null,tm=0;
  const pt=v=>{const r=c.getBoundingClientRect();return[v.clientX-r.left,v.clientY-r.top]};
- c.onpointerdown=v=>{if(TN.done)return;v.preventDefault();clearTimeout(tm);try{c.setPointerCapture(v.pointerId)}catch(_){}if(TN.drawn){TN.S=[];TN.drawn=0}s=[pt(v)];TN.S.push(s);tnPaint()};
+ c.onpointerdown=v=>{if(TN.done||!TN.items[TN.i])return;v.preventDefault();clearTimeout(tm);try{c.setPointerCapture(v.pointerId)}catch(_){}if(TN.drawn){TN.S=[];TN.drawn=0}s=[pt(v)];TN.S.push(s);tnPaint()};
  c.onpointermove=v=>{if(!s)return;s.push(pt(v));tnPaint()};
  c.onpointerup=c.onpointercancel=()=>{if(!s)return;s=null;tm=setTimeout(()=>{const r=c.getBoundingClientRect();tnDraw(TN.S,Math.min(r.width,r.height))},TN_WAIT)};
  if(bar){let p=null;bar.onpointerdown=v=>{p=[v.clientX,v.clientY]};
@@ -1412,6 +1441,52 @@ function tnAttach(){const c=$("#tnc"),bar=$(".tnbar");if(!TN||!c||!c.getBounding
 /* Altezza visibile (tastiera virtuale aperta): il pannello resta sopra la tastiera e si riduce */
 function tnKb(){const a=document.activeElement;if(TN&&a&&a.closest&&a.closest(".tncard"))a.scrollIntoView({block:"nearest"})}
 if(window.visualViewport){const vv=()=>{const s=document.documentElement.style;s.setProperty("--vvh",visualViewport.height+"px");s.setProperty("--vvt",visualViewport.offsetTop+"px");requestAnimationFrame(tnKb)};visualViewport.addEventListener("resize",vv);visualViewport.addEventListener("scroll",vv);vv()}
+/* PANNELLO DEI TONI NEL RIPASSO (Fase B) e SCRITTURA OBBLIGATORIA (Fase C). Lo stesso pannello della Fase A (TN) si apre sulla carta
+   in corso (TN.rv = chiave della carta, come per il pad): la carta resta in alto con i suoi gesti (swipe = valutazione, tocco = gira),
+   i pulsanti di valutazione sono sotto. L'esito suggerisce una valutazione (rvSug), solo evidenziata: FSRS cambia soltanto quando chi
+   studia la conferma (ans). Ripasso classico: D.set.rvPanel, eventi k:"t" con x:"ripasso". Ripasso infinito: x:"infinito", mai D.srs.
+   Scrittura obbligatoria (D.set.rvWrite, solo ripasso classico): il pannello si apre da solo su ogni carta. Faccia mostrata = traduzione
+   o audio (Produzione, Ascolto): prima il carattere nel pannello (eventi k:"c", x:"obbligatoria"), poi i toni. Faccia mostrata =
+   carattere (Riconoscimento, Pinyin): pinyin e toni nel pannello, modalità «Lettere + tono» fissa (TN.lock). Toni: k:"t", x:"obbligatoria". */
+let RVX=null;/* carta su cui la scrittura obbligatoria è stata chiusa a mano: non si riapre da sola */
+const RV_FAST=4000,RVN={1:"Non la so",2:"Difficile",3:"Bene",4:"Facile"};
+/* Valutazione suggerita. ch = esiti dei caratteri (ok/inc/no/na/miss) o null, tn = esiti dei toni ({ok, lt}) o null, ms = tempo.
+   Un carattere sbagliato o non scritto → 1. Toni: tutti sbagliati → 1, alcuni → 2. Tutto giusto → 3; 4 se tutti i caratteri sono
+   giusti al primo posto e la risposta è veloce (al massimo RV_FAST ms per carattere e per sillaba). 0 = niente da suggerire. */
+function rvSug(ch,tn,ms){const C=ch||[],T=tn||[],n=C.length+T.length;if(!n)return 0;
+ if(C.some(v=>v=="no"||v=="miss"))return 1;
+ const w=T.filter(r=>!r.ok||r.lt===0).length;if(w)return w<T.length?2:1;
+ return C.every(v=>v=="ok")&&ms>0&&ms<=RV_FAST*n?4:3}
+const rvTn=x=>tnOne(x.c.id,x.c.zh,x.c.it,x.c.py);
+/* Apre il pannello sulla carta in corso: ob = scrittura obbligatoria; quiet = nessun avviso (apertura automatica) */
+function rvOpen(ob,quiet){const x=padCard();if(!x||!x.c)return null;const it=rvTn(x),ch=!!ob&&padCan(x.sk);
+ if(!it&&!ch)return quiet?null:(toast("Questa carta non ha un pinyin leggibile"),null);
+ PAD=ch?padNew(x):null;if(ch)loadStrokes();RVX=null;
+ TN={x:V=="free"?"infinito":ob?"obbligatoria":"ripasso",rv:x.k,ob:ob?1:0,lock:ob&&!ch?"lettere":"",step:ch?"ch":"tn",items:it?[it]:[],i:0,ok:0,n:0,end:0,t1:Date.now(),sug:0,ch:null};
+ tnItem();return TN}
+/* A ogni disegno della carta: il pannello resta solo sulla sua carta; con la scrittura obbligatoria si apre da solo */
+function rvSync(){const x=padCard();if(TN&&(!TN.rv||!x||TN.rv!=x.k))TN=null;
+ if(!TN&&V=="home"&&D.set.rvWrite&&x&&RVX!=x.k)rvOpen(1,1)}
+function rvClose(){RVX=TN&&TN.rv;TN=null;PAD=null;render()}
+/* Fine dei caratteri (dal pad): un evento k:"c" per carattere (bs = tratti del modello disegnati male), poi i toni */
+function rvChars(){const R=PAD.res,c=padCard().c,now=Date.now();PAD.done=1;TN.ch=R;
+ R.forEach((r,j)=>D.log.push(Object.assign({k:"c",t:now+j,id:c.id,zh:r.ch,got:r.typed!=null?r.typed:(r.top||[])[0]||"",v:r.v,ok:r.v=="no"?0:1,x:"obbligatoria",ms:j?0:Math.min(6e4,now-TN.t1)},r.bs?{bs:r.bs}:{})));
+ save();TN.t0=Date.now();if(TN.items.length)TN.step="tn";else rvDone();render()}
+function rvDone(){TN.step="done";TN.sug=rvSug(TN.ch&&TN.ch.map(r=>r.v),TN.res,Date.now()-TN.t1);if(V=="home")flip=1;else FRF.back=1}
+function rvBtn(){const x=padCard();if(!x||!x.c)return "";
+ if(V=="home"&&D.set.rvWrite&&(padCan(x.sk)||rvTn(x)))return `<button class=wri onclick="rvOpen(1)&&render()">✍ Scrittura obbligatoria</button>`;
+ return D.set.rvPanel&&rvTn(x)?`<button class=wri onclick="rvOpen(0)&&render()">♪ Toni</button>`:""}
+/* Parte alta del pannello nel ripasso: carta, campo di testo del carattere o sillabe dei toni, esiti e valutazione */
+function rvCard(sy,res){const X=TN,x=padCard(),P=X.step=="ch"&&padOn(),C=X.ch||[],f=V=="home"?"ans":"frAns";
+ return `<div class=revbar><button class=g aria-label="Chiudi il pannello" onclick="rvClose()">${ic("x")}</button><span style="flex:1;min-width:0"><b>${X.ob?"Scrittura obbligatoria":"Toni"}</b><br><small class=mu>${X.step=="ch"?"prima il carattere, poi i toni":X.lock?"pinyin e toni":X.x=="infinito"?"Ripasso infinito":"ripasso"}</small></span></div>
+ <div id=card class=card data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite>${cardFace(x.c,x.sk,V=="home"?flip:FRF.back)}</div>
+ ${P?`<div class=box><b>Scrivi ${P.chars.length>1?"i caratteri, uno alla volta,":"il carattere"} nel pannello</b>${HZTERR?`<p class=mu><small>Riconoscimento non disponibile (vendor/hanzi-strokes.js non caricato): usa il campo di testo.</small></p>`:""}
+  <label><small>Oppure scrivi con la tastiera (tutta la parola)</small><input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false></label></div>`
+  :X.items.length?`<div class=box>${X.ob&&!X.lock?`<small class=mu>Ora i toni</small>`:""}${sy}${X.done?"":`<div class=btns><button class=pri onclick="tnCheck()">Verifica</button></div>`}</div>`:""}
+ ${C.length?`<div class=box role=status><b>${C.some(r=>r.v=="no")?"✗ Carattere sbagliato":"✓ Caratteri"}</b>${C.map(r=>`<p><small>${PADV[r.v]} · giusto <span class=zh style="font-size:24px">${esc(r.ch)}</span>${r.typed!=null?` · hai scritto «${esc(r.typed)}»`:r.v!="ok"&&r.top&&r.top.length?` · letto: <span lang=zh-CN>${r.top.slice(0,3).map(esc).join(" ")}</span>`:""}</small></p>`).join("")}</div>`:""}${res}
+ ${X.sug?`<p role=status><small>Valutazione suggerita: <b>${RVN[X.sug]} (${GL[X.sug]})</b>. Conferma con i pulsanti o con lo swipe sulla carta, oppure scegline un'altra: decidi tu.${X.x=="infinito"?" Nel Ripasso infinito non cambia il ripasso programmato.":""}</small></p>`:""}
+ <div class=rate role=group aria-label="Quanto la ricordi?">${[1,2,3,4].map(g=>`<button class="g${g}${X.sug==g?" sug":""}" onclick=${f}(${g})>${RVN[g]}</button>`).join("")}</div>
+ <p><small>Swipe sulla carta: valuti come nel ripasso. Swipe sulla barra del pannello: cambi modalità.</small></p>`}
 /* Statistiche e CSV dei toni */
 function tnStats(L,hbar,box){const T=L.filter(l=>l.k=="t");
  if(!T.length)return `<div class=box><b>Toni</b><p class=mu>Nessun dato ancora.</p></div>`;
@@ -1421,6 +1496,46 @@ function tnStats(L,hbar,box){const T=L.filter(l=>l.k=="t");
 const TN_COLS=["data","parola","carattere","sillaba","tono_atteso","tono_riconosciuto","esito","modalita","esercizio"];
 const tnCsv=()=>TN_COLS.join(",")+"\n"+D.log.filter(l=>l.k=="t").map(l=>[new Date(l.t).toISOString(),l.id,l.zh||"",l.sy,TN_N[l.e],TN_N[l.g],l.ok?"giusto":"sbagliato",l.m=="solo"?"solo tono":"lettere + tono",TN_X[l.x]||l.x].map(q2).join(",")).join("\n");
 function tnExp(){dlFile("hanzisrs-toni-"+new Date().toISOString().slice(0,10)+".csv",tnCsv(),"text/csv")}
+/* ANALISI DI SCRITTURA E TONI (Statistiche → «Scrittura e toni»). Solo lettura del registro: eventi k:"t" (toni) e k:"c" (caratteri
+   scritti); nessun dato cambia. Dove i dati mancano o sono troppo pochi: «Nessun dato ancora». Soglie: SC_MIN (quantità minime),
+   SC_OK (tasso minimo per i punti di forza). */
+const SCX={carte:"parole (Scrittura)",frasi:"frasi (Scrittura)",ripasso:"ripasso",infinito:"Ripasso infinito",obbligatoria:"scrittura obbligatoria"};
+const SC_MIN={rec:2,str:20,wd:3,tn:10},SC_OK={wd:.9,tn:.85};
+const scW=l=>l.k=="t"||l.k=="c";
+/* Tasso di successo per tipo di esercizio: toni o caratteri, per contesto (x) */
+function scTypes(L){const G={};L.filter(scW).forEach(l=>{const k=l.k+":"+l.x;(G[k]=G[k]||[]).push(l)});
+ return Object.keys(G).sort().map(k=>{const[t,x]=k.split(":");return{k,lab:(t=="t"?"Toni · ":"Caratteri · ")+(SCX[x]||x),n:G[k].length,ok:G[k].filter(l=>l.ok).length}})}
+/* Caratteri sbagliati almeno SC_MIN.rec volte: c = errori nello scriverlo, t = toni sbagliati della sua sillaba */
+function scRecur(L){const G={};L.filter(l=>scW(l)&&l.zh).forEach(l=>{const g=G[l.zh]=G[l.zh]||{zh:l.zh,n:0,c:0,t:0};g.n++;if(!l.ok)g[l.k]++});
+ return Object.values(G).filter(g=>g.c+g.t>=SC_MIN.rec).sort((a,b)=>b.c+b.t-a.c-a.t||b.n-a.n).slice(0,10)}
+/* Andamento: ultimi 12 periodi, per settimana (da lunedì) o per mese; filtri tipo (t/c) ed esercizio (x), «all» = tutti */
+function scTrend(log,u,tk,tx,now){const per=t=>{const d=new Date(dayOf(t));d.setHours(0,0,0,0);if(u=="m")d.setDate(1);else d.setDate(d.getDate()-(d.getDay()+6)%7);return+d};
+ const B=[];let p=per(now);for(let i=0;i<12;i++){B.unshift({t:p,n:0,ok:0});const d=new Date(p);if(u=="m")d.setMonth(d.getMonth()-1);else d.setDate(d.getDate()-7);p=+d}
+ log.forEach(l=>{if(!scW(l)||tk!="all"&&l.k!=tk||tx!="all"&&l.x!=tx)return;const b=B.find(x=>x.t==per(l.t));if(b){b.n++;if(l.ok)b.ok++}});return B}
+/* Tratti più difficili: solo dai caratteri con i dati dei tratti (bs), almeno SC_MIN.str; err = volte sbagliato, n = volte scritto */
+function scStrokes(L){const A=L.filter(l=>l.k=="c"&&Array.isArray(l.bs));if(A.length<SC_MIN.str)return null;const G={},W={};
+ A.forEach(l=>{W[l.zh]=(W[l.zh]||0)+1;l.bs.forEach(s=>{const k=l.zh+"|"+s;G[k]=(G[k]||0)+1})});
+ return{n:A.length,top:Object.keys(G).map(k=>{const[zh,s]=k.split("|");return{zh,s:+s,err:G[k],n:W[zh]}}).filter(x=>x.err>=2).sort((a,b)=>b.err/b.n-a.err/a.n||b.err-a.err).slice(0,8)}}
+/* Punti di forza: parole (carte esistenti) con almeno SC_MIN.wd esiti e SC_OK.wd giusti; toni con almeno SC_MIN.tn tentativi e SC_OK.tn */
+function scStrong(L){const W={},T={},add=(G,k,l)=>{const g=G[k]=G[k]||{k,n:0,ok:0};g.n++;if(l.ok)g.ok++};
+ L.filter(scW).forEach(l=>{if(D.cards.some(c=>c.id==l.id))add(W,l.id,l);if(l.k=="t")add(T,l.e,l)});
+ return{words:Object.values(W).filter(g=>g.n>=SC_MIN.wd&&g.ok/g.n>=SC_OK.wd).sort((a,b)=>b.n-a.n).slice(0,10),tones:Object.values(T).filter(g=>g.n>=SC_MIN.tn&&g.ok/g.n>=SC_OK.tn).sort((a,b)=>a.k-b.k)}}
+function scView(L,hbar,box){const pc=(o,n)=>n?Math.round(100*o/n)+"%":"–",ok="var(--ok)",none=`<p class=mu>Nessun dato ancora.</p>`,T=L.filter(l=>l.k=="t"),C=L.filter(l=>l.k=="c");
+ const ty=scTypes(L),rc=scRecur(L),sk=scStrokes(L),sg=scStrong(L),tr=scTrend(D.log,ST.tu,ST.tk,ST.tx,Date.now()),zh=id=>(D.cards.find(c=>c.id==id)||{}).zh||id;
+ const opt=(k,O)=>O.map(([v,l])=>`<option value="${v}" ${ST[k]==v?"selected":""}>${l}</option>`).join("");
+ return `<p><small>Solo esiti del pannello dei toni e dei caratteri scritti nel periodo scelto. Queste statistiche leggono il registro e non cambiano nulla.</small></p>
+ <div class=box><b>Toni e caratteri a confronto</b>${T.length||C.length?`<div class=s3>${box(pc(T.filter(l=>l.ok).length,T.length),`toni giusti<br><small>${T.length} esiti</small>`)}${box(pc(C.filter(l=>l.ok).length,C.length),`caratteri giusti<br><small>${C.length} esiti</small>`)}</div>`:none}</div>
+ <div class=box><b>Successo per tipo di esercizio</b>${ty.length?ty.map(g=>hbar(esc(g.lab)+` <small class=mu>(${g.n})</small>`,g.ok,g.n,pc(g.ok,g.n),"",ok)).join(""):none}</div>
+ <div class=box><b>Andamento nel tempo</b><div class=sg role=group aria-label="Periodo dell'andamento">${[["w","Settimane"],["m","Mesi"]].map(([v,l])=>`<button aria-pressed=${ST.tu==v} onclick="ST.tu='${v}';render()">${l}</button>`).join("")}</div>
+  <div class=row><select aria-label="Tipo" onchange="ST.tk=this.value;render()">${opt("tk",[["all","Toni e caratteri"],["t","Solo toni"],["c","Solo caratteri"]])}</select><select aria-label="Esercizio" onchange="ST.tx=this.value;render()">${opt("tx",[["all","Tutti gli esercizi"],...Object.entries(SCX)])}</select></div>
+  ${tr.some(b=>b.n)?tr.map(b=>hbar((ST.tu=="m"?new Date(b.t).toLocaleDateString("it",{month:"short",year:"2-digit"}):"dal "+fdt(b.t))+(b.n?` <small class=mu>(${b.n})</small>`:""),b.ok,b.n,pc(b.ok,b.n),"",ok)).join("")+`<p><small class=mu>Ultimi 12 ${ST.tu=="m"?"mesi":"settimane"}, indipendente dal periodo scelto sopra.</small></p>`:none}</div>
+ <div class=box><b>Caratteri con errori ricorrenti</b>${rc.length?rc.map(g=>`<div class=item><span class=zh>${esc(g.zh)}</span><span>${g.c?g.c+(g.c==1?" errore di scrittura":" errori di scrittura"):""}${g.c&&g.t?" · ":""}${g.t?g.t+(g.t==1?" tono sbagliato":" toni sbagliati"):""}<br><small class=mu>su ${g.n} esiti</small></span></div>`).join(""):none}</div>
+ <div class=box><b>Tratti più difficili</b>${sk?(sk.top.length?`<p><small>Tratti del modello mancanti o lontani da quelli disegnati, su ${sk.n} caratteri scritti nel pannello (scrittura obbligatoria). Il numero è l'ordine standard del tratto.</small></p>`+sk.top.map(x=>hbar(`<span class=zh>${esc(x.zh)}</span> tratto ${x.s}`,x.err,x.n,x.err+" su "+x.n,"","var(--no)")).join(""):`<p class=mu>Nessun tratto sbagliato più di una volta.</p>`):`<p class=mu>Nessun dato ancora.</p><p><small>Servono almeno ${SC_MIN.str} caratteri scritti nel pannello della scrittura obbligatoria.</small></p>`}</div>
+ <div class=box><b>Punti di forza</b>${sg.words.length||sg.tones.length?`${sg.words.length?`<p><small>Parole sempre o quasi sempre giuste (almeno ${SC_MIN.wd} esiti, ${Math.round(SC_OK.wd*100)}%):</small></p><p>${sg.words.map(g=>`<span class=chip><span lang=zh-CN>${esc(zh(g.k))}</span> ${pc(g.ok,g.n)}</span>`).join(" ")}</p>`:""}${sg.tones.length?`<p><small>Toni sicuri (almeno ${SC_MIN.tn} tentativi, ${Math.round(SC_OK.tn*100)}%):</small></p>${sg.tones.map(g=>hbar(TN_N[g.k]+` <small class=mu>(${g.n})</small>`,g.ok,g.n,pc(g.ok,g.n),"",ok)).join("")}`:""}`:none}</div>
+ <div class=btns><button class=g onclick="tnExp()">Esporta toni (CSV)</button><button class=g onclick="chExp()">Esporta caratteri (CSV)</button></div>`}
+const CH_V={ok:"giusto",inc:"incerto",no:"sbagliato",na:"senza modello",miss:"non scritto"},CH_COLS=["data","parola","carattere","scritto","esito","esercizio","tratti_difficili"];
+const chCsv=()=>CH_COLS.join(",")+"\n"+D.log.filter(l=>l.k=="c").map(l=>[new Date(l.t).toISOString(),l.id,l.zh,l.got||"",CH_V[l.v]||l.v,SCX[l.x]||l.x,(l.bs||[]).join(" ")].map(q2).join(",")).join("\n");
+function chExp(){dlFile("hanzisrs-caratteri-"+new Date().toISOString().slice(0,10)+".csv",chCsv(),"text/csv")}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
@@ -1435,10 +1550,12 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  const RV=SK.map(k=>{const a=S.filter(l=>(l.sk||"recognition")==k&&!l.n);return[k,a.length,a.filter(l=>l.ok).length]}),SC={new:"var(--mu)",learn:"var(--g2)",cons:"var(--ok)",rec:"var(--no)"};
  const tot=D.cards.length||1,hard=[...D.cards].map(c=>[c,(c.lapses||0)+(c.eerr||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10);
  const tm=Math.round(D.log.reduce((a,l)=>a+l.ms,0)/6e4),box=(n,l)=>`<div><b>${n}</b>${l}</div>`;
- const tabs=`<div class=sg role=group aria-label="Vista delle statistiche">${[["g","Andamento"],["hsk","Parole HSK"]].map(([v,l])=>`<button aria-pressed=${ST.v==v} onclick="ST.v='${v}';render()">${l}</button>`).join("")}</div>`;
+ const tabs=`<div class=sg role=group aria-label="Vista delle statistiche">${[["g","Andamento"],["sc","Scrittura e toni"],["hsk","Parole HSK"]].map(([v,l])=>`<button aria-pressed=${ST.v==v} onclick="ST.v='${v}';render()">${l}</button>`).join("")}</div>`;
  if(ST.v=="hsk")return `<h2>Statistiche</h2>${tabs}${hskView()}`;
- return `<h2>Statistiche</h2>${tabs}<select onchange="ST.r=this.value;render()">${[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]].map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
- ${r=="c"?`<div class=row><input type=date value="${ST.a}" onchange="ST.a=this.value;render()"><input type=date value="${ST.b}" onchange="ST.b=this.value;render()"></div>`:""}
+ const per=`<select aria-label="Periodo" onchange="ST.r=this.value;render()">${[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]].map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
+ ${r=="c"?`<div class=row><input type=date value="${ST.a}" onchange="ST.a=this.value;render()"><input type=date value="${ST.b}" onchange="ST.b=this.value;render()"></div>`:""}`;
+ if(ST.v=="sc")return `<h2>Statistiche</h2>${tabs}${per}${scView(L,hbar,box)}`;
+ return `<h2>Statistiche</h2>${tabs}${per}
  <div class=s3>${box(D.cards.length,"totali")}${box(cnt.new,"nuove")}${box(cnt.learn,"in apprendimento")}${box(cnt.cons,"consolidate")}${box(D.cards.filter(c=>c.reps&&c.due<=now).length,"da ripassare")}${box(cnt.rec,"da recuperare")}${box(ac(S),"corrette SRS")}${box(ac(E),"corrette esercizi")}${box(S.filter(l=>l.g==1&&!l.n).length,"dimenticate")}${box(D.cards.filter(c=>c.cons>=now-7*DAY).length,"apprese 7 gg")}${box(D.cards.filter(c=>c.cons>=now-30*DAY).length,"apprese 30 gg")}${box(st,"giorni di serie")}</div>
  <p class=mu>Tempo totale di studio: ${tm} min · risposte nel periodo: ${L.length}</p>
  <div class=box><b>Ripassi per giorno</b><p><small>Verde: ricordate · rosso: non ricordate (prima risposta delle carte nuove inclusa)</small></p>${bars("a","w","Ripassi per giorno")}</div>
@@ -1520,6 +1637,8 @@ const SETS=[
  {k:"wrGram",s:"scr",l:"Vocaboli ↔ grammatica",h:"0 = il testo serve solo per i vocaboli, 100 = solo per la grammatica. Cambia le istruzioni del messaggio, non le parole scelte.",t:"range",min:0,max:100,step:5,def:50,f:v=>v+" su 100"},
  {k:"wrPanel",s:"scr",tn:1,l:"Attiva pannello di scrittura",h:"Pannello per disegnare i toni del pinyin, sotto la carta sul telefono e accanto su tablet o in orizzontale. Spento, la sezione è come prima.",t:"bool",def:false},
  {k:"tnMode",s:"scr",tn:1,l:"Modalità del pannello",h:"Solo tono: disegni il tono delle sillabe mostrate. Lettere + tono: scrivi le lettere con la tastiera, poi disegni il tono. Si cambia anche con lo swipe sulla barra del pannello.",t:"sel",o:TN_MODES,def:"solo"},
+ {k:"rvPanel",s:"rip",l:"Pannello dei toni nel ripasso",h:"Pulsante «♪ Toni» sulle carte con il pinyin, nel ripasso e nel Ripasso infinito: disegni i toni nel pannello, «Verifica» suggerisce una valutazione e la confermi tu. Nel Ripasso infinito gli esiti vanno solo nelle statistiche dei toni.",t:"bool",def:false},
+ {k:"rvWrite",s:"rip",l:"Scrittura obbligatoria",h:"Nel ripasso scrivi la faccia nascosta prima di valutare. Vedi la traduzione (o senti l'audio): scrivi il carattere nel pannello, poi i toni. Vedi il carattere: scrivi pinyin e toni. L'esito suggerisce una valutazione e la confermi tu.",t:"bool",def:false},
  {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},
