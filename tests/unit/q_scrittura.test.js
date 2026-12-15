@@ -339,17 +339,17 @@ test("sincronizzazione delle istruzioni: per elemento, il ritorno al default (la
 test("migrazione alla v16 da v14 e da v15: backup completo, D.prompts vuoto, tipi della Fase 1 → libero, nessun dato perso", () => {
   const d = deck(); d.schemaVersion = 14; delete d.writes;
   const app = makeApp({ now: NOW, data: JSON.parse(JSON.stringify(d)) });
-  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v16-"));
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + app.run("SCHEMA") + "-"));
   assert.equal(bk.length, 1);
   assert.equal(JSON.stringify(JSON.parse(app.store[bk[0]]).cards), JSON.stringify(d.cards));
-  assert.equal(app.run("D.schemaVersion"), 16);
+  assert.equal(app.run("D.schemaVersion"), app.run("SCHEMA"));
   assert.deepEqual([app.run("D.writes").length, app.run("D.prompts").length], [0, 0]);
   for (const k of ["srs", "log", "cards"]) assert.equal(JSON.stringify(app.run("D." + k)), JSON.stringify(d[k]), k);
   /* v15 con testi della Fase 1 */
   const W = ["testo", "dialogo", "frasi"].map((t, i) => ({ id: "w" + i, ts: NOW - i, type: t, title: t, text: "TESTO:\n1. 你好。", words: ["你好"], prompt: "p", u: NOW - 9 }));
   const d15 = deck({ writes: W }); d15.schemaVersion = 15;
   const b = makeApp({ now: NOW, data: JSON.parse(JSON.stringify(d15)) });
-  assert.equal(Object.keys(b.store).filter(k => k.startsWith("hanzisrs.backup-v16-")).length, 1, "backup anche da v15");
+  assert.equal(Object.keys(b.store).filter(k => k.startsWith("hanzisrs.backup-v" + b.run("SCHEMA") + "-")).length, 1, "backup anche da v15");
   assert.deepEqual(b.run("D.writes.map(w=>[w.type,w.form,w.title,w.text,w.runs.length].join('|'))"), ["libero|testo|testo|TESTO:\n1. 你好。|0", "libero|dialogo|dialogo|TESTO:\n1. 你好。|0", "libero|frasi|frasi|TESTO:\n1. 你好。|0"]);
   b.run("go('wr');wrOpen('w1')");
   assert.ok(b.main().includes("Testo libero sulle parole difficili"), "si aprono");
