@@ -21,14 +21,16 @@ function fakeFetch(app, table) {
     const v=__table[k];if(v===undefined)return{ok:true,json:async()=>({})};if(v==="err")throw new Error("offline");if(v===500)return{ok:false,status:500};return{ok:true,json:async()=>JSON.parse(v)}}`);
 }
 
-test("query: termine inglese del nome concreto, mai cinese + italiano; le parole scritte a mano hanno la precedenza", () => {
+test("query (Fase 4): prima il carattere cinese, poi il termine inglese del nome concreto, mai l'italiano; le parole scritte a mano hanno la precedenza", () => {
   const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatto (animale); felino" }), card({ id: "k2", zh: "猫", it: "gatto", imgQuery: "gatto nero" }),
     card({ id: "k3", zh: "苹果", it: "le mele" }), card({ id: "k4", zh: "结束", it: "concludersi" }), card({ id: "k5", zh: "冰淇淋", it: "gelato" })]) });
-  assert.equal(app.run("imgQueryOf(D.cards[0])"), "cat");
-  assert.equal(app.run("imgQueryOf(D.cards[1])"), "gatto nero");
-  assert.equal(app.run("imgQueryOf(D.cards[2])"), "apple");
-  assert.equal(app.run("imgQueryOf(D.cards[3])"), "concludersi", "parola astratta: per la ricerca a mano si propone la parola italiana");
-  assert.equal(app.run("imgQueryOf(D.cards[4])"), "ice cream");
+  const qs = i => JSON.stringify(app.run(`imgQs(D.cards[${i}])`));
+  assert.equal(qs(0), '["猫","cat"]');
+  assert.equal(qs(1), '["gatto nero"]', "parole scritte a mano: solo quelle");
+  assert.equal(qs(2), '["苹果","apple"]');
+  assert.equal(qs(3), '["结束"]', "parola astratta: solo il carattere, mai l'italiano");
+  assert.equal(qs(4), '["冰淇淋","ice cream"]');
+  assert.deepEqual([0, 1, 2, 3, 4].map(i => app.run(`imgQueryOf(D.cards[${i}])`)), ["猫", "gatto nero", "苹果", "结束", "冰淇淋"]);
 });
 
 test("ricerca: SVG e file troppo piccoli scartati, autore e licenza salvati", async () => {
@@ -43,11 +45,14 @@ test("ricerca: SVG e file troppo piccoli scartati, autore e licenza salvati", as
   assert.match(back, /<figcaption>Mario Rossi · CC BY-SA 4\.0 · <a href="https:\/\/commons/);
 });
 
-test("ricerca: senza risultati in inglese si prova il nome italiano; il cinese non si usa", async () => {
-  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatti" })]) });
-  fakeFetch(app, { "cat@0": page([]), "gatto@0": page([{ src: "https://u/solo.jpg", t: "Gatti al sole.jpg" }]) });
+test("ricerca (Fase 4): prima il carattere; senza risultati il termine inglese; l'italiano non si usa", async () => {
+  const app = makeApp({ now: NOW, data: data([card({ id: "k1", zh: "猫", it: "gatti" }), card({ id: "k2", zh: "猫", it: "gatto" })]) });
+  fakeFetch(app, { "猫@0": page([]), "cat@0": page([{ src: "https://u/solo.jpg", t: "Cats in the sun.jpg" }]), "gatto@0": page([{ src: "https://u/no.jpg", t: "Gatti.jpg" }]) });
   assert.equal(await app.run("resolveCardBackImg(D.cards[0])"), "https://u/solo.jpg");
-  assert.deepEqual(app.ctx.__req, ["cat@0", "gatto@0"]);
+  assert.deepEqual(app.ctx.__req, ["猫@0", "cat@0"]);
+  fakeFetch(app, { "猫@0": page([{ src: "https://u/zh.jpg", t: "黑猫 2019.jpg" }]) });
+  assert.equal(await app.run("resolveCardBackImg(D.cards[1])"), "https://u/zh.jpg", "con il carattere nel titolo basta la prima ricerca");
+  assert.deepEqual(app.ctx.__req, ["猫@0"]);
 });
 
 test("retro: immagine automatica con Cerca immagine e Togli; il fronte non la mostra", () => {

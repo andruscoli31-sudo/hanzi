@@ -223,8 +223,9 @@ const imgIt=c=>String(c.it||"").split(/[;,/()]/)[0].trim().toLowerCase().replace
 function imgNounOf(c){if(!c)return"";const w=imgIt(c).split(/\s+/).filter(Boolean);
  return String(c.zh||"").replace(/[\s，。！？、,.!?]/g,"").length<=4&&w.length>0&&w.length<=3?imgNoun(w[0]):""}
 const imgConcrete=c=>!!c&&(!!c.imgQuery||!!imgNounOf(c));
-/* Parole di ricerca: quelle scritte a mano, poi il termine inglese del nome concreto, poi la prima parola italiana, infine il cinese */
-const imgQueryOf=c=>c.imgQuery||IMG_NOUNS.get(imgNounOf(c))||imgIt(c).split(/\s+/)[0]||c.zh||"";
+/* Parole di ricerca (Fase 4): quelle scritte a mano (imgQuery); altrimenti il carattere cinese e, se non trova nulla, il termine
+   inglese del nome concreto. Mai la traduzione italiana. imgQueryOf = prima ricerca (proposta anche in «Cerca immagine») */
+const imgQs=c=>c.imgQuery?[c.imgQuery]:[...new Set([c.zh,IMG_NOUNS.get(imgNounOf(c))].filter(Boolean))],imgQueryOf=c=>imgQs(c)[0]||"";
 /* Parole che il titolo del file deve contenere, come parole intere (plurale inglese ammesso). Le parole italiane lunghe valgono
    anche con un'altra desinenza (gatto, gatti). I caratteri cinesi possono stare ovunque nel titolo. */
 const HZ=/[㐀-鿿]/,IMG_STOP=new Set("del della dei delle degli dello con per and the".split(" "));
@@ -253,11 +254,11 @@ async function imgCands(q,skip=[],n=4){const T=imgTerms(q),out=[];
   r.hits.forEach(h=>{if(out.length<n&&imgTitleOk(h.t,T)&&!out.some(x=>x.src==h.src))out.push(h)});if(r.end)break}
  return out}
 const imgM=h=>({a:h.a,l:h.l,d:h.d});
-/* Ricerca automatica (solo parole concrete): prima il termine inglese (o imgQuery), poi il nome italiano. URL oppure null */
+/* Ricerca automatica (solo parole concrete): imgQs in ordine (carattere cinese, poi termine inglese; oppure imgQuery). URL oppure null */
 async function resolveCardBackImg(c){
  if(!c)return null;if(c.img)return c.img;if(!imgOn())return null;if(c.imgPref||c.autoImg)return c.imgPref||c.autoImg;if(c.imgNoMatch||!imgConcrete(c))return null;
  if(IMG_PEND.has(c.id))return IMG_PEND.get(c.id);
- const prom=(async()=>{const q=imgQueryOf(c),it=imgNounOf(c),qs=[q];if(!c.imgQuery&&it&&it!==q)qs.push(it);let hit=null;
+ const prom=(async()=>{const qs=imgQs(c);let hit=null;
   for(const x of qs){hit=(await imgCands(x,c.imgBlock||[],1))[0];if(hit)break}
   if(hit){c.autoImg=hit.src;c.imgMeta={[hit.src]:imgM(hit)};delete c.imgNoMatch}else c.imgNoMatch=1;
   imgSave();return hit?hit.src:null})();
@@ -268,21 +269,26 @@ function imgRefresh(id){if(SHEET&&SHEET.mode!="edit"&&wordOf(SHEET.id).c===D.car
 /* Prima ricerca automatica, quando l'immagine serve e non c'è ancora */
 function imgEnsure(c){if(!c||c.img||!imgOn()||c.imgPref||c.autoImg||c.imgNoMatch||!imgConcrete(c)||IMG_PEND.has(c.id))return;
  resolveCardBackImg(c).then(s=>{if(s)imgRefresh(c.id)}).catch(()=>{})}
-/* «Cerca immagine»: fino a 4 candidati con la parola nel titolo; si salva solo quello che si sceglie (diventa imgPref) */
+/* «Cerca immagine»: fino a 4 candidati con la parola nel titolo; si salva solo quello che si sceglie (diventa imgPref).
+   Si parte dal carattere; se non trova nulla si riprova da sé con il termine inglese. «Carica un'immagine» salva una foto
+   propria in c.img, che ha sempre la precedenza sulla ricerca (anche quando la ricerca non trova nulla). */
 function imgSearch(id){const c=D.cards.find(x=>x.id===id);if(!c)return;let H=[];
  const o=document.createElement("div");o.className="imgdlg";o.setAttribute("role","dialog");o.setAttribute("aria-label","Cerca immagine");
- o.innerHTML=`<div><b>Cerca immagine</b><div class=imgq><input aria-label="Parole da cercare" value="${esc(imgQueryOf(c))}"><button class=pri>Cerca</button></div><p class=mu id=imgst></p><div class=imgc></div><div class=btns><button class=g>Annulla</button></div></div>`;
+ o.innerHTML=`<div><b>Cerca immagine</b><div class=imgq><input aria-label="Parole da cercare" value="${esc(imgQueryOf(c))}"><button class=pri>Cerca</button></div><p class=mu id=imgst></p><div class=imgc></div><div class=btns><label class=btnf>Carica un'immagine<input type=file accept="image/*"></label><button class=g>Annulla</button></div></div>`;
  const close=()=>{o.remove();document.removeEventListener("keydown",esc_,true)},esc_=e=>{if(e.key=="Escape"){e.preventDefault();e.stopPropagation();close()}};
  const inp=o.querySelector("input"),st=o.querySelector("#imgst"),box=o.querySelector(".imgc");
  const run=async()=>{const q=inp.value.trim();if(!q)return;st.textContent="Cerco…";box.innerHTML="";
-  try{H=await imgCands(q,c.imgBlock||[],4)}catch(e){st.textContent="Ricerca non riuscita: controlla la connessione";return}
-  if(!o.isConnected)return;st.textContent=H.length?"Tocca l'immagine da tenere":`Nessuna immagine con «${q}» nel titolo. Prova altre parole.`;
+  try{H=await imgCands(q,c.imgBlock||[],4);const Q=imgQs(c);if(!H.length&&q==Q[0]&&Q[1]&&o.isConnected){inp.value=Q[1];H=await imgCands(Q[1],c.imgBlock||[],4)}}
+  catch(e){st.textContent="Ricerca non riuscita: controlla la connessione, oppure carica un'immagine tua.";return}
+  if(!o.isConnected)return;st.textContent=H.length?"Tocca l'immagine da tenere":`Nessuna immagine trovata per «${q}»${inp.value!=q?` né per «${inp.value}»`:""}. Prova altre parole oppure carica un'immagine tua.`;
   box.innerHTML=H.map((h,i)=>`<button type=button data-i=${i} aria-label="Scegli immagine ${i+1}"><img src="${esc(h.src)}" alt="" onerror="this.parentNode.remove()"><small>${esc(h.a)}${h.l?" · "+esc(h.l):""}</small></button>`).join("")};
  box.onclick=e=>{const t=e.target.closest("button[data-i]");if(!t)return;const h=H[+t.dataset.i],M={};
   if(c.autoImg&&c.imgMeta&&c.imgMeta[c.autoImg])M[c.autoImg]=c.imgMeta[c.autoImg];M[h.src]=imgM(h);
   Object.assign(c,{imgPref:h.src,imgMeta:M});delete c.imgNoMatch;imgSave();close();imgRefresh(id);toast("Immagine scelta")};
  o.querySelector(".imgq button").onclick=run;inp.onkeydown=e=>{if(e.key=="Enter")run()};o.onkeydown=e=>e.stopPropagation();
  o.querySelector(".btns button").onclick=close;o.onclick=e=>{if(e.target===o)close()};o.onpointerdown=e=>e.stopPropagation();
+ o.querySelector("input[type=file]").onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=await imgResize(f);if(!u)return toast("Immagine non leggibile");
+  c.img=u;save();close();imgRefresh(id);toast("Immagine caricata: ha la precedenza sulla ricerca")};
  document.addEventListener("keydown",esc_,true);document.body.appendChild(o);run()}
 /* «Togli»: nessuna immagine automatica per questa parola (se ne può sempre scegliere una con «Cerca immagine») */
 function imgDrop(id){const c=D.cards.find(x=>x.id===id),s=c&&imgShown(c);if(!s||c.img)return;
@@ -824,7 +830,10 @@ function editorHtml(id){const{c,x}=id=="new"?{}:wordOf(id),o=x||c||{cats:[],tags
   return k=="zh"&&big?`<label>${l}<textarea id=f_zh rows=4>${esc(v)}</textarea></label>`:`<label>${l}<input id=f_${k} value="${esc(v)}"></label>`}).join("")
  +(x&&!c?"":`<label>Immagine (viene ridimensionata e salvata sul dispositivo)<input type=file accept="image/*" onchange=pimg(this)></label><div id=ip>${imgT?`<img src="${imgT}">`:""}</div><button class=g onclick="imgT=null;$('#ip').innerHTML=''">Rimuovi immagine</button>`)
  +(c?`<label>Parole per cercare l'immagine automatica (facoltativo)<input id=f_imgQuery value="${esc(c.imgQuery||"")}" placeholder="${esc(imgQueryOf(Object.assign({},c,{imgQuery:""})))}"></label>`:"")}
-function pimg(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgT=c.toDataURL("image/jpeg",.75);$("#ip").innerHTML=`<img src="${imgT}">`};im.src=r.result};r.readAsDataURL(f)}
+/* Immagine caricata a mano: ridotta a 240 px al massimo, JPEG (data URL). null se il file non è un'immagine leggibile */
+function imgResize(f){return new Promise(res=>{const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onerror=()=>res(null);
+ im.onload=()=>{const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.75))};im.src=r.result};r.readAsDataURL(f)})}
+async function pimg(i){const f=i.files[0];if(!f)return;const u=await imgResize(f);if(!u)return toast("Immagine non leggibile");imgT=u;$("#ip").innerHTML=`<img src="${imgT}">`}
 /* Salva i campi dell'editor. Restituisce l'id della parola salvata, oppure null. */
 function editorSave(id){const g=k=>{const e=$("#f_"+k);return e?String(e.value||"").trim():""},sp=s=>s.split(",").map(x=>x.trim()).filter(Boolean),zh=g("zh"),py=g("py"),it=g("it");
  if(!zh)return toast("Scrivi almeno i caratteri"),null;

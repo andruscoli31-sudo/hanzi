@@ -571,6 +571,8 @@ async function blockImg(b) {
   ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => cur.imgPref) == cands[1] && (await p.locator("#card figure.imgb img").getAttribute("src")) == cands[1],
     "Img: il candidato scelto diventa l'immagine della parola");
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem("hanzisrs.v1")).cards.find(c => c.id == cur.id).imgPref) == cands[1], "Img: scelta salvata sul dispositivo");
+  /* Fase 4: prima il carattere cinese, poi l'inglese; nessun risultato → messaggio; caricamento a mano con la precedenza */
+  ok(IMGLOG.slice(n0).length > 0 && IMGLOG.slice(n0).every(q => /[㐀-鿿]/.test(q)), "Img: Cerca immagine parte dal carattere cinese: " + IMGLOG.slice(n0).join());
   /* C: approfondimento e scheda usano lo stesso componente */
   const zh = await p.evaluate(() => cur.zh);
   await p.evaluate(w => dpOpen(w), zh); await p.waitForTimeout(400);
@@ -583,6 +585,17 @@ async function blockImg(b) {
   /* Togli: niente immagine, resta «Cerca immagine» */
   await p.click("#card .imgt button:has-text('Togli')"); await p.waitForTimeout(200);
   ok(await p.locator("#card figure").count() == 0 && await p.locator("#card .imgt button:has-text('Cerca immagine')").count() == 1, "Img: Togli toglie l'immagine, resta Cerca immagine");
+  /* Fase 4: nessun risultato → messaggio; caricamento a mano dalla finestra */
+  await p.route(/commons\.wikimedia\.org/, r => { const q = new URL(r.request().url()).searchParams; IMGLOG.push(q.get("gsrsearch") + "@" + q.get("gsroffset"));
+    r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: "{}" }) });
+  const n1 = IMGLOG.length;
+  await p.click(".imgt button:has-text('Cerca immagine')"); await p.waitForTimeout(500);
+  const msg = await p.textContent("#imgst"), rq = IMGLOG.slice(n1);
+  ok(/Nessuna immagine trovata per «.+» né per «.+»\. .*carica un'immagine tua/.test(msg) && rq.length == 2 && /[㐀-鿿]/.test(rq[0]) && /^[a-z ]+ filetype:bitmap@0$/.test(rq[1]),
+    "Img: senza risultati prova carattere e poi inglese, mai l'italiano, e lo dice: " + msg + " " + rq.join());
+  await p.setInputFiles(".imgdlg input[type=file]", require("path").join(__dirname, "../../icon-192.png")); await p.waitForTimeout(600);
+  ok(await p.locator(".imgdlg").count() == 0 && await p.evaluate(() => /^data:image\/jpeg/.test(cur.img)) && /^data:image\/jpeg/.test(await p.locator("#card figure img").first().getAttribute("src")),
+    "Img: l'immagine caricata a mano diventa quella della parola, prima della ricerca");
   /* E: impostazioni */
   await p.evaluate(() => { REV = 0; go("set"); document.querySelectorAll("details[data-sec]").forEach(d => d.open = true) }); await p.waitForTimeout(200);
   const r = p.locator("#s_imgOffline");
