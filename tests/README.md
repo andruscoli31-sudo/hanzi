@@ -22,9 +22,11 @@ node --test unit/*.test.js
 | `unit/b_design.test.js` | contrasto WCAG AA dei colori (anche tinte dei colori di sezione, bordi di sezione, badge di stato), nessun colore fuori dalle variabili |
 | `unit/c_sync.test.js` | fusione per elemento, lapidi, due dispositivi, errori di rete |
 | `unit/e_clean.test.js` | ogni `onclick` richiama una funzione esistente, nessuna funzione inutilizzata, conferme e righe scartate |
-| `unit/k_backimg.test.js` | immagini: solo nomi concreti, filtro sul titolo, «Cerca immagine», Togli, precaricamento, sincronizzazione, migrazione v11 con 50 carte |
+| `unit/k_backimg.test.js` | immagini: solo nomi concreti, filtro sul titolo, «Cerca immagine», Togli, ricerca col carattere e poi in inglese, precaricamento, sincronizzazione, migrazione v11 con 50 carte |
 | `unit/l_fase2.test.js` | eliminazione delle categorie, suoni, gesto Indietro, niente doppioni nell'Approfondimento |
 | `unit/m_fase3.test.js` | griglia HSK (stato, zoom, Studia), Leggi un testo (scomposizione, evidenziazione, Bozze, escape), ponte con Interactive Hanzi |
+| `unit/o_ripasso_infinito.test.js` | Ripasso infinito: ciclo di priorità, nessuna modifica a `D.srs`, eventi `k:"i"` nelle statistiche, filtri, migrazione v14 con backup |
+| `unit/p_fase4.test.js` | nuove parole HSK automatiche (limite giornaliero, niente doppioni, lista non disponibile), avanzamento HSK, riconoscitore dei tratti e pad di scrittura |
 | `unit/n_tappa2.test.js` | parole da Interactive Hanzi: migrazione v13 con backup, arrivo, chiave naturale senza doppioni, campi mancanti, data e ora nelle Bozze, sync in sola lettura |
 
 ## Test nell'interfaccia (Playwright)
@@ -32,7 +34,7 @@ node --test unit/*.test.js
 ```sh
 cd tests
 node e2e/run.js            # tutti i blocchi
-node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P)
+node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P Q R M; R = Ripasso infinito, M = pad di scrittura)
 ```
 
 Se Playwright è installato globalmente: `NODE_PATH=$(npm root -g) node e2e/run.js`.
