@@ -59,6 +59,12 @@ Home → «Scrittura» → «Crea contenuti secondo le mie difficoltà». L'app 
 
 Prima di creare il messaggio scegli il **tipo di esercizio** (testo da pinyin, frasi con una regola grammaticale, testo libero, traduzione italiano → cinese) e regola i **cursori**: quante parole, quante frasi, quanto spazio alle parole da esercitare, vocaboli o grammatica, più un tema facoltativo. Le istruzioni di ogni tipo si possono cambiare e tornano al default con un tocco; il formato della risposta (TITOLO, TESTO, PINYIN, TRADUZIONE, PAROLE DA ESERCITARE) non si cambia. Con «Testo da pinyin», «Inizia esercizio» mostra una frase alla volta in pinyin: la scrivi sul pad, «Avanti», e alla fine vedi il confronto con i caratteri giusti; il risultato si salva nell'archivio. Gli altri tipi mostrano il testo intero, con il pad facoltativo su ogni frase.
 
+## Pannello dei toni
+
+Scrittura → «Pannello dei toni» → «Attiva pannello di scrittura» (spento di default). Con l'interruttore acceso compare «Esercizio toni sulle parole» (le parole da esercitare) e, nei testi dell'archivio, «Esercizio toni» sulle frasi. Il pannello sta sotto la carta sul telefono e a destra su tablet o con il telefono in orizzontale. Si disegna il tono: linea orizzontale = 1° tono, verso l'alto = 2°, V = 3°, verso il basso = 4°, punto = neutro. Due modalità, da cambiare con uno swipe sulla barra in alto del pannello o con ‹ ›: «Solo tono» (le sillabe sono già scritte, si disegna solo il tono) e «Lettere + tono» (si scrivono le lettere con la tastiera, poi si tocca la sillaba e si disegna il tono). «Verifica» dice subito se il tono è giusto e, se no, quale era; il ripasso delle carte non cambia. I risultati sono in Statistiche → «Toni», esportabili in CSV.
+
+Con il pannello acceso, anche l'esercizio frase per frase di «Testo da pinyin» (e «Esercizio su tutte le frasi») cambia: la frase si vede in pinyin senza segni, scrivi prima i caratteri e poi, dopo «Avanti», disegni i toni della stessa frase. Alla fine il confronto mostra caratteri e toni; una frase è corretta se sono giusti tutti e due.
+
 ## Scrittura a mano
 
 Nelle versioni Produzione e Ascolto, «✍ Scrivi» apre un riquadro dove scrivere il carattere con il dito o il mouse. Il riconoscimento avviene nel telefono, senza internet. Mostra il carattere giusto e suggerisce una valutazione, che scegli tu. Funziona meglio con l'ordine dei tratti standard; se non riconosce bene, puoi scrivere nel campo di testo con qualsiasi tastiera.

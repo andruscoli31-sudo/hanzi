@@ -553,7 +553,7 @@ async function blockScr(b) {
 /* Sezione Scrittura, Fase 2: cursori che cambiano il messaggio, tipi di esercizio, istruzioni modificate (e bloccate se cambiano il
    formato fisso), esercizio da pinyin frase per frase con il pad vero (大 e 人 disegnati), confronto finale salvato in archivio,
    traduzione con il pad su una frase, computer in tema scuro. Screenshot in docs/screenshots/fase2/ */
-const SCR2 = path.join(ROOT, "docs", "screenshots", "fase2");
+const SCR2 = path.join(SHOTS, "scr2"); /* gli screenshot della Fase 2 in docs/screenshots/fase2/ restano quelli di allora */
 function scrSeed(now) {
   const d = seed(now);
   d.cards.forEach((c, i) => c.it = "io tu lui bene essere non persona grande Cina studiare studente mangiare bere acqua tè".split(" ")[i]);
@@ -660,6 +660,177 @@ async function blockScr2(b) {
   ok(await q.locator("text=Confronto finale · 3 su 3 frasi fatte corrette").count() == 1 && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 2 1280 scuro: esercizio dall'archivio fino al confronto");
   await q.screenshot({ path: path.join(SCR2, "11-computer-scuro-confronto.png"), fullPage: true });
   await q.close();
+}
+/* Fase A: pannello dei toni. Interruttore, pannello sotto (telefono) o a destra (tablet, orizzontale), toni disegnati con il mouse,
+   Verifica, swipe sulla barra delle modalità, lettere + tono, tastiera simulata (altezza visibile ridotta), Statistiche, frasi. Screenshot. */
+const TNS = path.join(ROOT, "docs", "screenshots", "fase-a");
+async function drawTone(p, t) {
+  const r = await p.locator("#tnc").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, s = Math.min(r.width, r.height) * .35;
+  const P = { 1: [[-s, 0], [s, 0]], 2: [[-s, s], [s, -s]], 4: [[-s, -s], [s, s]], 3: [[-s, -s], [0, s], [s, -s]], 5: [[0, 0]] }[t];
+  await p.mouse.move(cx + P[0][0], cy + P[0][1]); await p.mouse.down();
+  for (const q of P.slice(1)) await p.mouse.move(cx + q[0], cy + q[1], { steps: 10 });
+  await p.mouse.up(); await p.waitForTimeout(550);
+}
+const tnSeed = now => { const d = scrSeed(now); d.writes = [{ id: "w1", ts: now, type: "pinyin", title: "Il tè del pomeriggio", text: SCR2T, words: [], prompt: "", runs: [] }]; return d };
+async function blockToni(b) {
+  fs.mkdirSync(TNS, { recursive: true });
+  const now = Date.now(), p = await open(b, tnSeed(now), { dpr: 2 });
+  const snap = (n, q = p) => q.screenshot({ path: path.join(TNS, n + ".png") });
+  await p.evaluate(() => go("wr")); await p.waitForTimeout(200);
+  const box = p.locator(".box:has-text('Pannello dei toni')");
+  ok(await p.evaluate(() => D.set.wrPanel === false) && await box.locator("text=Esercizio toni sulle parole").count() == 0 && await p.locator("text=Modalità del pannello").count() == 0, "Toni: interruttore spento di default, nessun esercizio dei toni");
+  await box.scrollIntoViewIfNeeded(); await snap("01-interruttore-spento");
+  await box.locator("label.ck").click(); await p.waitForTimeout(200);
+  const on = [await p.evaluate(() => D.set.wrPanel), await box.locator("text=Esercizio toni sulle parole").count(), await p.locator("#s_tnMode").count()];
+  ok(on[0] && on[1] == 1 && on[2] == 1, "Toni: interruttore acceso, esercizio e modalità " + JSON.stringify(on));
+  await box.scrollIntoViewIfNeeded(); await snap("02-interruttore-acceso");
+  const srs0 = await p.evaluate(() => JSON.stringify(D.srs));
+  await p.click("text=Esercizio toni sulle parole"); await p.waitForSelector("#tnc");
+  const L = await p.evaluate(() => { const w = document.querySelector(".tnw").getBoundingClientRect(), c = document.querySelector(".tncard").getBoundingClientRect(), q = document.querySelector(".tnp").getBoundingClientRect(); return { H: innerHeight, W: innerWidth, w: [w.top, w.height], c: [c.top, c.bottom], q: [q.top, q.bottom, q.height], sc: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, ov: getComputedStyle(document.querySelector(".tnw")).overflow } });
+  ok(L.w[0] == 0 && Math.abs(L.w[1] - L.H) < 2 && L.c[1] <= L.q[0] + 1 && Math.abs(L.q[1] - L.H) < 2 && L.q[2] > L.H * .28 && L.q[2] < L.H * .4 && L.ov == "hidden" && L.sw <= L.W, "Toni 390: pannello in basso, circa un terzo dello schermo, carta sopra, niente scorrimento: " + JSON.stringify(L));
+  await snap("03-telefono-pannello-in-basso");
+  /* toni giusti disegnati con il mouse sulle sillabe della prima parola */
+  const sy = await p.evaluate(() => TN.items[0].sy.map(x => x.t));
+  await drawTone(p, sy[0]);
+  ok(await p.evaluate(t => TN.tones[0] == t, sy[0]), "Toni: tono " + sy[0] + " disegnato con il mouse e riconosciuto");
+  await snap("04-tono-disegnato");
+  for (let j = 1; j < sy.length; j++) await drawTone(p, sy[j]);
+  await p.click("button:has-text('Verifica')"); await p.waitForTimeout(150);
+  ok(await p.locator("text=✓ Toni corretti").count() == 1, "Toni: Verifica giusta su " + JSON.stringify(sy));
+  await snap("05-verifica-giusta");
+  await p.click("button:has-text('Avanti')"); await p.waitForTimeout(150);
+  const sy2 = await p.evaluate(() => TN.items[1].sy.map(x => x.t)), wrong = sy2[0] == 1 ? 4 : 1;
+  await drawTone(p, wrong); await p.click("button:has-text('Verifica')"); await p.waitForTimeout(150);
+  ok(await p.locator(".tncard:has-text('✗ atteso')").count() == 1, "Toni: tono sbagliato, si vede il tono atteso");
+  await snap("06-verifica-sbagliata");
+  ok(await p.evaluate(() => D.log.filter(l => l.k == "t").length) == sy.length + sy2.length && await p.evaluate(() => JSON.stringify(D.srs)) == srs0, "Toni: esiti nel registro k:\"t\", D.srs invariato");
+  await p.click("button:has-text('Avanti')"); await p.waitForTimeout(150);
+  /* swipe sulla barra delle modalità (verso sinistra = successiva) */
+  const bar = await p.locator(".tnbar").boundingBox();
+  await p.mouse.move(bar.x + bar.width * .8, bar.y + bar.height / 2); await p.mouse.down(); await p.mouse.move(bar.x + bar.width * .2, bar.y + bar.height / 2, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => D.set.tnMode) == "lettere" && await p.locator(".tnbar:has-text('Lettere + tono')").count() == 1 && await p.locator("#tnin").count() == 1, "Toni: swipe sulla barra → «Lettere + tono»");
+  await snap("07-swipe-lettere-tono");
+  const it = await p.evaluate(() => ({ b: TN.items[TN.i].sy.map(x => x.b).join(""), t: TN.items[TN.i].sy.map(x => x.t) }));
+  await p.fill("#tnin", it.b.replace(/ü/g, "v")); await p.waitForTimeout(100);
+  for (let j = 0; j < it.t.length; j++) { await p.click(`.tns >> nth=${j}`); await drawTone(p, it.t[j]) }
+  ok(await p.evaluate(() => TN.tones.length) == it.t.length, "Toni: lettere con la tastiera e toni disegnati: " + it.b);
+  await snap("08-lettere-e-tono");
+  await p.click("button:has-text('Verifica')"); await p.waitForTimeout(150);
+  ok(await p.locator("text=✓ Toni corretti").count() == 1, "Toni: «Lettere + tono» verificato");
+  await p.click("button:has-text('Avanti')"); await p.waitForTimeout(150);
+  await p.click("button[aria-label='Modalità successiva']"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => D.set.tnMode) == "solo", "Toni: pulsante › (mouse) torna a «Solo tono»");
+  await p.click("button[aria-label='Modalità precedente']"); await p.waitForTimeout(150);
+  /* tastiera virtuale simulata: l'altezza visibile scende a 420 px */
+  await p.focus("#tnin"); await p.evaluate(() => document.documentElement.style.setProperty("--vvh", "420px")); await p.waitForTimeout(100); await p.evaluate(() => tnKb()); await p.waitForTimeout(150);
+  const K = await p.evaluate(() => { const q = document.querySelector(".tnp").getBoundingClientRect(), i = document.querySelector("#tnin").getBoundingClientRect(); return [q.top, q.bottom, i.bottom, i.top] });
+  ok(K[1] <= 421 && K[2] <= K[0] && K[3] >= 0, "Toni: con la tastiera aperta il pannello si riduce e non copre il campo: " + K.map(Math.round));
+  await snap("09-tastiera-simulata");
+  await p.evaluate(() => document.documentElement.style.removeProperty("--vvh"));
+  await p.click("button[aria-label=\"Chiudi l'esercizio\"]"); await p.waitForTimeout(150);
+  /* frasi del testo in archivio */
+  await p.evaluate(() => wrOpen("w1")); await p.click("button:has-text('Esercizio toni')"); await p.waitForSelector("#tnc");
+  ok(await p.locator(".tncard:has-text('frase 1 di 3')").count() == 1 && await p.locator(".tncard:has-text('大人好')").count() == 1, "Toni: esercizio sulle frasi del testo");
+  await p.click("button[aria-label=\"Chiudi l'esercizio\"]"); await p.waitForTimeout(150);
+  /* ripasso infinito: nessun pannello */
+  await p.evaluate(() => go("free")); await p.waitForTimeout(200);
+  ok(await p.locator(".tnw").count() == 0, "Toni: il Ripasso infinito resta com'era");
+  await p.evaluate(() => go("stats")); await p.waitForTimeout(300);
+  const tb = p.locator(".box:has(b:text-is('Toni'))");
+  ok(await tb.locator("text=neutro").count() >= 1 && await tb.locator("text=Esporta toni (CSV)").count() == 1, "Toni: Statistiche con tasso e tentativi per tono");
+  await tb.scrollIntoViewIfNeeded(); await snap("10-statistiche-toni");
+  const [dl] = await Promise.all([p.waitForEvent("download"), tb.locator("text=Esporta toni (CSV)").click()]);
+  const csv = fs.readFileSync(await dl.path(), "utf8");
+  ok(csv.startsWith("data,parola,carattere,sillaba,tono_atteso,tono_riconosciuto,esito,modalita,esercizio") && csv.split("\n").length > 3, "Toni: esportazione CSV");
+  await p.close();
+  /* tablet e telefono in orizzontale: pannello a destra; senza dati: «Nessun dato ancora» */
+  for (const [n, vp, sc] of [["11-tablet-pannello-a-destra", { width: 1024, height: 768 }, "light"], ["12-telefono-orizzontale", { width: 844, height: 390 }, "light"], ["13-computer-scuro", { width: 1280, height: 800 }, "dark"]]) {
+    const d = tnSeed(now); d.set.wrPanel = true;
+    const q = await open(b, d, { viewport: vp, scheme: sc, dpr: 2 });
+    if (n.startsWith("11")) { await q.evaluate(() => go("stats")); await q.waitForTimeout(300); ok(await q.locator(".box:has(b:text-is('Toni')):has-text('Nessun dato ancora')").count() == 1, "Toni: Statistiche senza dati = «Nessun dato ancora»") }
+    await q.evaluate(() => { go("wr"); tnStart("carte") }); await q.waitForSelector("#tnc");
+    const s0 = await q.evaluate(() => TN.items[0].sy[0].t); await drawTone(q, s0);
+    const R = await q.evaluate(() => { const c = document.querySelector(".tncard").getBoundingClientRect(), r = document.querySelector(".tnp").getBoundingClientRect(); return [c.right, r.left, r.top, r.bottom, innerHeight, document.documentElement.scrollWidth <= innerWidth] });
+    ok(R[0] <= R[1] + 1 && R[2] == 0 && Math.abs(R[3] - R[4]) < 2 && R[5] && await q.evaluate(t => TN.tones[0] == t, s0), "Toni " + vp.width + "×" + vp.height + ": pannello a destra, carta a sinistra, tono riconosciuto: " + R.map(x => Math.round(+x)));
+    await q.screenshot({ path: path.join(TNS, n + ".png") }); await q.close();
+  }
+}
+/* Scrittura con i toni (Fase 2 sul pannello della Fase A): cursori, tipo, formato bloccato, esercizio da pinyin frase per frase con
+   caratteri e poi toni (Solo tono e Lettere + tono), confronto finale, archivio; tablet e computer scuro. Screenshot. */
+const SF2 = path.join(ROOT, "docs", "screenshots", "fase-2");
+async function blockScrToni(b) {
+  fs.mkdirSync(SF2, { recursive: true });
+  const now = Date.now(), d0 = tnSeed(now); d0.set.wrPanel = true;
+  const p = await open(b, d0, { dpr: 2 }), snap = (n, full, q = p) => q.screenshot({ path: path.join(SF2, n + ".png"), fullPage: !!full });
+  await p.evaluate(() => go("wr")); await p.waitForTimeout(200);
+  /* 1. cursori */
+  const m0 = await p.evaluate(() => WR.msg);
+  await p.focus("#s_wrLen"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(150);
+  ok(await p.locator(".wrs .sv").first().count() == 1 && await p.evaluate(() => D.set.wrLen) == 9, "Scrittura toni: cursore con il valore, 9 frasi");
+  await p.locator(".wrs").first().scrollIntoViewIfNeeded(); await snap("01-cursori");
+  /* 2. tipo */
+  await p.selectOption("#wrtype", "regola"); await p.waitForTimeout(150);
+  ok(await p.locator("#wrrule").count() == 1, "Scrittura toni: tipo «Frasi con regola grammaticale» con la regola");
+  await p.fill("#wrrule", "了 per le azioni compiute"); await p.locator("#wrtype").scrollIntoViewIfNeeded(); await snap("02-scelta-tipo");
+  await p.selectOption("#wrtype", "pinyin"); await p.waitForTimeout(150);
+  /* 3. istruzioni modificate senza PINYIN: bloccate */
+  await p.click("summary:has-text('Istruzioni per')"); await p.waitForTimeout(100);
+  const pt = await p.inputValue("#wrpt");
+  await p.fill("#wrpt", "Scrivi un racconto al mercato.\n\n" + pt.split("\n").filter(l => !l.startsWith("PINYIN:")).join("\n").replace(/^Tipo di esercizio[^\n]*\n/, ""));
+  await p.click("button:has-text('Salva istruzioni')"); await p.waitForTimeout(150);
+  ok(await p.locator("[role=alert]:has-text('formato della risposta è fisso')").count() == 1 && await p.evaluate(() => D.prompts.length) == 0, "Scrittura toni: istruzioni senza PINYIN bloccate");
+  await p.waitForTimeout(2600); await p.locator("#wrpt").scrollIntoViewIfNeeded(); await snap("03-istruzioni-formato-bloccato");
+  await p.click("button:has-text('Ripristina default')"); await p.waitForTimeout(150);
+  /* 4. esercizio da pinyin: frase senza segni, caratteri, poi toni */
+  await p.evaluate(() => wrOpen("w1")); await p.click("text=Inizia esercizio"); await p.waitForSelector("#padc");
+  ok(await p.locator(".wxq:text-is('Daren hao.')").count() == 1 && await p.locator("main:has-text('大人好')").count() == 0, "Scrittura toni: pinyin senza segni e senza caratteri");
+  await snap("04-frase-pinyin-senza-toni");
+  const chars = async t => { await p.fill("#padtxt", t); await p.click("button:has-text('Carattere successivo')"); await p.waitForTimeout(100) };
+  await chars("大人好"); await snap("05-frase-caratteri-scritti");
+  await p.click(".btns button.pri:has-text('Avanti')"); await p.waitForSelector("#tnc");
+  ok(await p.locator(".tncard:has-text('ora i toni')").count() == 1 && await p.locator(".tncard:has-text('大人好')").count() == 0 && await p.locator("button:has-text('Verifica')").count() == 0, "Scrittura toni: dopo i caratteri, i toni della stessa frase");
+  for (const t of [4, 2, 3]) await drawTone(p, t);
+  ok(JSON.stringify(await p.evaluate(() => TN.tones)) == "[4,2,3]", "Scrittura toni: toni dà rén hǎo disegnati con il mouse");
+  await snap("06-frase-toni");
+  await p.click(".btns button.pri:has-text('Avanti')"); await p.waitForSelector("#padc");
+  await chars("我喝茶"); await p.click(".btns button.pri:has-text('Avanti')"); await p.waitForSelector("#tnc");
+  await p.click("button[aria-label='Modalità successiva']"); await p.waitForTimeout(150);
+  await p.fill("#tnin", "wo he cha"); await p.waitForTimeout(100);
+  for (const [j, t] of [[0, 3], [1, 1], [2, 2]]) { await p.click(`.tns >> nth=${j}`); await drawTone(p, t) }
+  ok(await p.locator(".tns:text-is('chá')").count() == 1, "Scrittura toni: «Lettere + tono» nella frase");
+  await snap("07-frase-lettere-e-tono");
+  await p.click(".btns button.pri:has-text('Avanti')"); await p.waitForSelector("#padc");
+  await chars("他是学土"); await p.click(".btns button.pri:has-text('Vai al confronto')"); await p.waitForSelector("#tnc");
+  await p.click("button[aria-label='Modalità precedente']"); await p.waitForTimeout(150);
+  for (const t of [4, 4, 2, 5]) await drawTone(p, t);
+  await p.click(".btns button.pri:has-text('Vai al confronto')"); await p.waitForTimeout(200);
+  const L = await p.evaluate(() => [D.log.filter(l => l.k == "c").length, D.log.filter(l => l.k == "c" && !l.ok).length, D.log.filter(l => l.k == "t").length, D.log.filter(l => l.k == "t" && !l.ok).length]);
+  ok(await p.locator("text=Confronto finale · 2 su 3 frasi fatte corrette").count() == 1 && JSON.stringify(L) == "[10,1,10,1]", "Scrittura toni: confronto (frasi 1 e 2 corrette) e registro separato caratteri/toni: " + JSON.stringify(L));
+  ok(await p.locator(".wxc:has-text('toni 3/4')").count() == 1 && await p.locator(".wx-no:text-is('tà')").count() == 1, "Scrittura toni: toni giusti e disegnati nel confronto");
+  await snap("08-confronto-finale", true);
+  await p.click("text=Salva risultato in archivio"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => D.writes[0].runs[0].items.map(x => x.tok + "/" + x.tn).join(" ")) == "3/3 3/3 3/4", "Scrittura toni: esito salvato con i toni");
+  await p.click("button:has-text('Chiudi')"); await p.waitForTimeout(150); await p.evaluate(() => wrOpen(null)); await p.waitForTimeout(2600);
+  await p.locator(".item:has-text('esercizio 2/3')").scrollIntoViewIfNeeded(); await snap("09-archivio-con-esito");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura toni 390: nessuno scorrimento orizzontale");
+  await p.close();
+  for (const [n, vp, sc] of [["10-tablet-toni-pannello-a-destra", { width: 1024, height: 768 }, "light"], ["11-computer-scuro-confronto", { width: 1280, height: 800 }, "dark"]]) {
+    const d = tnSeed(now); d.set.wrPanel = true;
+    const q = await open(b, d, { viewport: vp, scheme: sc, dpr: 2 });
+    await q.evaluate(() => { go("wr"); wrOpen("w1") }); await q.click("text=Inizia esercizio"); await q.waitForSelector("#padc");
+    await q.fill("#padtxt", "大人好"); await q.click("button:has-text('Carattere successivo')"); await q.click(".btns button.pri:has-text('Avanti')"); await q.waitForSelector("#tnc");
+    for (const t of [4, 2, 3]) await drawTone(q, t);
+    if (n.startsWith("10")) {
+      const R = await q.evaluate(() => [document.querySelector(".tncard").getBoundingClientRect().right, document.querySelector(".tnp").getBoundingClientRect().left]);
+      ok(R[0] <= R[1] + 1, "Scrittura toni 1024: pannello a destra");
+      await q.screenshot({ path: path.join(SF2, n + ".png") });
+    } else {
+      await q.click(".btns button:has-text('Termina ora')"); await q.waitForTimeout(200);
+      ok(await q.locator("text=Confronto finale · 1 su 1 frase fatta corretta").count() == 1 && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura toni 1280 scuro: «Termina ora» durante i toni");
+      await q.screenshot({ path: path.join(SF2, n + ".png"), fullPage: true });
+    }
+    await q.close();
+  }
 }
 /* Fase 4.4: pad di scrittura nella carta Produzione. Si disegna 大 con il mouse (tre tratti, in ordine) e si controlla
    il riconoscimento reale nel browser; poi un carattere sbagliato (人) mostra quello giusto. Screenshot. */
@@ -898,7 +1069,7 @@ async function blockT2(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2 })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

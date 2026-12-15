@@ -27,6 +27,8 @@ node --test unit/*.test.js
 | `unit/m_fase3.test.js` | griglia HSK (stato, zoom, Studia), Leggi un testo (scomposizione, evidenziazione, Bozze, escape), ponte con Interactive Hanzi |
 | `unit/o_ripasso_infinito.test.js` | Ripasso infinito: ciclo di priorità, nessuna modifica a `D.srs`, eventi `k:"i"` nelle statistiche, filtri, migrazione v14 con backup |
 | `unit/p_fase4.test.js` | nuove parole HSK automatiche (limite giornaliero, niente doppioni, lista non disponibile), avanzamento HSK, riconoscitore dei tratti e pad di scrittura |
+| `unit/r_toni.test.js` | pannello dei toni: gesti (tracce di esempio per ogni tono, varianti sbagliate e al limite), sillabe del pinyin (segni, numeri, v = ü, erhua), segno sulla vocale giusta, interruttore, «Solo tono» e «Lettere + tono» su parole e frasi, registro k:"t" senza effetti su D.srs, Statistiche «Toni», CSV, migrazione v17 con backup |
+| `unit/s_frasi_toni.test.js` | esercizio frase per frase con i toni: pinyin senza segni, caratteri poi toni, niente soluzioni fino alla fine, confronto con caratteri e toni, registro separato k:"c"/k:"t", esito con i toni, interruzione senza registro, migrazione v18 con backup |
 | `unit/q_scrittura.test.js` | sezione Scrittura: pesi della selezione, cursori che cambiano il messaggio, controllo del formato fisso, istruzioni dei tipi (CSV, sincronizzazione), parser numerato e accoppiamento con avviso, esercizio frase per frase, archivio con esiti, CSV, migrazione v16 con backup |
 | `unit/n_tappa2.test.js` | parole da Interactive Hanzi: migrazione v13 con backup, arrivo, chiave naturale senza doppioni, campi mancanti, data e ora nelle Bozze, sync in sola lettura |
 
@@ -35,7 +37,7 @@ node --test unit/*.test.js
 ```sh
 cd tests
 node e2e/run.js            # tutti i blocchi
-node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P Q R M X V; R = Ripasso infinito, M = pad di scrittura, X = sezione Scrittura Fase 1, V = Scrittura Fase 2 con screenshot in `docs/screenshots/fase2/`)
+node e2e/run.js ABJ        # solo alcuni blocchi (lettere E N C U A F G H I J B D K S W Z Y T P Q R M X V O L; R = Ripasso infinito, M = pad di scrittura, X = sezione Scrittura Fase 1, V = Scrittura Fase 2 con screenshot in `docs/screenshots/fase2/`, O = pannello dei toni con screenshot in `docs/screenshots/fase-a/`, L = Scrittura con i toni con screenshot in `docs/screenshots/fase-2/`)
 ```
 
 Se Playwright è installato globalmente: `NODE_PATH=$(npm root -g) node e2e/run.js`.
