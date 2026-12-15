@@ -57,6 +57,8 @@ Home → «Ripasso infinito»: un mazzo senza limite, separato dal ripasso norma
 
 Home → «Scrittura» → «Crea contenuti secondo le mie difficoltà». L'app sceglie le parole che ti riescono peggio (difficili, sbagliate di recente, da ripassare) e prepara un messaggio: lo puoi modificare, poi «Copia negli appunti» e lo incolli nell'AI che preferisci. Il testo che ricevi lo incolli nel riquadro «Testo generato dall'AI» e, se vuoi, lo salvi in archivio, da dove si riapre. Il numero massimo di parole si cambia nella sezione (20 consigliato). I testi sono nel backup e si esportano in CSV dalla sezione.
 
+Prima di creare il messaggio scegli il **tipo di esercizio** (testo da pinyin, frasi con una regola grammaticale, testo libero, traduzione italiano → cinese) e regola i **cursori**: quante parole, quante frasi, quanto spazio alle parole da esercitare, vocaboli o grammatica, più un tema facoltativo. Le istruzioni di ogni tipo si possono cambiare e tornano al default con un tocco; il formato della risposta (TITOLO, TESTO, PINYIN, TRADUZIONE, PAROLE DA ESERCITARE) non si cambia. Con «Testo da pinyin», «Inizia esercizio» mostra una frase alla volta in pinyin: la scrivi sul pad, «Avanti», e alla fine vedi il confronto con i caratteri giusti; il risultato si salva nell'archivio. Gli altri tipi mostrano il testo intero, con il pad facoltativo su ogni frase.
+
 ## Scrittura a mano
 
 Nelle versioni Produzione e Ascolto, «✍ Scrivi» apre un riquadro dove scrivere il carattere con il dito o il mouse. Il riconoscimento avviene nel telefono, senza internet. Mostra il carattere giusto e suggerisce una valutazione, che scegli tu. Funziona meglio con l'ordine dei tratti standard; se non riconosce bene, puoi scrivere nel campo di testo con qualsiasi tastiera.
