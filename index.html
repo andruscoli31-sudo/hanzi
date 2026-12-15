@@ -55,7 +55,7 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .hk{position:relative;min-height:var(--hk);height:auto;padding:6px 2px;border-radius:var(--r1);font:400 calc(var(--hk)*.36)/1.2 var(--fzh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow-wrap:anywhere;min-width:0}
 .hk.no{background:var(--bg2);color:var(--mu);border:1px dashed var(--bd)}.hk.in{background:var(--card);color:var(--fg);border:1px solid var(--bd)}.hk.on{background:color-mix(in srgb,var(--ic-verde) 16%,var(--card));color:var(--fg);border:1px solid var(--ic-verde)}
 .hk i{position:absolute;top:1px;right:4px;font:700 11px/1.2 var(--font)}.hk.on i{color:var(--ic-verde)}.hk.in i{color:var(--mu)}.hk small{font:11px/1.2 var(--font);color:var(--mu)}
-.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}.infg{position:absolute;top:var(--sp2);right:var(--sp3);color:var(--mu);font-size:12px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
+.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}#padc{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:var(--sp2) auto;border:1px solid var(--bd);border-radius:var(--r2);background:var(--card);touch-action:none;cursor:crosshair}.pad label{display:block;margin-top:var(--sp2)}.rate .sug{outline:3px solid currentColor;outline-offset:2px}.infg{position:absolute;top:var(--sp2);right:var(--sp3);color:var(--mu);font-size:12px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
 .btns{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--r1);background:var(--card);color:var(--fg);text-decoration:none;flex:1;text-align:center}a.ih{border-color:var(--ic-ocra)}a.ih span{color:var(--ic-ocra)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
@@ -393,8 +393,8 @@ function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 par
   if(runOver())return top+`<div class=box><b>Pausa?</b><p>Hai studiato ${Math.round((Date.now()-RUN.t)/6e4)} minuti di fila: è un buon momento per fermarti. Il resto aspetta.</p><button onclick="RUN.more=1;render()">Continua comunque</button></div>`;
   const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;
   return top+`<div id=card class="card${fl?" fl":""}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${cardFace(c,CURSK,flip)}</div>
-  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class=g${g} onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
-  <div class=acts><button class=g onclick="doFlip()">↻ Gira</button><button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
+  <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class="g${g}${padSug(g)}" onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
+  ${padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip?"":padBtn(CURSK)}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
   <p><small>Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.</small></p>`}
  const by={};q.forEach(x=>by[x.sk]=(by[x.sk]||0)+1);const sk=streak();
  return head+`${HSKERR&&D.set.hskAuto?`<div class=box role=status>Lista HSK non disponibile: per ora non posso aggiungere parole nuove automaticamente. Il ripasso funziona come sempre.</div>`:""}<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
@@ -453,7 +453,7 @@ function exResult(c,sk,ok,ms,quiet){const n=Date.now();if(!quiet)D.log.push({t:n
 function swipeRating(dx,dy){const t=D.set.swipe;if(Math.abs(dx)<t||Math.abs(dy)<t*2/3)return 0;return D.set.gest[(dx<0?"l":"r")+(dy>0?"b":"t")]}
 let SAID="";
 function afterHome(){imgPrefetchSoon();const e=$("#card");if(!e||!cur)return;const said=cur.id+CURSK+shown+flip,ap=D.set.autoplay;if((!flip&&(CURSK=="listening"||ap=="front")||flip&&ap=="back")&&SAID!=said){SAID=said;speak(cur.zh)}if(flip&&(D.set.faces[CURSK]||FACEDEF[CURSK]).back.includes("img"))imgEnsure(cur)
- cardGest(e,ans,doFlip)}
+ cardGest(e,ans,doFlip);padAttach()}
 /* Gesti sulla carta (Home e Ripasso infinito): trascinare oltre la soglia valuta (rate), un tocco senza
    spostamento gira (flip). Ogni pressione riparte da zero, quindi il tocco gira sempre, anche dopo uno
    scorrimento annullato. Mouse, penna e dito passano tutti dai pointer event.
@@ -473,7 +473,7 @@ function cardGest(e,rate,flipFn,onClick){let x0=null,y0=null,dx=0,dy=0,tap=0;
   if(Math.abs(dx)<8&&Math.abs(dy)<8){if(!onClick){flipFn();return}tap=1}
   reset()};
  if(onClick)e.onclick=v=>{const t=tap;tap=0;if(!t||v.target.closest("button,a,input,select,textarea,label"))return;flipFn()}}
-function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);
+function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);padAttach();
  const x=FRF.cur,said="i"+infKey(x)+FRF.hist.length+FRF.back,ap=D.set.autoplay;
  if((!FRF.back&&(x.sk=="listening"||ap=="front")||FRF.back&&ap=="back")&&SAID!=said){SAID=said;speak(x.c.zh)}}
 document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
@@ -908,6 +908,97 @@ document.addEventListener("dblclick",e=>{const w=e.target.closest&&e.target.clos
 document.addEventListener("keydown",e=>{if(NOTE&&e.key=="Escape"){e.preventDefault();back();return}if(!SHEET)return;if(e.key=="Escape"){e.preventDefault();back();return}
  if(e.key=="Tab"){const f=[...document.querySelectorAll("#sheet button,#sheet input,#sheet textarea")];if(!f.length)return;const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}});
+/* SCRITTURA A MANO (pad). Riconoscitore sui tratti scritto per questa app, senza server: confronta i tratti disegnati
+   con le linee mediane dei tratti di Make Me a Hanzi (vendor/hanzi-strokes.js, Arphic PL, caricato solo all'apertura del pad).
+   1. Ogni tratto (disegnato o del modello) è ricampionato in HZK punti a distanza uguale lungo la linea (hzRes).
+   2. Il riquadro di tutti i tratti si centra in [0,1] con la stessa scala su x e y (hzNorm): conta la forma, non la grandezza.
+   3. Distanza tra due tratti = media delle distanze dei punti corrispondenti; un tratto fatto al contrario costa un po' di più (hzD).
+   4. Le due sequenze di tratti si allineano nell'ordine (programmazione dinamica): tratti in più o in meno costano HZG (hzScore).
+   5. Si confrontano solo i modelli con un numero di tratti vicino (±2, ±3 sopra gli 8 tratti) e si tengono i più vicini.
+   Limiti: serve l'ordine dei tratti giusto o quasi; tratti uniti in un solo gesto (corsivo) contano come uno; caratteri molto
+   simili (未/末, 己/已) si confondono. Per questo un esito incerto o errato mostra i candidati e il carattere giusto, e la
+   valutazione la decide sempre chi studia. */
+const HZA="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",HZK=5,HZG=.35;
+let HZT=null,HZTP=null,HZTERR=false;
+function hzRes(P){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+ const T=L[L.length-1],out=[];let i=0;
+ for(let k=0;k<HZK;k++){const t=T*k/(HZK-1);while(i<P.length-2&&L[i+1]<t)i++;
+  const a=P[i],j=Math.min(i+1,P.length-1),b=P[j],sg=L[j]-L[i],f=sg>0?Math.min(1,Math.max(0,(t-L[i])/sg)):0;
+  out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
+ return out}
+function hzNorm(S){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;S.forEach(s=>s.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
+ const sc=Math.max(x1-x0,y1-y0)||1,cx=(x0+x1)/2,cy=(y0+y1)/2,f=new Float32Array(S.length*HZK*2);let j=0;
+ S.forEach(s=>s.forEach(([x,y])=>{f[j++]=(x-cx)/sc+.5;f[j++]=(y-cy)/sc+.5}));return f}
+function hzParse(txt){const iv={};for(let i=0;i<64;i++)iv[HZA[i]]=i*16;
+ return txt.split("\n").map(l=>{const s=l.slice(1),S=[];for(let k=0;k<s.length;k+=HZK*2){const p=[];for(let j=0;j<HZK;j++)p.push([iv[s[k+j*2]],iv[s[k+j*2+1]]]);S.push(p)}
+  return{ch:l[0],n:S.length,f:hzNorm(S)}})}
+function hzD(a,i,b,j){const o=i*HZK*2,p=j*HZK*2;let d=0,r=0;
+ for(let k=0;k<HZK;k++){const q=(HZK-1-k)*2;d+=Math.hypot(a[o+k*2]-b[p+k*2],a[o+k*2+1]-b[p+k*2+1]);r+=Math.hypot(a[o+k*2]-b[p+q],a[o+k*2+1]-b[p+q+1])}
+ return Math.min(d,r+.5)/HZK}
+function hzScore(u,n,t){const m=t.n,W=m+1,D=new Float32Array((n+1)*W);
+ for(let i=1;i<=n;i++)D[i*W]=i*HZG;for(let j=1;j<=m;j++)D[j]=j*HZG;
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i*W+j]=Math.min(D[(i-1)*W+j-1]+hzD(u,i-1,t.f,j-1),D[(i-1)*W+j]+HZG,D[i*W+j-1]+HZG);
+ return D[n*W+m]/Math.max(n,m)}
+/* Candidati più probabili (lim), più il carattere atteso se non è tra questi, con il suo posto (rank, da 0) */
+function hzRecognize(strokes,target,lim=5){const n=strokes.length;if(!n||!HZT)return{top:[],rank:-1};const u=hzNorm(strokes.map(hzRes)),tol=n>8?3:2,R=[];
+ for(const t of HZT)if(Math.abs(t.n-n)<=tol||t.ch==target)R.push({ch:t.ch,s:hzScore(u,n,t)});
+ R.sort((a,b)=>a.s-b.s);const rank=R.findIndex(x=>x.ch==target);return{top:R.slice(0,lim).map(x=>x.ch),rank,gap:rank<0?1:R[rank].s-R[0].s}}
+function loadStrokes(){if(HZT||HZTERR)return Promise.resolve();
+ const done=()=>{HZT=hzParse(window.HZSTROKES);delete window.HZSTROKES};
+ if(window.HZSTROKES){done();return Promise.resolve()}
+ return HZTP||(HZTP=new Promise(res=>{const e=document.createElement("script");e.src="vendor/hanzi-strokes.js";
+  e.onload=()=>{if(window.HZSTROKES)done();else HZTERR=true;res();if(PAD&&(PAD.wait||HZTERR)){PAD.wait=0;padCheck()}};e.onerror=()=>{HZTP=null;HZTERR=true;res();if(PAD){PAD.wait=0;render()}};document.head.appendChild(e)}))}
+/* Esito di un carattere: "ok" primo candidato; "inc" (incerto) tra i primi 5 con punteggio quasi uguale al primo
+   (differenza ≤ HZINC: es. 未/末 0,01, 大/尢 0,006); "no" altrimenti (es. 人 o 太 al posto di 大: differenza 0,08-0,09);
+   "na" carattere senza modello. Soglia misurata su tratti disegnati con il mouse. */
+const HZINC=.03,hzVerdict=r=>r.rank==0?"ok":r.rank>0&&r.rank<5&&r.gap<=HZINC?"inc":"no";
+/* Esercizio con il pad nelle carte Produzione e Ascolto (Home e Ripasso infinito). PAD = {key, zh, chars, i, S (tratti del
+   carattere in corso), res (esiti), done, sug, wait (Controlla premuto mentre i tratti si caricano: si controlla appena arrivano)}. Nessuna scrittura su D: l'esito suggerisce la valutazione (Again/Hard/Good/Easy),
+   che si conferma con i soliti pulsanti o gesti. Il campo di testo accetta qualsiasi tastiera (anche la scrittura a mano di Gboard). */
+let PAD=null;
+const isHan=ch=>/\p{Script=Han}/u.test(ch);
+function padCard(){return V=="home"&&cur?{c:cur,sk:CURSK,k:"h"+cur.id+CURSK+shown}:V=="free"&&FRF.cur?{c:FRF.cur.c,sk:FRF.cur.sk,k:"i"+infKey(FRF.cur)+FRF.shown}:null}
+const padCan=sk=>sk=="production"||sk=="listening";
+function padOpen(){const x=padCard();if(!x||!padCan(x.sk))return;
+ PAD={key:x.k,zh:x.c.zh,chars:[...x.c.zh].filter(isHan),i:0,S:[],res:[],done:0,sug:0};loadStrokes();render();
+ const c=$("#padc");if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
+function padOn(){const x=padCard();if(PAD&&(!x||PAD.key!=x.k))PAD=null;return PAD}
+function padFinish(){const R=PAD.res;PAD.done=1;PAD.sug=R.some(r=>r.v=="no")?1:3;if(V=="home")flip=1;else FRF.back=1;render()}
+function padCheck(){const P=padOn();if(!P||P.done)return;const t=(($("#padtxt")||{}).value||"").trim();
+ if(t){P.res=[{ch:P.zh,typed:t,v:t==P.zh?"ok":"no"}];return padFinish()}
+ if(!P.S.length)return toast("Disegna il carattere, oppure scrivilo con la tastiera");
+ if(!HZT){if(HZTERR){render();return toast("Riconoscimento non disponibile: usa il campo di testo")}P.wait=1;loadStrokes();return toast("Carico i tratti dei caratteri…")}
+ const ch=P.chars[P.i],S=P.S;P.busy=1;render();
+ setTimeout(()=>{const r=hzRecognize(S,ch);P.busy=0;P.res.push(HZT.some(t=>t.ch==ch)?{ch,top:r.top,v:hzVerdict(r)}:{ch,top:r.top,v:"na"});P.S=[];P.i++;
+  if(P.i>=P.chars.length)padFinish();else render()},20)}
+function padUndo(){if(PAD){PAD.S.pop();padDraw()}}
+function padClear(){if(PAD){PAD.S=[];padDraw()}}
+const PADV={ok:"✓ corretto",inc:"? incerto",no:"✗ errato",na:"– senza modello, controlla tu"},PADG={1:"Non la so",3:"Bene"};
+function padHtml(){const P=padOn();if(!P)return "";
+ if(P.done){const R=P.res,ok=R.every(r=>r.v!="no");
+  return `<div class="box pad" role=status><b>${ok?"Esito: corretto":"Esito: errato"}</b>${R.map(r=>`<p>${PADV[r.v]} · carattere giusto <span class=zh style="font-size:28px">${esc(r.ch)}</span>${r.typed!=null?`<br><small>hai scritto «${esc(r.typed)}»</small>`:""}${r.top&&r.top.length&&r.v!="ok"?`<br><small>Il riconoscitore ha letto: <span lang=zh-CN style="font-size:20px">${r.top.map(esc).join(" ")}</span></small>`:""}</p>`).join("")}
+   <p><small>Valutazione suggerita: <b>${PADG[P.sug]} (${GL[P.sug]})</b>. Conferma con i pulsanti o con i gesti, oppure scegline un'altra: il riconoscitore può sbagliare, decidi tu.</small></p></div>`}
+ const n=P.chars.length;
+ return `<div class="box pad"><div class=row><b>Scrivi ${n>1?`il carattere ${P.i+1} di ${n}`:"il carattere"}</b>${P.res.length?`<small>${P.res.map(r=>PADV[r.v].slice(0,1)).join(" ")}</small>`:""}</div>
+  ${HZTERR?`<p class=mu><small>Riconoscimento non disponibile (vendor/hanzi-strokes.js non caricato): usa il campo di testo.</small></p>`:""}
+  <canvas id=padc aria-label="Spazio per scrivere il carattere con il dito o il mouse"></canvas>
+  <div class=btns><button class=g onclick="padUndo()">↶ Tratto</button><button class=g onclick="padClear()">Cancella</button><button class=pri onclick="padCheck()" ${P.busy?"disabled":""}>${P.busy?"Riconosco…":"Controlla"}</button></div>
+  <label><small>Oppure scrivi con la tastiera (tutta la parola)</small><input id=padtxt lang=zh-CN autocomplete=off autocapitalize=off spellcheck=false></label></div>`}
+/* Disegno: tratti in pixel CSS del canvas, ridisegnati a ogni render; colori dal tema */
+function padDraw(){const c=$("#padc");if(!c||!PAD)return;const r=c.getBoundingClientRect(),dp=window.devicePixelRatio||1;
+ if(c.width!=Math.round(r.width*dp)){c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp)}
+ const x=c.getContext&&c.getContext("2d");if(!x)return;const cs=getComputedStyle(document.documentElement),W=r.width,H=r.height;
+ x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,W,H);x.strokeStyle=cs.getPropertyValue("--bd");x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();
+ x.moveTo(W/2,0);x.lineTo(W/2,H);x.moveTo(0,H/2);x.lineTo(W,H/2);x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();x.setLineDash([]);
+ x.strokeStyle=cs.getPropertyValue("--fg");x.lineWidth=Math.max(4,W/40);x.lineCap=x.lineJoin="round";
+ PAD.S.forEach(s=>{x.beginPath();s.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));if(s.length==1)x.lineTo(s[0][0]+.1,s[0][1]);x.stroke()})}
+function padAttach(){const c=$("#padc");if(!c||!PAD)return;padDraw();let s=null;
+ const pt=v=>{const r=c.getBoundingClientRect();return[v.clientX-r.left,v.clientY-r.top]};
+ c.onpointerdown=v=>{v.preventDefault();v.stopPropagation();try{c.setPointerCapture(v.pointerId)}catch(_){}s=[pt(v)];PAD.S.push(s);padDraw()};
+ c.onpointermove=v=>{if(!s)return;s.push(pt(v));padDraw()};
+ c.onpointerup=c.onpointercancel=()=>{s=null}}
+const padBtn=sk=>padCan(sk)?`<button class=g onclick="padOpen()">✍ Scrivi</button>`:"";
+const padSug=g=>PAD&&PAD.done&&PAD.sug==g?" sug":"";
 /* RIPASSO INFINITO: mazzo separato, senza scadenze né limiti. Le risposte NON toccano D.srs (stabilità, difficoltà,
    scadenze restano quelle del ripasso classico) ma vanno nel registro come eventi k:"i" {t,id,sk,g,ok}: le Statistiche
    le contano a parte («Ripasso infinito»), mai insieme alle flashcard (k:"s").
@@ -962,8 +1053,8 @@ function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<s
  const x=FRF.cur;
  if(!x)return h+filters+`<div class=box>Nessuna carta con questi filtri.</div>`;
  return h+filters+`<div id=card class="card inf" data-sk="${x.sk}" data-word="${x.c.id}" aria-live=polite><small class=infg>${INFG[x.g]}</small>${cardFace(x.c,x.sk,FRF.back)}</div>
- <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class=g${g} onclick=frAns(${g})>${l}</button>`).join("")}</div>
- <div class=acts><button class=g onclick="frFlip()">↻ Gira</button><button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
+ <div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so"],[2,"Difficile"],[3,"Bene"],[4,"Facile"]].map(([g,l])=>`<button class="g${g}${padSug(g)}" onclick=frAns(${g})>${l}</button>`).join("")}</div>
+ ${padHtml()}<div class=acts><button class=g onclick="frFlip()">↻ Gira</button>${FRF.back?"":padBtn(x.sk)}<button class=g onclick="sheetOpen('${x.c.id}')">ⓘ Scheda</button></div>
  <p><small>Tocca la carta per girarla. Trascina a destra se la sai, a sinistra se non la sai (come in Home). Le risposte contano nelle Statistiche, nella sezione «Ripasso infinito», e non cambiano il ripasso programmato.</small></p>`}
 /* STATISTICHE */
 function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;

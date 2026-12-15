@@ -68,7 +68,7 @@ test("tocco e tastiera: la carta si gira sempre; i tasti valutano solo nel Ripas
   app.run("frFlip()"); assert.equal(app.run("FRF.back"), 1);
   app.run("frFlip()"); assert.equal(app.run("FRF.back"), 0, "girare di nuovo torna al fronte");
   assert.match(app.main(), /Tocca la carta per girarla/);
-  assert.match(app.main(), /<button class=g1 onclick=frAns\(1\)>Non la so<\/button>/);
+  assert.match(app.main(), /<button class="g1" onclick=frAns\(1\)>Non la so<\/button>/);
   app.run("V='home';frAns(3)");
   assert.equal(app.run("D.log.filter(l=>l.k=='i').length"), 0, "fuori dal Ripasso infinito nessuna risposta");
 });

@@ -496,6 +496,43 @@ async function blockInf(b) {
     await p.close();
   }
 }
+/* Fase 4.4: pad di scrittura nella carta Produzione. Si disegna 大 con il mouse (tre tratti, in ordine) e si controlla
+   il riconoscimento reale nel browser; poi un carattere sbagliato (人) mostra quello giusto. Screenshot. */
+async function blockPad(b) {
+  for (const [vw, vh] of [[390, 844], [1280, 800]]) for (const scheme of ["light", "dark"]) {
+    const tag = vw + "-" + scheme, now = Date.now();
+    const d = { schemaVersion: 14, cards: [{ id: "p1", src: "esterno", zh: "大", py: "dà", it: "grande", cats: [], tags: [] }],
+      srs: { p1: { reps: 3, lapses: 0, S: 9, D: 5, due: now + 9 * DAY, last: now - 3 * DAY, first: now - 20 * DAY, lg: 3, cons: 0, eerr: 0 },
+        "p1:production": { reps: 2, lapses: 0, S: 3, D: 5, due: now - 6e4, last: now - 4 * DAY, first: now - 10 * DAY, lg: 3, cons: 0, eerr: 0 } },
+      log: [], sents: [], notes: [], dict: [], set: { hskAuto: false, skills: ["recognition", "production"] } };
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme });
+    await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card[data-sk=production]");
+    await p.click("button:has-text('✍ Scrivi')"); await p.waitForSelector("#padc"); await p.waitForFunction(() => !!HZT, null, { timeout: 15000 });
+    const draw = async (lines) => { await p.locator("#padc").scrollIntoViewIfNeeded(); const c = await p.locator("#padc").boundingBox();
+      for (const L of lines) { await p.mouse.move(c.x + L[0][0] * c.width, c.y + L[0][1] * c.height); await p.mouse.down();
+        for (const [x, y] of L.slice(1)) await p.mouse.move(c.x + x * c.width, c.y + y * c.height, { steps: 6 }); await p.mouse.up() } };
+    const DA = [[[.2, .38], [.8, .36]], [[.5, .15], [.49, .45], [.38, .68], [.2, .85]], [[.52, .48], [.65, .68], [.83, .85]]];
+    await draw(DA);
+    if (vw == 390) await shot(p, "f4-pad-" + tag);
+    await p.click("button:has-text('Controlla')"); await p.waitForSelector(".pad >> text=Esito", { timeout: 15000 });
+    const r = await p.evaluate(() => ({ v: PAD.res[0].v, top: PAD.res[0].top, sug: PAD.sug, flip }));
+    ok(r.v == "ok" && r.sug == 3 && r.flip == 1, "Pad " + tag + ": 大 disegnato con il mouse riconosciuto, suggerita Good, carta girata: " + JSON.stringify(r));
+    ok(await p.locator(".rate .g3.sug").count() == 1 && await p.evaluate(() => D.log.length) == 0, "Pad " + tag + ": pulsante suggerito evidenziato, nulla registrato prima della conferma");
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pad " + tag + ": nessuno scorrimento orizzontale");
+    await p.locator(".pad").scrollIntoViewIfNeeded(); await shot(p, "f4-pad-esito-" + tag);
+    if (vw == 390 && scheme == "light") {
+      await p.evaluate(() => { flip = 0; padOpen() }); await p.waitForSelector("#padc");
+      await draw([[[.5, .15], [.45, .5], [.2, .85]], [[.5, .45], [.82, .85]]]);
+      await p.click("button:has-text('Controlla')"); await p.waitForSelector(".pad >> text=Esito", { timeout: 15000 });
+      const w = await p.evaluate(() => ({ v: PAD.res[0].v, top: PAD.res[0].top, sug: PAD.sug }));
+      ok(w.v != "ok" && w.sug == 1 && await p.locator(".pad >> text=Il riconoscitore ha letto").count() == 1, "Pad: 人 al posto di 大 → errato, Again suggerito, candidati mostrati: " + JSON.stringify(w));
+      await shot(p, "f4-pad-errato-" + tag);
+      await p.click(".rate .g3"); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => D.log.length == 1 && D.log[0].g == 3), "Pad: la valutazione resta di chi studia (Good scelto nonostante il suggerimento)");
+    }
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
@@ -683,7 +720,7 @@ async function blockT2(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
