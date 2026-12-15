@@ -187,7 +187,7 @@ test("impostazioni: dati vecchi senza le voci immagini prendono i valori consigl
   assert.equal(app.run("D.set.imgOffline"), 10);
   assert.equal(app.run("D.set.imgAuto"), 1);
   assert.equal(app.run("D.set.newPerDay"), 7); assert.equal(app.run("D.set.theme"), "dark"); assert.equal(app.run("D.set.ro.max"), 9);
-  assert.equal(app.run("D.schemaVersion"), 13);
+  assert.equal(app.run("D.schemaVersion"), app.run("SCHEMA"));
   const x = app.run('SE("imgOffline")');
   assert.deepEqual([x.min, x.max, x.step, x.def, x.t], [5, 30, 5, 10, "range"]);
   assert.equal(app.run('setValid(SE("imgOffline"),17)'), 15);
@@ -384,7 +384,7 @@ test("dati reali finti: 50 carte con progressi FSRS e immagini vecchie; migrazio
   assert.ok(srv.writes >= 2);
   const p1 = prog(); if (p1 != p0) { let i = 0; while (p1[i] == p0[i]) i++; assert.fail("differenza: …" + p0.slice(i - 120, i + 60) + " ⟶ " + p1.slice(i - 120, i + 60)) }
   assert.equal(JSON.stringify(srv.row.payload.srs), JSON.stringify(before.srs), "nel cloud gli stessi progressi");
-  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, 13);
+  assert.equal(JSON.parse(real.store.getItem("hanzisrs.v1")).schemaVersion, real.run("SCHEMA"));
 });
 
 test("migrazione v12: con backup, il segno «nessuna immagine» delle vecchie ricerche si toglie; quello di «Togli» resta; nient'altro cambia", () => {
@@ -400,5 +400,5 @@ test("migrazione v12: con backup, il segno «nessuna immagine» delle vecchie ri
   assert.equal(C[1].imgNoMatch, 1);
   assert.equal(C[2].img, "data:image/png;base64,AAAA"); assert.equal(C[2].imgPref, "https://u/p.jpg"); assert.equal(C[2].imgQuery, "pesce rosso");
   assert.equal(JSON.stringify(app.run("D.srs")), JSON.stringify(before.srs)); assert.equal(JSON.stringify(app.run("D.log")), JSON.stringify(before.log));
-  assert.equal(app.run("D.schemaVersion"), 13);
+  assert.equal(app.run("D.schemaVersion"), app.run("SCHEMA"));
 });

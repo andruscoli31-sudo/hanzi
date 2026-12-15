@@ -41,7 +41,7 @@ const ok = (c, m) => { checks.push((c ? "OK   " : "FAIL ") + m); if (!c) process
 const errs = [];
 /* Nuova pagina con dati iniziali. opts.clipboard: concede gli appunti; opts.noClipboard: li toglie */
 async function open(b, d, opts = {}) {
-  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light" });
+  const ctx = await b.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, colorScheme: opts.scheme || "light", hasTouch: !!opts.touch });
   if (opts.clipboard) await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   const p = await ctx.newPage();
   p.on("console", m => { if (m.type() == "error" || m.type() == "warning") errs.push(m.type() + ": " + m.text()) });
@@ -464,6 +464,38 @@ async function blockIh(b) {
     await p.close();
   }
 }
+/* Fase 4.2-3: Ripasso infinito. Tocco (mouse e dito) gira sempre la carta, anche dopo uno scorrimento annullato;
+   lo scorrimento valuta; nessuna modifica a D.srs; sezione separata nelle Statistiche; screenshot */
+async function blockInf(b) {
+  for (const [vw, vh, touch] of [[390, 844, true], [1280, 800, false]]) for (const scheme of ["light", "dark"]) {
+    const tag = vw + "-" + scheme, d = seed(Date.now()); d.set = { hskAuto: false };
+    const p = await open(b, d, { viewport: { width: vw, height: vh }, scheme, touch });
+    await p.click("button:has-text('Ripasso infinito')"); await p.waitForSelector("#card.inf");
+    const srs0 = await p.evaluate(() => JSON.stringify(D.srs));
+    const box = await p.locator("#card").boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2, tx = box.x + 30, ty = box.y + box.height - 30;
+    /* tocco su una parte vuota della carta (al centro del retro c'è il pulsante audio) */
+    const tap = async () => { if (touch) await p.touchscreen.tap(tx, ty); else await p.mouse.click(tx, ty); await p.waitForTimeout(150) };
+    const back = () => p.evaluate(() => FRF.back);
+    await tap(); const b1 = await back(); await tap(); const b2 = await back();
+    /* scorrimento corto (sotto la soglia): la carta torna al suo posto, il tocco dopo gira ancora */
+    await p.mouse.move(tx, ty); await p.mouse.down(); await p.mouse.move(tx + 30, ty + 10, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(100);
+    await tap(); const b3 = await back();
+    ok(b1 == 1 && b2 == 0 && b3 == 1, "Infinito " + tag + ": il tocco gira la carta e la rigira, anche dopo uno scorrimento annullato (" + [b1, b2, b3] + ")");
+    const id0 = await p.evaluate(() => FRF.cur.c.id + FRF.cur.sk);
+    await p.mouse.move(tx, cy); await p.mouse.down(); await p.mouse.move(tx + 160, cy + 120, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+    await p.mouse.move(tx + 200, cy); await p.mouse.down(); await p.mouse.move(tx + 40, cy + 120, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+    const I = await p.evaluate(() => D.log.filter(l => l.k == "i").map(l => l.g));
+    ok(JSON.stringify(I) == "[3,1]" && await p.evaluate(() => JSON.stringify(D.srs)) == srs0 && await p.evaluate(() => FRF.cur.c.id + FRF.cur.sk) != id0, "Infinito " + tag + ": destra = la so (3), sinistra = non la so (1), stato SRS invariato: " + JSON.stringify(I));
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Infinito " + tag + ": nessuno scorrimento orizzontale");
+    await shot(p, "f4-infinito-" + tag);
+    if (vw == 390 && scheme == "light") {
+      await p.evaluate(() => { ST.v = "g"; go("stats") }); await p.waitForTimeout(300);
+      ok(await p.locator(".box:has-text('Ripasso infinito') >> text=risposte").count() >= 1, "Infinito: sezione separata nelle Statistiche");
+      await p.locator(".box:has-text('Ripasso infinito')").first().scrollIntoViewIfNeeded(); await shot(p, "f4-infinito-stats-" + tag);
+    }
+    await p.close();
+  }
+}
 const SKS = ["recognition", "production", "pinyin", "listening"];
 
 /* Immagini: solo parole concrete, riquadro fisso, pulsanti piccoli, «Cerca immagine» con candidati filtrati per titolo, Togli */
@@ -651,7 +683,7 @@ async function blockT2(b) {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2 })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

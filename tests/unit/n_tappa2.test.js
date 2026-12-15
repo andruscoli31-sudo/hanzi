@@ -6,15 +6,15 @@ const li = (id, characters, pinyin, hz, o = {}) => Object.assign({ id, character
 const server = tables => ({ session: USER, row: null, tables });
 const dv = (id, zh, py, it, o = {}) => Object.assign({ id, zh, py, pos: "", it, tags: [], ex: "", tit: "", cat: "Vocaboli", ts: NOW - DAY }, o);
 
-test("migrazione v12 → v13: backup, nessun dato cambia, versione 13", () => {
+test("migrazione v12 → v13 (e successive): backup, nessun dato cambia, versione attuale", () => {
   const cards = Array.from({ length: 200 }, (_, i) => card({ id: "k" + i, zh: "字" + i, it: "p" + i }));
   const srs = { k3: st(NOW - 9 * DAY, NOW - 5 * DAY, NOW + DAY, { reps: 4 }) }, log = [{ k: "s", t: NOW - DAY, id: "k3", sk: "recognition", g: 3, ok: true }];
   const before = data(cards, srs, { schemaVersion: 12, log, dict: [dv("d1", "老师", "", "")] });
   const app = makeApp({ now: NOW, data: JSON.parse(JSON.stringify(before)) });
-  const bk = Object.keys(app.store).filter(k => /^hanzisrs\.backup-v13-/.test(k));
+  const bk = Object.keys(app.store).filter(k => new RegExp("^hanzisrs\\.backup-v" + app.run("SCHEMA") + "-").test(k));
   assert.equal(bk.length, 1);
   assert.equal(JSON.stringify(JSON.parse(app.store[bk[0]]).cards), JSON.stringify(before.cards));
-  assert.equal(app.run("D.schemaVersion"), 13);
+  assert.equal(app.run("D.schemaVersion"), app.run("SCHEMA"));
   assert.equal(app.run("D.cards.length"), 200);
   assert.equal(JSON.stringify(app.run("D.srs")), JSON.stringify(before.srs));
   assert.equal(JSON.stringify(app.run("D.log")), JSON.stringify(before.log));
