@@ -153,9 +153,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=17;
+const SCHEMA=18;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.15.5";
+const APP_VERSION="2026.12.15.6";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -181,7 +181,10 @@ console.info("Hanzi SRS "+APP_VERSION);
         sulle parole difficili: diventano «libero» e il tipo di prima resta in form. Nessun altro dato cambia.
    v17: pannello dei toni. Nel registro un nuovo tipo di evento k:"t" {t,id,zh,sy,e,g,ok,m,x,ms} (esito di un tono): conta solo nella
         sezione «Toni» delle Statistiche, mai in D.srs. Nuove impostazioni wrPanel (spento) e tnMode («solo»). Nessun dato esistente
-        cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi. */
+        cambia; il numero di versione impedisce a un'app vecchia di sincronizzare questi eventi.
+   v18: esercizio frase per frase con i toni. Nel registro un nuovo tipo di evento k:"c" {t,id,zh,got,v,ok,x,ms} (esito di un carattere
+        scritto, id = w:<testo>:<frase>), separato dai toni k:"t" (formato invariato); negli esiti dei testi (runs) le frasi possono avere
+        tok/tn (toni giusti / toni). Nessun dato esistente cambia. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -1207,33 +1210,51 @@ function wrImp(txt){const R=csv(txt),H=(R[0]||[]).map(h=>h.trim().toLowerCase())
    per ogni frase caratteri giusti, caratteri riconosciuti (o scritti con la tastiera) ed esito. Esito della frase: corretto se
    ogni carattere è riconosciuto (o incerto, come nelle carte: non penalizza) e nessuno manca. Salvabile nell'archivio (w.runs). */
 function wxStart(text,src,wid){const p=wrParse(text),r=wrPairs(p,src);if(!p.ok||!r.items.length)return toast("Non trovo le frasi: servono le intestazioni TESTO e "+WRSRC[src]),null;
- WX={wid:wid||null,text,src,type:wid?(D.writes.find(w=>w.id==wid)||{}).type:WR.type,title:p.title,items:r.items,warn:r.warn?r:null,i:0,out:[],end:0,t0:Date.now(),saved:0};wxPad();return WX}
-function wxPad(){const it=WX.items[WX.i],z=han(it.zh);WR.pk="w"+WX.t0+":"+WX.i;PAD={key:WR.pk,zh:z,chars:[...z],i:0,S:[],res:[],done:0,sug:0,ex:1};loadStrokes();render();$("main").scrollTop=0}
+ TN=null;WX={wid:wid||null,text,src,type:wid?(D.writes.find(w=>w.id==wid)||{}).type:WR.type,title:p.title,items:r.items,warn:r.warn?r:null,i:0,out:[],tout:[],ms:[],end:0,t0:Date.now(),saved:0,tn:D.set.wrPanel&&src=="py"?1:0};wxPad();return WX}
+function wxPad(){const it=WX.items[WX.i],z=han(it.zh);WX.s0=Date.now();WR.pk="w"+WX.t0+":"+WX.i;PAD={key:WR.pk,zh:z,chars:[...z],i:0,S:[],res:[],done:0,sug:0,ex:1};loadStrokes();render();$("main").scrollTop=0}
 /* Esito di una frase dal pad (o dal campo di testo): v per carattere = ok, inc, no, na (senza modello: conta giusto), miss (non scritto) */
 function wxOut(P,zh){const z=han(zh),C=[...z];if(!C.length)return{zh,got:"",v:[],ok:0};
  if(P&&P.res.length==1&&P.res[0].typed!=null){const t=han(P.res[0].typed);return{zh,got:t,v:C.map((c,j)=>t[j]==c?"ok":"no"),ok:t==z?1:0}}
  const R=P?P.res:[],v=C.map((c,j)=>R[j]?R[j].v:"miss");return{zh,got:C.map((c,j)=>R[j]?(R[j].top&&R[j].top[0])||c:"·").join(""),v,ok:v.every(x=>x!="no"&&x!="miss")?1:0}}
-function wxNext(){if(!WX||WX.end)return;const P=PAD&&PAD.key==WR.pk?PAD:null;WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh);PAD=null;WX.i++;
- if(WX.i>=WX.items.length){WX.end=1;WR.pk=null;render();$("main").scrollTop=0}else wxPad()}
-/* «Termina ora»: la frase in corso conta solo se c'è qualcosa di scritto; le altre restano «non fatte» (fuori da WX.out e dal punteggio) */
-function wxEnd(){if(!WX||WX.end)return;const P=PAD&&PAD.key==WR.pk?PAD:null;if(P&&(P.res.length||P.S.length))WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh);
- PAD=null;WX.end=1;WR.pk=null;render();$("main").scrollTop=0}
-async function wxStop(){if(!WX.end&&!await confirmDlg("Interrompere l'esercizio? Le frasi scritte finora non vengono salvate.","Interrompi"))return;WX=null;PAD=null;WR.pk=null;render()}
-function wxSave(){if(!WX||!WX.end||WX.saved||!WX.out.length)return;const run={ts:Date.now(),src:WX.src,ok:WX.out.filter(o=>o.ok).length,n:WX.out.length,items:WX.out.map(o=>({zh:o.zh,got:o.got,ok:o.ok}))};
+/* Con il pannello dei toni acceso (e il pinyin come frase mostrata), dopo i caratteri di una frase vengono i suoi toni (TN.wx) */
+function wxTones(){const it=WX.items[WX.i],t=tnOne("w:"+(WX.wid||"")+":"+it.n,it.zh,it.it,it.py);if(!t)return 0;
+ TN={x:"frasi",wx:1,items:[t],i:0,ok:0,n:0,end:0};tnItem();render();$("main").scrollTop=0;return 1}
+const wxToneOut=()=>{const E=tnEval();return{it:TN.items[0],m:E.m,res:E.res}};
+function wxNext(){if(!WX||WX.end)return;
+ if(TN&&TN.wx){WX.tout[WX.i]=wxToneOut();TN=null}
+ else{const P=PAD&&PAD.key==WR.pk?PAD:null;WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh);PAD=null;WR.pk=null;if(WX.tn&&wxTones())return}
+ WX.ms[WX.i]=Date.now()-WX.s0;WX.i++;if(WX.i>=WX.items.length)wxFin();else wxPad()}
+/* «Termina ora»: la frase in corso conta solo se c'è qualcosa di scritto (caratteri; i toni solo se ne hai disegnato almeno uno);
+   le altre restano «non fatte» (fuori da WX.out e dal punteggio) */
+function wxEnd(){if(!WX||WX.end)return;
+ if(TN&&TN.wx){if(TN.tones.some(Boolean))WX.tout[WX.i]=wxToneOut()}
+ else{const P=PAD&&PAD.key==WR.pk?PAD:null;if(P&&(P.res.length||P.S.length))WX.out[WX.i]=wxOut(P,WX.items[WX.i].zh)}
+ if(WX.out[WX.i])WX.ms[WX.i]=Date.now()-WX.s0;wxFin()}
+/* Fine: esito della frase = caratteri giusti e (se fatti) toni giusti; registro: un evento k:"c" per carattere e k:"t" per sillaba,
+   momenti tutti diversi (la sincronizzazione non li unisce); mai D.srs */
+function wxFin(){const now=Date.now();let q=0;PAD=null;TN=null;WR.pk=null;WX.end=1;
+ WX.out.forEach((o,i)=>{const T=WX.tout[i],it=WX.items[i],id="w:"+(WX.wid||"")+":"+it.n;let ms=Math.min(6e4,WX.ms[i]||0);
+  [...han(o.zh)].forEach((c,j)=>{const v=o.v[j]||"miss";D.log.push({k:"c",t:now+q++,id,zh:c,got:v=="miss"?"":[...o.got][j]||"",v,ok:v=="no"||v=="miss"?0:1,x:"frasi",ms});ms=0});
+  if(T){T.res.forEach((r,j)=>D.log.push(tnEv(now+q++,T.it,r,j,T.m,"frasi",0)));o.tok=T.res.filter(r=>r.ok).length;o.tn=T.res.length;o.ok=o.ok&&o.tok==o.tn?1:0}});
+ if(WX.out.length)save();render();$("main").scrollTop=0}
+async function wxStop(){if(!WX.end&&!await confirmDlg("Interrompere l'esercizio? Le frasi scritte finora non vengono salvate.","Interrompi"))return;WX=null;PAD=null;TN=null;WR.pk=null;render()}
+function wxSave(){if(!WX||!WX.end||WX.saved||!WX.out.length)return;const run={ts:Date.now(),src:WX.src,ok:WX.out.filter(o=>o.ok).length,n:WX.out.length,items:WX.out.map(o=>Object.assign({zh:o.zh,got:o.got,ok:o.ok},o.tn?{tok:o.tok,tn:o.tn}:{}))};
  let w=WX.wid&&D.writes.find(x=>x.id==WX.wid);if(!w){const P=WR.P||[];w={id:uid(),ts:Date.now(),type:WX.type,title:wrTitle(WX.text),text:WX.text,words:P.map(x=>x.c.zh),prompt:P.length?WR.msg:"",runs:[]};D.writes.unshift(w);WX.wid=w.id;if(WR.paste.trim()==WX.text.trim())WR.paste=""}
  w.runs=(w.runs||[]).concat(run);WX.saved=1;save();render();toast("Risultato salvato in archivio")}
+/* Toni di una frase nel confronto: in alto quelli giusti, sotto quelli disegnati (in rosso gli errori) */
+const wxTn=T=>!T?"":`<div class=wxc lang=zh-Latn style="font-size:18px"><span>${T.res.map(r=>esc(pyMark(r.b,r.e))).join(" ")}</span><span>${T.res.map(r=>{const t=esc(pyMark(r.got||r.b,r.g));return r.ok?t:`<span class=wx-no>${t}</span>`}).join(" ")} <small class=mu>· toni ${T.res.filter(r=>r.ok).length}/${T.res.length}</small></span></div>`;
 const wxCh=(o,j,c)=>{const v=o.v[j];return v=="ok"||v=="na"?esc(c):`<span class=wx-${v=="inc"?"inc":"no"}>${esc(c)}</span>`};
 function wxView(h){const X=WX,n=X.items.length,src=X.src=="it"?"italiano":"pinyin";
  const warn=X.warn?`<div class=box role=status><b>Attenzione</b><p><small>Le frasi in TESTO (${X.warn.nz}) e in ${WRSRC[X.src]} (${X.warn.na}) non hanno la stessa numerazione: le uso nell'ordine in cui arrivano, quindi qualche frase potrebbe non corrispondere.</small></p></div>`:"";
  if(X.end){const ok=X.out.filter(o=>o.ok).length,m=X.out.length,miss=X.items.slice(m);
-  return h+`<div class=box role=status><b>${m?`Confronto finale · ${ok} su ${m} ${m==1?"frase fatta corretta":"frasi fatte corrette"}`:"Nessuna frase fatta"}</b>${miss.length?`<p><small><b>Non fatte: ${miss.length} di ${n}</b> (${miss.map(it=>it.n).join(", ")}): non contano nel punteggio, le trovi in fondo con la soluzione.</small></p>`:""}<p><small>Per ogni frase: in alto i caratteri giusti, sotto quelli che il riconoscitore ha letto (o che hai scritto con la tastiera). In rosso e sottolineati gli errori, sottolineati a puntini gli incerti (contano giusti); · = carattere non scritto.</small></p></div>${warn}
+  return h+`<div class=box role=status><b>${m?`Confronto finale · ${ok} su ${m} ${m==1?"frase fatta corretta":"frasi fatte corrette"}`:"Nessuna frase fatta"}</b>${miss.length?`<p><small><b>Non fatte: ${miss.length} di ${n}</b> (${miss.map(it=>it.n).join(", ")}): non contano nel punteggio, le trovi in fondo con la soluzione.</small></p>`:""}<p><small>Per ogni frase: in alto i caratteri giusti, sotto quelli che il riconoscitore ha letto (o che hai scritto con la tastiera). In rosso e sottolineati gli errori, sottolineati a puntini gli incerti (contano giusti); · = carattere non scritto.${X.tn?" Sotto i caratteri, i toni giusti e quelli disegnati: una frase è corretta se caratteri e toni sono giusti.":""}</small></p></div>${warn}
   ${m?`<div class=box>${X.items.slice(0,m).map((it,i)=>{const o=X.out[i];return `<div class=wxr><div class=row><small class=mu>${it.n}. ${esc(X.src=="it"?it.it:it.py)}</small><b style="color:var(--${o.ok?"ok":"no"})">${o.ok?"✓ corretta":"✗ errata"}</b></div>
-   <div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span><span>${[...o.got].map((c,j)=>wxCh(o,j,c)).join("")||"<small class=mu>(niente)</small>"}</span></div></div>`}).join("")}</div>`:""}
+   <div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span><span>${[...o.got].map((c,j)=>wxCh(o,j,c)).join("")||"<small class=mu>(niente)</small>"}</span></div>${wxTn(X.tout[i])}</div>`}).join("")}</div>`:""}
   ${miss.length?`<div class=box><b>Parte non fatta</b>${miss.map(it=>`<div class=wxr><div class=row><small class=mu>${it.n}. ${esc(X.src=="it"?it.it:it.py)}</small><b class=mu>— non fatta</b></div><div class=wxc lang=zh-CN><span>${esc(han(it.zh))||"<small class=mu>(frase cinese mancante)</small>"}</span></div></div>`).join("")}</div>`:""}
   <div class=btns><button class=pri onclick="wxSave()" ${X.saved||!m?"disabled":""}>${X.saved?"Salvato in archivio":"Salva risultato in archivio"}</button><button class=g onclick="wxStart(WX.text,WX.src,WX.wid)">Ricomincia</button><button class=g onclick="wxStop()">Chiudi</button></div>`}
  const it=X.items[X.i];
  return `<div class=revbar><button class=g aria-label="Interrompi l'esercizio" onclick="wxStop()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${X.i} aria-label="Frasi"><i style="width:${100*X.i/n}%"></i></div><small>${X.i+1}/${n}</small></div>${warn}
-  <div class=box><small class=mu>${esc(X.title||WR_TYPES[X.type]?.[0]||"")} · frase ${X.i+1} di ${n} · scrivi in caratteri la frase in ${src}</small><p class=wxq ${X.src=="py"?"lang=zh-Latn":""}>${esc(X.src=="it"?it.it:it.py)||"<small class=mu>(manca: la frase non c'è nella risposta)</small>"}</p></div>
+  <div class=box><small class=mu>${esc(X.title||WR_TYPES[X.type]?.[0]||"")} · frase ${X.i+1} di ${n} · scrivi in caratteri la frase in ${src}${X.tn?", poi i toni":""}</small><p class=wxq ${X.src=="py"?"lang=zh-Latn":""}>${esc(X.src=="it"?it.it:X.tn?pyPlain(it.py):it.py)||"<small class=mu>(manca: la frase non c'è nella risposta)</small>"}</p></div>
   ${padHtml()}<div class=btns><button class=pri onclick="wxNext()">${X.i+1<n?"Avanti":"Vai al confronto"}</button>${X.i+1<n?`<button class=g onclick="wxEnd()">Termina ora</button>`:""}</div>
   <p><small>I caratteri giusti si vedono solo alla fine. Puoi passare avanti anche senza finire la frase: i caratteri mancanti contano come errori. «Termina ora» porta subito alla correzione: contano solo le frasi fatte (anche quella in corso, se hai scritto qualcosa); le altre sono segnate come non fatte.</small></p>`}
 /* Pad su una sola frase, dalla lettura di un testo (tipi diversi da «Testo da pinyin»): l'esito si vede subito */
@@ -1252,7 +1273,7 @@ function wrRead(w){const T=WR_TYPES[w.type],p=wrParse(w.text),src=T[2],r=p.ok?wr
  ${runs?`<div style="margin-top:var(--sp2)"><b>Esercizi fatti</b>${runs}</div>`:""}
  <div class=btns>${start}${D.set.wrPanel&&r?`<button class=wri onclick="tnStart('frasi','${w.id}')">Esercizio toni</button>`:""}<button class=g onclick="clip(D.writes.find(x=>x.id=='${w.id}').text,'Testo copiato')">Copia testo</button><button class=no onclick="wrDel('${w.id}')">Elimina</button><button class=pri onclick="wrOpen(null)">Chiudi</button></div>
  ${tr||w.type=="pinyin"?"":`<p><small>Il pad è facoltativo: tocca ✍ per scrivere una frase subito, oppure «Esercizio su tutte le frasi» per scriverle una dopo l'altra (dal pinyin) e vedere il confronto alla fine.</small></p>`}</div>`}
-function wrView(){const h=`<div class=row><button class=g aria-label="Indietro" onclick="${TN?"tnStop()":WX?"wxStop()":WR.open?"wrOpen(null)":"back()"}">←</button><h2>Scrittura</h2></div>`;
+function wrView(){const h=`<div class=row><button class=g aria-label="Indietro" onclick="${TN&&!TN.wx?"tnStop()":WX?"wxStop()":WR.open?"wrOpen(null)":"back()"}">←</button><h2>Scrittura</h2></div>`;
  if(TN)return tnView(h);
  if(WX)return wxView(h);
  if(WR.open){const w=D.writes.find(x=>x.id==WR.open);if(w)return h+wrRead(w);WR.open=null}
@@ -1307,6 +1328,8 @@ function pySyl(s){const out=[];let ok=true;
 /* Segno del tono sulla vocale giusta: a o e; altrimenti la o di ou; altrimenti l'ultima vocale (iu → u, ui → i) */
 function pyMark(b,t){if(!(t>=1&&t<=4))return b;const i=b.includes("a")?b.indexOf("a"):b.includes("e")?b.indexOf("e"):b.includes("ou")?b.indexOf("o"):Math.max(...[..."iouü"].map(v=>b.lastIndexOf(v)));
  return i<0?b:b.slice(0,i)+PY_MK[b[i]][t-1]+b.slice(i+1)}
+/* Pinyin senza segni dei toni (le lettere maiuscole restano maiuscole) */
+const pyPlain=s=>[...String(s||"").normalize("NFC")].map(c=>{const m=PY_T[c.toLowerCase()];return m?(c==c.toLowerCase()?m[0]:m[0].toUpperCase()):c}).join("");
 /* Riconoscimento del gesto: S = tratti [[x,y],…] in pixel (y verso il basso), size = lato corto del pannello.
    Tutti i tratti piccoli = punto (neutro, 5); scende e risale con due bracci non troppo diversi = V (3); sale e riscende = non
    riconosciuto (0); altrimenti la direzione dal primo all'ultimo punto del tratto più lungo: quasi orizzontale = 1, su = 2, giù = 4. */
@@ -1320,11 +1343,13 @@ function tnGesture(S,size){const P=(S||[]).filter(s=>s&&s.length).map(s=>s.map((
  const ang=Math.atan2(y0-y1,Math.abs(s[s.length-1][0]-s[0][0]))*180/Math.PI;return Math.abs(ang)<=TN_FLAT?1:ang>0?2:4}
 let TN=null;
 /* Elementi dell'esercizio: parole deboli (wrPick; se non ce ne sono, parole studiate a caso) oppure frasi di un testo */
-function tnItems(x,wid){const one=(id,zh,it,py)=>{const sy=pySyl(py),H=[...han(zh)];if(!sy||!H.length)return null;
-  if(!(sy.length==H.length||sy.length==H.length-1&&H[H.length-1]=="儿"))return null;return{id,zh:han(zh),it,sy,ch:sy.length==H.length?H:null}};
- if(x=="frasi"){const w=D.writes.find(v=>v.id==wid);return w?wrPairs(wrParse(w.text),"py").items.map(it=>one("w:"+wid+":"+it.n,it.zh,it.it,it.py)).filter(Boolean):[]}
+/* Un elemento dei toni: sillabe del pinyin (una per carattere, o una in meno con 儿 finale), altrimenti null */
+function tnOne(id,zh,it,py){const sy=pySyl(py),H=[...han(zh)];if(!sy||!H.length)return null;
+ if(!(sy.length==H.length||sy.length==H.length-1&&H[H.length-1]=="儿"))return null;return{id,zh:han(zh),it,sy,ch:sy.length==H.length?H:null}}
+function tnItems(x,wid){
+ if(x=="frasi"){const w=D.writes.find(v=>v.id==wid);return w?wrPairs(wrParse(w.text),"py").items.map(it=>tnOne("w:"+wid+":"+it.n,it.zh,it.it,it.py)).filter(Boolean):[]}
  let C=wrPick().map(v=>v.c);if(!C.length)C=shuf(D.cards.filter(c=>okc(c)&&SK.some(sk=>stOfSk(c.id,sk)))).slice(0,D.set.wrMax);
- return C.map(c=>one(c.id,c.zh,c.it,c.py)).filter(Boolean)}
+ return C.map(c=>tnOne(c.id,c.zh,c.it,c.py)).filter(Boolean)}
 function tnStart(x,wid){const items=tnItems(x,wid);if(!items.length)return toast(x=="frasi"?"Nessuna frase con un pinyin leggibile in questo testo":"Nessuna parola studiata con un pinyin leggibile"),null;
  const w=wid&&D.writes.find(v=>v.id==wid);TN={x,wid:wid||null,title:w?w.title:"Parole da esercitare",items,i:0,ok:0,n:0,end:0};tnItem();render();return TN}
 function tnItem(){Object.assign(TN,{tones:[],letters:"",sel:0,done:0,res:null,S:[],drawn:0,msg:"",t0:Date.now()})}
@@ -1340,10 +1365,14 @@ function tnDraw(S,size){if(!TN||TN.done)return;const g=tnGesture(S,size),Y=tnSy(
 function tnClear(){if(!TN||TN.done)return;delete TN.tones[TN.sel];TN.S=[];TN.drawn=0;TN.msg="";render()}
 function tnLetters(v){TN.letters=v;const Y=tnSy();TN.tones.length=Math.min(TN.tones.length,Y.length);if(TN.sel>=Y.length)TN.sel=Math.max(0,Y.length-1);const e=$("#tnsy");if(e)e.innerHTML=tnChips()}
 /* Verifica: esito per sillaba attesa, un evento k:"t" ciascuna nel registro; nessun effetto su D.srs */
-function tnCheck(){if(!TN||TN.done)return;const it=TN.items[TN.i],m=D.set.tnMode,typed=m=="lettere"?pySyl(TN.letters)||[]:null,now=Date.now();
- TN.res=it.sy.map((s,j)=>{const g=TN.tones[j]||0;return{b:s.b,e:s.t,g,ok:g==s.t?1:0,got:typed?(typed[j]||{}).b||"":s.b,lt:typed?((typed[j]||{}).b==s.b?1:0):null}});
- if(typed&&typed.length>it.sy.length)TN.extra=typed.slice(it.sy.length).map(s=>s.b).join(" ");else TN.extra="";
- TN.res.forEach((r,j)=>D.log.push({k:"t",t:now+j,id:it.id,zh:it.ch?it.ch[j]:"",sy:r.b,e:r.e,g:r.g,ok:r.ok,m,x:TN.x,ms:j?0:Math.min(6e4,now-TN.t0)}));
+/* Esito per sillaba attesa: tono atteso e disegnato, lettere scritte (in «Lettere + tono») */
+function tnEval(){const it=TN.items[TN.i],typed=D.set.tnMode=="lettere"?pySyl(TN.letters)||[]:null;
+ return{m:D.set.tnMode,extra:typed&&typed.length>it.sy.length?typed.slice(it.sy.length).map(s=>s.b).join(" "):"",
+  res:it.sy.map((s,j)=>{const g=TN.tones[j]||0;return{b:s.b,e:s.t,g,ok:g==s.t?1:0,got:typed?(typed[j]||{}).b||"":s.b,lt:typed?((typed[j]||{}).b==s.b?1:0):null}})}}
+/* Evento k:"t" (formato della Fase A) */
+const tnEv=(t,it,r,j,m,x,ms)=>({k:"t",t,id:it.id,zh:it.ch?it.ch[j]:"",sy:r.b,e:r.e,g:r.g,ok:r.ok,m,x,ms});
+function tnCheck(){if(!TN||TN.done)return;const it=TN.items[TN.i],E=tnEval(),now=Date.now();TN.res=E.res;TN.extra=E.extra;
+ TN.res.forEach((r,j)=>D.log.push(tnEv(now+j,it,r,j,E.m,TN.x,j?0:Math.min(6e4,now-TN.t0))));
  TN.n+=TN.res.length;TN.ok+=TN.res.filter(r=>r.ok).length;TN.done=1;TN.msg="";save();render()}
 function tnNext(){if(!TN)return;if(TN.i+1<TN.items.length){TN.i++;tnItem();render()}else{TN.end=1;render();$("main").scrollTop=0}}
 function tnStop(){TN=null;render()}
@@ -1352,17 +1381,17 @@ function tnMode(d){const i=TN_MODES.findIndex(m=>m[0]==D.set.tnMode),n=TN_MODES.
 function tnChips(){const Y=tnSy();if(!Y.length)return `<small class=mu>${TN.letters.trim()?"Non riconosco queste lettere come pinyin.":"Le sillabe compaiono qui mentre scrivi."}</small>`;
  return Y.map((b,j)=>{const r=TN.done&&TN.res[j],t=TN.tones[j],cls=r?(r.ok&&r.lt!==0?"ok":"no"):j==TN.sel?"on":"";
   return `<button class="tns ${cls}" ${TN.done?"disabled":""} aria-pressed=${!TN.done&&j==TN.sel} aria-label="Sillaba ${j+1}: ${esc(pyMark(b,t))}${t?", "+TN_N[t]:", senza tono"}" onclick="tnSel(${j})">${esc(pyMark(b,t))}</button>`}).join("")}
-function tnView(h){const X=TN,n=X.items.length;
+function tnView(h){const X=TN,n=X.wx?WX.items.length:X.items.length,I=X.wx?WX.i:X.i,close=X.wx?"wxStop()":"tnStop()";
  if(X.end)return h+`<div class=box role=status><b>Toni · ${X.ok} su ${X.n} giusti</b><p><small>Esercizio sulle ${TN_X[X.x]}${X.wid?" di «"+esc(X.title)+"»":""}: gli esiti sono nelle Statistiche, sezione «Toni». Il ripasso delle carte non cambia.</small></p></div>
   <div class=btns><button class=wri onclick="tnStart(TN.x,TN.wid)">Ricomincia</button><button class=g onclick="tnStop()">Chiudi</button></div>`;
  const it=X.items[X.i],m=D.set.tnMode,mi=TN_MODES.findIndex(v=>v[0]==m);
  const res=X.done?`<div class=box role=status><b>${X.res.every(r=>r.ok)?"✓ Toni corretti":"✗ "+X.res.filter(r=>!r.ok).length+" "+(X.res.filter(r=>!r.ok).length==1?"tono sbagliato":"toni sbagliati")}</b>${X.res.map((r,j)=>`<div class=row><small>${j+1}. ${esc(pyMark(r.got||r.b,r.g))}${r.lt===0?` <span style="color:var(--no)">(lettere: ${esc(r.b)})</span>`:""}</small><small style="color:var(--${r.ok?"ok":"no"})">${r.ok?"✓ "+TN_N[r.e]:"✗ atteso "+esc(pyMark(r.b,r.e))+" · "+TN_N[r.e]+(r.g?", disegnato "+TN_N[r.g]:", nessun tono")}</small></div>`).join("")}${X.extra?`<p><small class=mu>Sillabe in più: ${esc(X.extra)}</small></p>`:""}</div>`:"";
  return `<div class=tnw role=dialog aria-label="Esercizio sui toni"><div class=tncard>
-  <div class=revbar><button class=g aria-label="Chiudi l'esercizio" onclick="tnStop()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${X.i} aria-label="${TN_X[X.x]}"><i style="width:${100*X.i/n}%"></i></div><small>${X.i+1}/${n}</small></div>
-  <div class=box><small class=mu>Toni · ${X.x=="frasi"?"frase":"parola"} ${X.i+1} di ${n}</small><p class=tnzh lang=zh-CN>${esc(it.zh)}</p>${it.it?`<p><small>${esc(it.it)}</small></p>`:""}
+  <div class=revbar><button class=g aria-label="Chiudi l'esercizio" onclick="${close}">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${n} aria-valuenow=${I} aria-label="${TN_X[X.x]}"><i style="width:${100*I/n}%"></i></div><small>${I+1}/${n}</small></div>
+  <div class=box>${X.wx?`<small class=mu>${esc(WX.title||"")} · frase ${I+1} di ${n} · ora i toni</small><p class=wxq lang=zh-Latn>${esc(pyPlain(WX.items[I].py))}</p>`:`<small class=mu>Toni · ${X.x=="frasi"?"frase":"parola"} ${I+1} di ${n}</small><p class=tnzh lang=zh-CN>${esc(it.zh)}</p>${it.it?`<p><small>${esc(it.it)}</small></p>`:""}`}
   ${m=="lettere"?`<label for=tnin><small>Scrivi le lettere del pinyin con la tastiera (senza toni, v = ü), poi tocca una sillaba e disegna il tono</small></label><input id=tnin lang=en autocomplete=off autocapitalize=off spellcheck=false value="${esc(X.letters)}" ${X.done?"disabled":""} oninput="tnLetters(this.value)">`:`<p><small>Disegna il tono di ogni sillaba nel pannello; tocca una sillaba per rifarla.</small></p>`}
   <div id=tnsy class=tnsy>${tnChips()}</div>${X.msg?`<p role=status><small>${esc(X.msg)}</small></p>`:""}
-  <div class=btns>${X.done?`<button class=pri onclick="tnNext()">${X.i+1<n?"Avanti":"Fine"}</button>`:`<button class=pri onclick="tnCheck()">Verifica</button>`}</div></div>${res}</div>
+  <div class=btns>${X.wx?`<button class=pri onclick="wxNext()">${I+1<n?"Avanti":"Vai al confronto"}</button>${I+1<n?`<button class=g onclick="wxEnd()">Termina ora</button>`:""}`:X.done?`<button class=pri onclick="tnNext()">${X.i+1<n?"Avanti":"Fine"}</button>`:`<button class=pri onclick="tnCheck()">Verifica</button>`}</div>${X.wx?`<p><small>I caratteri e i toni giusti si vedono solo alla fine.</small></p>`:""}</div>${res}</div>
   <div class=tnp><div class=tnbar aria-label="Modalità: scorri a destra o a sinistra"><button class=g aria-label="Modalità precedente" onclick="tnMode(-1)">‹</button><span><b>${TN_MODES[mi][1]}</b> <small class=mu>${mi+1}/${TN_MODES.length}</small></span><button class=g aria-label="Modalità successiva" onclick="tnMode(1)">›</button></div>
   <canvas id=tnc aria-label="Pannello: disegna il tono con il dito o il mouse"></canvas>
   <div class=row><small class=mu>— 1 · ／ 2 · V 3 · ＼ 4 · • neutro</small><button class=g onclick="tnClear()" ${X.done?"disabled":""}>Cancella</button></div></div></div>`}

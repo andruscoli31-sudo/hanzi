@@ -185,11 +185,11 @@ test("migrazione v16 → v17: backup completo, nessun dato cambia, interruttore 
   const d = deck({ schemaVersion: 16, log: [{ k: "s", t: NOW - DAY, id: "a", sk: "recognition", g: 3, ok: 1, ms: 2000 }], writes: [{ id: "w", ts: 1, type: "libero", title: "x", text: "y", words: [], prompt: "", runs: [] }] });
   const before = JSON.parse(JSON.stringify(d));
   const app = makeApp({ now: NOW, data: d });
-  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v17-"));
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + app.run("SCHEMA") + "-"));
   assert.equal(bk.length, 1, "backup prima della migrazione");
   assert.deepEqual(JSON.parse(app.store.getItem(bk[0])), before, "backup = dati di prima");
   const D = app.run("D");
-  assert.equal(D.schemaVersion, 17);
+  assert.equal(D.schemaVersion, app.run("SCHEMA"));
   assert.deepEqual(JSON.parse(JSON.stringify([D.cards, D.srs, D.log, D.writes])), [before.cards, before.srs, before.log, before.writes]);
   assert.deepEqual([D.set.wrPanel, D.set.tnMode], [false, "solo"]);
 });
