@@ -476,7 +476,9 @@ function onPop(e){if(NOTE)return noteClose();if(SHEET)return sheetClose();if(DPO
 if(HIS){try{history.replaceState({v:"home",id:null,p:null,n:HN},"")}catch(e){}addEventListener("popstate",onPop)}
 function go(v,id){const ch=v!=V||(id||null)!=(eid||null);V=v;eid=id||null;if(ch)navPush();render()}
 /* Dopo un nuovo disegno il fuoco torna sull'elemento con lo stesso id (tastiera e lettori di schermo non perdono il punto) */
-function render(){applyLook();const fid=document.activeElement&&document.activeElement.id;
+/* READY: dati caricati (boot). Prima, con IndexedDB, D non c'è ancora: eventi come onvoiceschanged non disegnano nulla */
+let READY=false;
+function render(){if(!READY)return;applyLook();const fid=document.activeElement&&document.activeElement.id;
  $("main").dataset.v=V;$("main").innerHTML=VIEW[V]();if(fid){const f=document.getElementById(fid);if(f&&f!==document.activeElement&&f.focus)f.focus()}(AFTER[V]||(()=>{}))();roAttach();const nv=["ex","stats","drafts","notes"].includes(V)?V:"home",n=drafts().length;document.querySelectorAll("nav button").forEach(b=>{const k=b.dataset.v,on=k==nv;if(!b.firstChild)b.innerHTML=ic(k,NAVN[k])+(k=="drafts"?"<span id=drn class=nb></span>":"");b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
  const bd=$("#drn");if(bd){bd.textContent=n||"";bd.setAttribute("aria-label",n+" bozze")}const il=$("#isl");if(il&&!il.firstChild)il.innerHTML=ic("notes");document.querySelectorAll("input[type=range]").forEach(rgSync)}
 const NAVN={ex:"Allenamento",home:"Home",drafts:"Bozze",notes:"Note",stats:"Statistiche"};
@@ -581,7 +583,7 @@ function cardGest(e,rate,flipFn,onClick){let x0=null,y0=null,dx=0,dy=0,tap=0;
 function afterFree(){const e=$("#card");if(!e||!FRF.cur)return;cardGest(e,frAns,frFlip,1);padAttach();tnAttach();
  const x=FRF.cur,said="i"+infKey(x)+FRF.hist.length+FRF.back,ap=D.set.autoplay;
  if((!FRF.back&&(x.sk=="listening"||ap=="front")||FRF.back&&ap=="back")&&SAID!=said){SAID=said;speak(x.c.zh)}}
-document.addEventListener("keydown",e=>{if(SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
+document.addEventListener("keydown",e=>{if(!READY||SHEET||NOTE||V!="home"&&V!="free"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const K=D.set.keys,a=Object.keys(K).find(k=>K[k]==e.key||K[k].length==1&&K[k].toLowerCase()==e.key.toLowerCase());if(!a)return;
  if(V=="free"){if(!FRF.cur||a=="undo")return;e.preventDefault();if(a=="flip")frFlip();else frAns(+a);return}
  if(!cur)return;e.preventDefault();if(a=="flip")doFlip();else if(a=="undo")undo();else ans(+a)});
 /* ESERCIZI */
@@ -2232,7 +2234,7 @@ async function noteToEx(id){const n=D.notes.find(x=>x.id==id);if(!n||!n.ref)retu
  o.ex=n.text.trim();LEXV++;save();toast("Frase d'esempio aggiornata");render()}
 /* Trascinamento dall'alto: apre una nota rapida (stesso sistema) */
 let PL=null;
-document.addEventListener("pointerdown",e=>{PL=!NOTE&&!SHEET&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
+document.addEventListener("pointerdown",e=>{PL=READY&&!NOTE&&!SHEET&&!DPO&&e.clientY<80?{y:e.clientY,x:e.clientX}:null});
 document.addEventListener("pointerup",e=>{if(!PL)return;const dy=e.clientY-PL.y,dx=e.clientX-PL.x;PL=null;if(dy>90&&Math.abs(dy)>Math.abs(dx))noteQuick()});
 
 /* Motore FSRS: ts-fsrs 5.4.1 (vendor/ts-fsrs.umd.js, globale FSRS), sempre disponibile anche offline */
@@ -2327,6 +2329,6 @@ async function appUpdate(){let v;try{if(navigator.onLine===false)throw 0;v=((awa
  toast("Nuova versione "+v+": aggiorno...");const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.unregister();
  if(window.caches)for(const k of await caches.keys())await caches.delete(k);location.reload()}
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(e=>console.warn("Service worker non registrato: "+e.message));
-function boot(){render();syncStart();loadWords();stPersist()}
+function boot(){READY=true;render();syncStart();loadWords();stPersist()}
 const BOOT=load();if(BOOT)BOOT.then(boot);else boot();
 </script></body></html>
