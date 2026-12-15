@@ -624,7 +624,7 @@ async function blockScr2(b) {
   await p.click("button:has-text('Vai al confronto')"); await p.waitForTimeout(200);
   const out = await p.evaluate(() => WX.out.map(o => [o.got, o.v.join(","), o.ok]));
   ok(out[0][1].startsWith("ok,") && out[0][1].endsWith("miss") && out[0][2] == 0 && out[1][2] == 1 && out[2][0] == "他是学土" && out[2][2] == 0, "Scrittura 2: 大 riconosciuto dal pad vero, 好 non scritto, frase 2 giusta, frase 3 sbagliata: " + JSON.stringify(out));
-  ok(await p.locator("text=Confronto finale · 1 su 3 frasi corrette").count() == 1 && await p.locator(".wxc:has-text('大人好')").count() == 1 && await p.locator(".wx-no:has-text('土')").count() == 1, "Scrittura 2: confronto con caratteri giusti, riconosciuti ed esiti");
+  ok(await p.locator("text=Confronto finale · 1 su 3 frasi fatte corrette").count() == 1 && await p.locator(".wxc:has-text('大人好')").count() == 1 && await p.locator(".wx-no:has-text('土')").count() == 1, "Scrittura 2: confronto con caratteri giusti, riconosciuti ed esiti");
   await snap("07-confronto-finale", true);
   await p.click("text=Salva risultato in archivio"); await p.waitForTimeout(150);
   const w = await p.evaluate(() => D.writes[0]);
@@ -632,6 +632,14 @@ async function blockScr2(b) {
   await p.click("button:has-text('Chiudi')"); await p.waitForTimeout(150);
   ok(await p.locator(".item:has-text('esercizio 1/3')").count() == 1, "Scrittura 2: l'archivio mostra l'esito");
   await p.locator(".item:has-text('esercizio 1/3')").scrollIntoViewIfNeeded(); await snap("08-archivio-con-esito");
+  /* «Termina ora»: correzione solo sulle frasi fatte, parte non fatta segnalata */
+  await p.click(".item:has-text('esercizio 1/3')"); await p.click("text=Inizia esercizio"); await p.waitForSelector("#padc");
+  await p.fill("#padtxt", "大人好"); await p.click("button:has-text('Carattere successivo')"); await p.waitForTimeout(80);
+  await p.click("button:has-text('Avanti')"); await p.waitForTimeout(120);
+  await p.click("button:has-text('Termina ora')"); await p.waitForTimeout(150);
+  ok(await p.locator("text=Confronto finale · 1 su 1 frase fatta corretta").count() == 1 && await p.locator("main:has-text('Non fatte: 2 di 3')").count() == 1 && await p.locator(".box:has-text('Parte non fatta') .wxr").count() == 2, "Scrittura 2: «Termina ora» corregge solo la frase fatta e segnala le 2 non fatte");
+  await p.waitForTimeout(2600); await snap("12-termina-ora", true);
+  await p.click("button:has-text('Chiudi')"); await p.waitForTimeout(100); await p.evaluate(() => wrOpen(null)); await p.waitForTimeout(100);
   /* 5. traduzione: si vede l'italiano, soluzione nascosta, pad facoltativo su una frase */
   await p.selectOption("#wrtype", "traduzione"); await p.waitForTimeout(150);
   await p.fill("#wrin", SCR2T.replace("Il tè del pomeriggio", "Traduci in cinese")); await p.click("text=Salva in archivio"); await p.waitForTimeout(150);
@@ -649,7 +657,7 @@ async function blockScr2(b) {
   await q.evaluate(() => go("wr")); await q.click(".item:has-text('Il tè del pomeriggio')"); await q.click("text=Inizia esercizio"); await q.waitForSelector("#padc");
   await q.screenshot({ path: path.join(SCR2, "10-computer-scuro-esercizio.png") });
   for (const t of ["大人好", "我喝茶", "他是学生"]) { await q.fill("#padtxt", t); await q.click("button:has-text('Carattere successivo')"); await q.waitForTimeout(80); await q.click(".btns button.pri:has-text('Avanti'), .btns button.pri:has-text('Vai al confronto')"); await q.waitForTimeout(120) }
-  ok(await q.locator("text=Confronto finale · 3 su 3 frasi corrette").count() == 1 && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 2 1280 scuro: esercizio dall'archivio fino al confronto");
+  ok(await q.locator("text=Confronto finale · 3 su 3 frasi fatte corrette").count() == 1 && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Scrittura 2 1280 scuro: esercizio dall'archivio fino al confronto");
   await q.screenshot({ path: path.join(SCR2, "11-computer-scuro-confronto.png"), fullPage: true });
   await q.close();
 }
