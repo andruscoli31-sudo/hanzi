@@ -55,7 +55,7 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 .hk{position:relative;min-height:var(--hk);height:auto;padding:6px 2px;border-radius:var(--r1);font:400 calc(var(--hk)*.36)/1.2 var(--fzh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow-wrap:anywhere;min-width:0}
 .hk.no{background:var(--bg2);color:var(--mu);border:1px dashed var(--bd)}.hk.in{background:var(--card);color:var(--fg);border:1px solid var(--bd)}.hk.on{background:color-mix(in srgb,var(--ic-verde) 16%,var(--card));color:var(--fg);border:1px solid var(--ic-verde)}
 .hk i{position:absolute;top:1px;right:4px;font:700 11px/1.2 var(--font)}.hk.on i{color:var(--ic-verde)}.hk.in i{color:var(--mu)}.hk small{font:11px/1.2 var(--font);color:var(--mu)}
-.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
+.hkl{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp3);font-size:13px;color:var(--mu)}.hkl span{display:inline-flex;align-items:center;gap:4px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
 .btns{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--r1);background:var(--card);color:var(--fg);text-decoration:none;flex:1;text-align:center}a.ih{border-color:var(--ic-ocra)}a.ih span{color:var(--ic-ocra)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Carta: fascia del colore della versione, rotazione leggera quando si gira */
@@ -383,7 +383,7 @@ const ring=(a,b)=>{const C=2*Math.PI*52,p=b?a/b:0;return `<svg class=ring width=
 /* HOME: riepilogo del giorno; il ripasso parte con «Inizia ripasso» (REV=1) */
 let REV=0,FLA=0;
 function doFlip(){flip=1-flip;FLA=1;render()}
-function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,tot=done+q.length,it=q[0];cur=null;
+function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 parola nuova aggiunta dalla lista HSK":auto+" parole nuove aggiunte dalla lista HSK"),0);const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length,tot=done+q.length,it=q[0];cur=null;
  const head=`<div class=row><div><small>${new Date().toLocaleDateString("it",{weekday:"long",day:"numeric",month:"long"})}</small><h2 style="margin-top:0">Oggi</h2></div><span class=hb><button class="g ib" aria-label="Aggiungi parole" title="Aggiungi parole" onclick="go('dict')">${ic("plus")}</button><button class="g ib" aria-label="Vocabolario" title="Vocabolario" onclick="go('lib')">${ic("book")}</button><button class="g ia" aria-label="Impostazioni" title="Impostazioni" onclick="go('set')">${ic("gear")}</button></span></div>`;
  if(!D.cards.length)return head+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(REV){const top=`<div class=revbar><button class=g aria-label="Chiudi il ripasso" onclick="REV=0;render()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${tot} aria-valuenow=${done} aria-label="Avanzamento"><i style="width:${tot?100*done/tot:0}%"></i></div><small>${done}/${tot}</small></div>`;
@@ -395,7 +395,7 @@ function home(){const q=queue(),done=D.log.filter(l=>l.k=="s"&&l.t>=t0()).length
   <div class=acts><button class=g onclick="doFlip()">↻ Gira</button><button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
   <p><small>Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.</small></p>`}
  const by={};q.forEach(x=>by[x.sk]=(by[x.sk]||0)+1);const sk=streak();
- return head+`<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
+ return head+`${HSKERR&&D.set.hskAuto?`<div class=box role=status>Lista HSK non disponibile: per ora non posso aggiungere parole nuove automaticamente. Il ripasso funziona come sempre.</div>`:""}<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
  ${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
  <button class="free big" onclick="frOpen()">Ripasso illimitato</button>
@@ -942,23 +942,23 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  <p class=mu>Tempo totale di studio: ${tm} min · risposte nel periodo: ${L.length}</p>
  <div class=box><b>Ripassi per giorno</b><p><small>Verde: ricordate · rosso: non ricordate (prima risposta delle carte nuove inclusa)</small></p>${bars("a","w","Ripassi per giorno")}</div>
  <div class=box><b>Ritenzione per versione</b><p><small>Ripassi ricordati nel periodo, carte nuove escluse.</small></p>${RV.map(([k,n,o])=>hbar(SKN[k],o,n,n?Math.round(100*o/n)+"%":"–",k)).join("")}</div>
- <div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
+ ${hskProg(hbar)}<div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
  <div class=box><b>Parole consolidate nel tempo</b>${bars("c","","Parole consolidate")}</div>
  <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class="badge b-rec">${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
 /* GRIGLIA HSK 3.0 (Statistiche → Parole HSK). La lista (vendor/hsk30.js) si carica solo qui e non tocca D.cards:
    una parola diventa carta solo con «Studia». Stato: "on" iniziata (ha progressi in D.srs), "in" tra le carte ma non studiata, "no" non aggiunta. */
-let HSK=null,HSKP=null;
-function loadHsk(){if(HSK)return Promise.resolve();
+let HSK=null,HSKP=null,HSKERR=false;
+function loadHsk(){if(HSK||HSKERR)return Promise.resolve();
  const done=()=>{HSK=window.HSK30.split("\n").map((r,i)=>{const[l,zh,py,en]=r.split("\t");return{i,l:+l,zh,py,en}});delete window.HSK30};
  if(window.HSK30){done();return Promise.resolve()}
  return HSKP||(HSKP=new Promise(res=>{const e=document.createElement("script");e.src="vendor/hsk30.js";
-  e.onload=()=>{if(window.HSK30)done();res();if(V=="stats")render()};e.onerror=()=>{HSKP=null;res()};document.head.appendChild(e)}))}
+  e.onload=()=>{if(window.HSK30)done();res();if(V=="stats")render()};e.onerror=()=>{HSKP=null;HSKERR=true;res();if(V=="stats")render()};document.head.appendChild(e)}))}
 const hskLab=l=>l==7?"7–9":String(l),HSKT={on:"iniziata",in:"tra le tue parole, non ancora studiata",no:"non ancora aggiunta"};
 /* Funzione parola HSK → [stato, carta] calcolata una volta per vista */
 function hskStateFn(){const Z=new Map(),S=new Set(Object.keys(D.srs).map(k=>k.split(":")[0]));
  D.cards.forEach(c=>{const a=Z.get(c.zh)||[];a.push(c);Z.set(c.zh,a)});
  return w=>{const C=Z.get(w.zh);if(!C)return["no",null];const o=C.find(c=>S.has(c.id));return o?["on",o]:["in",C[0]]}}
-function hskView(){if(!HSK){loadHsk();return `<p class=mu>Carico la lista HSK…</p>`}
+function hskView(){if(!HSK){if(HSKERR)return `<p class=box>Lista HSK non disponibile (file vendor/hsk30.js mancante o non caricato). Il resto dell'app funziona; riprova dopo aver riaperto l'app.</p>`;loadHsk();return `<p class=mu>Carico la lista HSK…</p>`}
  const lv=ST.lv,f=hskStateFn(),z=D.set.hskZoom,n={on:0,in:0,no:0};
  const T=HSK.filter(w=>w.l==lv).map(w=>{const s=f(w)[0];n[s]++;
   return `<button class="hk ${s}" data-i=${w.i} aria-label="${esc(w.zh)}, ${HSKT[s]}">${s!="no"?`<i aria-hidden=true>${s=="on"?"✓":"•"}</i>`:""}${esc(w.zh)}${z=="l"?`<small>${esc(w.py)}</small>`:""}</button>`}).join("");
@@ -968,15 +968,34 @@ function hskView(){if(!HSK){loadHsk();return `<p class=mu>Carico la lista HSK…
   <p class=hkl><span><i class="hk on" aria-hidden=true>✓</i> iniziate: ${n.on}</span><span><i class="hk in" aria-hidden=true>•</i> tra le tue parole: ${n.in}</span><span><i class="hk no" aria-hidden=true></i> non ancora aggiunte: ${n.no}</span></p>
   <div class=hkg data-z=${z} onclick="const b=event.target.closest('.hk[data-i]');if(b)hskTap(+b.dataset.i)">${T}</div>
   <p><small>Lista HSK 3.0: complete-hsk-vocabulary (licenza MIT). Significati in inglese: CC-CEDICT (CC BY-SA 4.0).</small></p></div>`}
+/* Avanzamento per livello (Statistiche → Andamento): parole iniziate (con progressi in D.srs) sul totale del livello */
+function hskProg(hbar){if(!HSK){if(HSKERR)return `<div class=box><b>Avanzamento HSK</b><p class=mu>Lista HSK non disponibile: l'avanzamento per livello non si può calcolare.</p></div>`;loadHsk();return `<div class=box><b>Avanzamento HSK</b><p class=mu>Carico la lista HSK…</p></div>`}
+ const f=hskStateFn(),N={},T={};HSK.forEach(w=>{T[w.l]=(T[w.l]||0)+1;if(f(w)[0]=="on")N[w.l]=(N[w.l]||0)+1});
+ return `<div class=box><b>Avanzamento HSK</b><p><small>Parole iniziate sul totale del livello (HSK 3.0).</small></p>${Object.keys(T).map(l=>hbar("HSK "+hskLab(+l),N[l]||0,T[l],`${N[l]||0}/${T[l]}`,"","var(--ic-verde)").replace("class=hbar","class=\"hbar hp\"")).join("")}</div>`}
 /* Tocco su un riquadro: la scheda della parola se è già una carta, altrimenti una scheda con «Studia» */
 async function hskTap(i){const w=HSK[i],[,c]=hskStateFn()(w);if(c)return sheetOpen(c.id);
  const ok=await askDlg(`<p class=zh style="font-size:48px;margin:0">${esc(w.zh)}</p><p class=py style="font-size:20px;margin:4px 0">${esc(w.py)}</p><p>${esc(w.en)}<br><small>Significato in inglese (CC-CEDICT) · HSK 3.0 livello ${hskLab(w.l)}</small></p><p><small>Non ancora tra le tue parole.</small></p>`,
   [{t:"Chiudi",v:false,c:"g"},{t:"Studia",v:true,c:"pri"}]);
  if(ok)hskAdd(i)}
 /* «Studia»: una carta nuova (nessun progresso), con la categoria del livello. La traduzione è quella inglese, da cambiare a piacere */
+const hskCard=w=>({id:uid(),src:"percorso",added:Date.now(),zh:w.zh,py:w.py,it:w.en,cats:["HSK 3.0/"+hskLab(w.l)],tags:[],img:null,ex:"",exPy:"",exIt:""});
 function hskAdd(i){const w=HSK[i];if(D.cards.some(c=>c.zh==w.zh))return toast("«"+w.zh+"» è già tra le tue parole");
- const c={id:uid(),src:"percorso",added:Date.now(),zh:w.zh,py:w.py,it:w.en,cats:["HSK 3.0/"+hskLab(w.l)],tags:[],img:null,ex:"",exPy:"",exIt:""};
- D.cards.push(c);bindSrs(c);Q=null;save();render();toast("«"+w.zh+"» aggiunta alle parole nuove. La traduzione è in inglese: puoi cambiarla nella scheda")}
+ const c=hskCard(w);D.cards.push(c);bindSrs(c);Q=null;save();render();toast("«"+w.zh+"» aggiunta alle parole nuove. La traduzione è in inglese: puoi cambiarla nella scheda")}
+/* NUOVE PAROLE AUTOMATICHE (D.set.hskAuto): quando la coda di oggi ha meno carte nuove del limite giornaliero
+   (newPerDay meno le nuove già fatte oggi), si aggiungono le parole HSK successive, in ordine di livello e di lista
+   (tutto HSK 1, poi HSK 2, …). Si salta ogni parola già nel vocabolario o nel dizionario personale (carte, anche
+   archiviate, e voci: userLex). Se la carta nuova non entrerebbe nella coda (categoria esclusa, contenuti scelti)
+   non si aggiunge nulla, per non riempire l'archivio di parole che non compaiono. La lista si carica solo se serve;
+   se manca, HSKERR fa comparire un avviso in Home e il ripasso continua. Ritorna il numero di parole aggiunte. */
+function hskFill(){const s=D.set;if(!s.hskAuto||REV)return 0;
+ const nd=D.log.filter(l=>l.k=="s"&&l.t>=t0()&&l.n).length,left=s.newPerDay-nd;if(left<=0)return 0;
+ const need=left-queue().filter(x=>!stOfSk(x.c.id,x.sk)).length;if(need<=0)return 0;
+ if(!HSK){if(!HSKERR)loadHsk().then(()=>{if(V=="home")render()});return 0}
+ const L=userLex(),add=[];
+ for(const w of HSK){if(add.length>=need)break;if(L.has(w.zh)||add.some(c=>c.zh==w.zh))continue;
+  const c=hskCard(w);if(okc(c)){bindSrs(c);add.push(c)}}
+ if(!add.length)return 0;
+ D.cards.push(...add);Q=null;save();return add.length}
 /* IMPOSTAZIONI: un solo registro (SETS). Ogni voce ha chiave (anche annidata, es. "ro.max"), sezione, etichetta,
    spiegazione, tipo di controllo e valore consigliato. Dal registro nascono i default, la vista con la ricerca,
    la validazione, il ripristino, l'esportazione e l'importazione. */
@@ -994,6 +1013,7 @@ const SETS=[
  {k:"newPerDay",s:"rip",l:"Nuove carte al giorno",h:"Quante carte nuove (parole nuove o versioni nuove) al massimo ogni giorno.",t:"num",min:0,max:500,def:10},
  {k:"revPerDay",s:"rip",l:"Ripassi al giorno",h:"Tetto dei ripassi giornalieri. Se lo raggiungi spesso, i ripassi arretrati si accumulano.",t:"num",min:0,max:5000,def:100},
  {k:"ret",s:"rip",l:"Ritenzione desiderata",h:"Probabilità di ricordare una carta quando torna. Più alta vuol dire ripassi più frequenti.",t:"range",min:.8,max:.97,step:.01,def:.9,f:v=>Math.round(v*100)+"%"},
+ {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},
  {k:"skillOrder",s:"rip",l:"Ordine di sblocco delle versioni",h:"Una versione si sblocca dopo la precedente, in questo ordine.",t:"order",def:SK.slice(),c:SK.map(k=>SKN[k]).join(" → ")},
