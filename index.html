@@ -42,6 +42,8 @@ h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{fon
 .catl{list-style:none;margin:0;padding:0}.catl li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp2);padding:4px 0;border-bottom:1px solid var(--bd)}.catl li:last-child{border-bottom:0}.catl button{flex:none}
 .sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s ease}.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.mu,small{color:var(--mu)}
 .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2);margin:var(--sp2) 0}.s3 div{background:var(--card);border-radius:var(--r2);padding:10px;text-align:center;font-size:12px;color:var(--mu);box-shadow:var(--sh1)}.s3 b{display:block;font-size:22px;color:var(--fg)}
+.s3 .stk{background:var(--card);border:1px solid transparent;border-radius:var(--r2);padding:10px;margin:0;min-height:0;text-align:center;font:400 12px/1.3 var(--font);color:var(--mu);box-shadow:var(--sh1);cursor:pointer}.s3 .stk:hover{border-color:var(--bd)}.s3 .stk:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.dlc{flex-wrap:wrap;gap:var(--sp2)}.dlc select{flex:1 1 140px;width:auto;min-width:0;margin:0}.dlc button{margin:0}.dlf{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1)}.dlm{margin-left:auto;text-align:right;color:var(--mu);white-space:nowrap}.dlf .chip{--vc:var(--fg)}
 .box{background:var(--card);border-radius:var(--r2);padding:var(--sp3) var(--sp4);margin:10px 0;box-shadow:var(--sh1);border:1px solid var(--bd)}
 .zh{font-size:64px;line-height:1.15;font-family:var(--fzh)}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
 img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
@@ -61,11 +63,11 @@ img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
 @keyframes rvin{from{min-height:min(52vh,420px)}}@keyframes rvzh{from{font-size:calc(80px*var(--zhs))}}@keyframes rvout{from{min-height:200px}}
 .rvp{align-self:stretch;display:flex;flex-direction:column;gap:var(--sp2);margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid var(--bd);text-align:left;user-select:text;-webkit-user-select:text}
 .rvp .row{align-items:baseline}.rvp .tnsy{margin:0;justify-content:center}.rvp>small{text-align:center}
-.rvpa{position:relative;width:100%;aspect-ratio:2/1;max-height:min(38vh,300px);border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);overflow:hidden}
+.rvpa{position:relative;width:100%;height:calc(var(--vvh,100dvh)*.4);border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);overflow:hidden}
 .rvpa #padc,.rvpa #tnc{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:transparent}
 .rvpa input{position:absolute;left:var(--sp3);right:var(--sp3);top:50%;transform:translateY(-50%);width:auto;font-size:22px;text-align:center}
 .rva{position:absolute;top:50%;transform:translateY(-50%);min-width:40px;min-height:44px;padding:4px 8px;font-size:24px;line-height:1;background:var(--card)}.rva.l{left:6px}.rva.r{right:6px}
-.rvb{justify-content:center;margin:0}.rvb button{flex:1 1 0;min-width:0;padding-left:var(--sp1);padding-right:var(--sp1);font-size:14px}.rvf{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}@media (orientation:landscape) and (min-width:700px) and (max-height:900px){.card.dr{flex-direction:row;align-items:center;gap:var(--sp3)}.card.dr .rvf{flex:1 1 0;min-width:0;align-self:center}.card.dr .rvp{flex:1.6 1 0;min-width:0;align-self:center;margin:0;padding:0 0 0 var(--sp3);border-top:0;border-left:1px solid var(--bd)}.rvpa{max-height:42vh}}
+.rvb{justify-content:center;margin:0}.rvb button{flex:1 1 0;min-width:0;padding-left:var(--sp1);padding-right:var(--sp1);font-size:14px}.rvf{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:var(--sp1)}@media (orientation:landscape) and (min-width:700px){main:has(.card.dr){max-width:calc(47vw + 560px)}.card.dr{flex-direction:row;align-items:center;gap:var(--sp3)}.card.dr .rvf{flex:1 1 0;min-width:0;align-self:center}.card.dr .rvp{flex:0 0 calc(46vw + var(--sp3) + 1px);min-width:0;align-self:center;margin:0;padding:0 0 0 var(--sp3);border-top:0;border-left:1px solid var(--bd)}.rvpa{height:auto;aspect-ratio:2/1;max-height:calc(var(--vvh,100dvh)*.55)}}
 .rvsw{display:flex;align-items:center;justify-content:center;gap:var(--sp2);margin:var(--sp2) 0;font-weight:600;cursor:pointer}.rvsw input{width:auto;margin:0}
 .gst summary{cursor:pointer;color:var(--mu);font-size:14px;padding:var(--sp1) 0}.infg{position:absolute;top:var(--sp2);right:var(--sp3);color:var(--mu);font-size:12px}.hbar.hp{grid-template-columns:70px 1fr auto}.hkl .hk{position:static;display:inline-flex;width:18px;min-height:18px;padding:0;font:700 11px/1 var(--font)}.hkl .hk.on{color:var(--ic-verde)}
 .btns{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp2) 0}.btns button{flex:1}
@@ -169,7 +171,7 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
 function bindAll(){D.cards.forEach(bindSrs)}
 const SCHEMA=21;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.16.2";
+const APP_VERSION="2026.12.16.3";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -1668,8 +1670,12 @@ const CH_V={ok:"giusto",inc:"incerto",no:"sbagliato",na:"senza modello",miss:"no
 const chCsv=()=>CH_COLS.join(",")+"\n"+D.log.filter(l=>l.k=="c").map(l=>[new Date(l.t).toISOString(),l.id,l.zh,l.got||"",CH_V[l.v]||l.v,SCX[l.x]||l.x,(l.bs||[]).join(" ")].map(q2).join(",")).join("\n");
 function chExp(){dlFile("hanzisrs-caratteri-"+new Date().toISOString().slice(0,10)+".csv",chCsv(),"text/csv")}
 /* STATISTICHE */
-function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
+/* Periodo scelto nelle Statistiche: [inizio, fine] in ms */
+function stRange(){const r=ST.r;let s,e=new Date();e.setHours(23,59,59,999);e=+e;
  if(r=="c"&&ST.a){s=+new Date(ST.a+"T00:00");if(ST.b)e=+new Date(ST.b+"T23:59:59")}else{s=t0()-((+r||30)-1)*DAY}
+ return[s,e]}
+function stats(){const now=Date.now(),r=ST.r,[s,e]=stRange();
+ if(ST.dl)return dlView(now,s,e);
  const L=D.log.filter(l=>l.t>=s&&l.t<=e),S=L.filter(l=>l.k=="s"),E=L.filter(l=>l.k=="e"),I=L.filter(l=>l.k=="i"),cnt={new:0,learn:0,cons:0,rec:0};D.cards.forEach(c=>cnt[stOf(c)]++);
  const ac=a=>a.length?Math.round(100*a.filter(l=>l.ok).length/a.length)+"%":"–",st=streak();
  const nb=Math.max(1,Math.ceil((e-s)/DAY/60)),B=[];for(let t=s;t<=e;t+=nb*DAY)B.push({t,a:0,w:0,c:D.cards.filter(c=>c.cons&&c.cons<=t+nb*DAY).length});
@@ -1683,17 +1689,58 @@ function stats(){const now=Date.now(),r=ST.r;let s,e=new Date();e.setHours(23,59
  const tm=Math.round(D.log.reduce((a,l)=>a+l.ms,0)/6e4),box=(n,l)=>`<div><b>${n}</b>${l}</div>`;
  const tabs=`<div class=sg role=group aria-label="Vista delle statistiche">${[["g","Andamento"],["sc","Scrittura e toni"],["hsk","Parole HSK"]].map(([v,l])=>`<button aria-pressed=${ST.v==v} onclick="ST.v='${v}';render()">${l}</button>`).join("")}</div>`;
  if(ST.v=="hsk")return `<h2>Statistiche</h2>${tabs}${hskView()}`;
- const per=`<select aria-label="Periodo" onchange="ST.r=this.value;render()">${[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]].map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
+ const per=`<select aria-label="Periodo" onchange="ST.r=this.value;render()">${STP.map(([v,l])=>`<option value=${v} ${v==r?"selected":""}>${l}</option>`).join("")}</select>
  ${r=="c"?`<div class=row><input type=date value="${ST.a}" onchange="ST.a=this.value;render()"><input type=date value="${ST.b}" onchange="ST.b=this.value;render()"></div>`:""}`;
  if(ST.v=="sc")return `<h2>Statistiche</h2>${tabs}${per}${scView(L,hbar,box)}`;
  return `<h2>Statistiche</h2>${tabs}${per}
- <div class=s3>${box(D.cards.length,"totali")}${box(cnt.new,"nuove")}${box(cnt.learn,"in apprendimento")}${box(cnt.cons,"consolidate")}${box(D.cards.filter(c=>c.reps&&c.due<=now).length,"da ripassare")}${box(cnt.rec,"da recuperare")}${box(ac(S),"corrette SRS")}${box(ac(E),"corrette esercizi")}${box(S.filter(l=>l.g==1&&!l.n).length,"dimenticate")}${box(D.cards.filter(c=>c.cons>=now-7*DAY).length,"apprese 7 gg")}${box(D.cards.filter(c=>c.cons>=now-30*DAY).length,"apprese 30 gg")}${box(st,"giorni di serie")}</div>
+ <div class=s3>${[[D.cards.length,"tot"],[cnt.new,"new"],[cnt.learn,"learn"],[cnt.cons,"cons"],[D.cards.filter(c=>c.reps&&c.due<=now).length,"due"],[cnt.rec,"rec"],[ac(S),"srs"],[ac(E),"ex"],[S.filter(l=>l.g==1&&!l.n).length,"fg"],[D.cards.filter(c=>c.cons>=now-7*DAY).length,"a7"],[D.cards.filter(c=>c.cons>=now-30*DAY).length,"a30"],[st,"st"]].map(([n,k])=>`<button class=stk onclick="dlOpen('${k}')" aria-label="${n} ${DLK[k]}: apri l'elenco dei vocaboli"><b>${n}</b>${DLK[k]}</button>`).join("")}</div>
  <p class=mu>Tempo totale di studio: ${tm} min · risposte nel periodo: ${L.length}</p>
  <div class=box><b>Ripassi per giorno</b><p><small>Verde: ricordate · rosso: non ricordate (prima risposta delle carte nuove inclusa)</small></p>${bars("a","w","Ripassi per giorno")}</div>
  <div class=box><b>Ritenzione per versione</b><p><small>Ripassi ricordati nel periodo, carte nuove escluse.</small></p>${RV.map(([k,n,o])=>hbar(SKN[k],o,n,n?Math.round(100*o/n)+"%":"–",k)).join("")}</div>
  ${I.length?`<div class=box><b>Ripasso infinito</b><p><small>Risposte date nel Ripasso infinito: contano qui e non cambiano il ripasso programmato (non sono nei grafici e nei numeri delle flashcard qui sopra).</small></p><div class=s3>${box(I.length,"risposte")}${box(ac(I),"giuste")}${box(new Set(I.map(l=>l.id)).size,"parole")}</div>${SK.map(k=>{const a=I.filter(l=>(l.sk||"recognition")==k);return a.length?hbar(SKN[k],a.filter(l=>l.ok).length,a.length,a.filter(l=>l.ok).length+"/"+a.length,k):""}).join("")}</div>`:""}${tnStats(L,hbar,box)}${hskProg(hbar)}<div class=box><b>Parole per stato</b>${Object.keys(LB).map(k=>hbar(LB[k],cnt[k],tot,cnt[k],"",SC[k])).join("")}</div>
  <div class=box><b>Parole consolidate nel tempo</b>${bars("c","","Parole consolidate")}</div>
  <div class=box><b>Parole più difficili</b>${hard.length?hard.map(([c,n])=>`<div class=item onclick="go('edit','${c.id}')"><span class=zh>${esc(c.zh)}</span><span>${esc(c.py)}<br><small>${esc(c.it)}</small></span><span class="badge b-rec">${n} errori</span></div>`).join(""):"<p class=mu>Ancora nessun errore registrato.</p>"}</div>`}
+/* ELENCO DI UNA CASELLA (Statistiche → Andamento → tocco su una casella). Sola lettura: legge D.cards, D.srs e il registro.
+   Le caselle di stato (totali … da recuperare) e «apprese 7/30 gg» sono istantanee o finestre fisse: l'elenco ha gli stessi vocaboli
+   del numero della casella. Le caselle del registro (corrette SRS, corrette esercizi, dimenticate) usano il periodo scelto. */
+const DLK={tot:"totali",new:"nuove",learn:"in apprendimento",cons:"consolidate",due:"da ripassare",rec:"da recuperare",srs:"corrette SRS",ex:"corrette esercizi",fg:"dimenticate",a7:"apprese 7 gg",a30:"apprese 30 gg",st:"giorni di serie"};
+const STP=[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]],DLP={srs:1,ex:1,fg:1},DLS=[["zh","Carattere"],["py","Pinyin"],["it","Traduzione"],["last","Ultimo ripasso"],["dif","Difficoltà FSRS"],["err","Errori"]];
+const DLY=[["voc","Vocabolo (flashcard)"],["scr","Scrittura"],["ton","Toni"]],DLF0={h:"",c:"",g:"",y:""};
+/* Livello HSK della carta: lista HSK 3.0 (livello più basso) se caricata, altrimenti la categoria «HSK 3.0/n» o «HSK n»; 0 = fuori HSK */
+function hskOfFn(){const M=new Map();(HSK||[]).forEach(w=>{if(!M.has(w.zh))M.set(w.zh,w.l)});
+ return c=>M.get(c.zh)||(c.cats||[]).map(k=>(/^HSK(?: 3\.0)?[ \/](\d)/.exec(k)||[])[1]).filter(Boolean).map(Number)[0]||0}
+/* Righe della casella k: {c, last, dif, err, hsk, ty, days} — days = giorni della serie in cui la parola è stata studiata */
+function dlRows(k,s,e,now){const L=D.log.filter(l=>l.t>=s&&l.t<=e),ids=f=>new Set(L.filter(f).map(l=>l.id)),hk=hskOfFn();let C,days=null;
+ if(LB[k])C=D.cards.filter(c=>stOf(c)==k);
+ else if(k=="tot")C=D.cards;
+ else if(k=="due")C=D.cards.filter(c=>c.reps&&c.due<=now);
+ else if(k=="a7"||k=="a30"){const t=now-(k=="a7"?7:30)*DAY;C=D.cards.filter(c=>c.cons>=t)}
+ else if(k=="st"){const all=new Set(D.log.map(l=>dayOf(l.t)));let d=t0();if(!all.has(d))d=dayOf(d-1);const Z=new Set();while(all.has(d)){Z.add(d);d=dayOf(d-1)}
+  days=new Map();D.log.forEach(l=>{const g=dayOf(l.t);if(Z.has(g)){const a=days.get(l.id)||new Set();a.add(g);days.set(l.id,a)}});C=D.cards.filter(c=>days.has(c.id))}
+ else{const S=k=="srs"?ids(l=>l.k=="s"&&l.ok):k=="ex"?ids(l=>l.k=="e"&&l.ok):ids(l=>l.k=="s"&&l.g==1&&!l.n);C=D.cards.filter(c=>S.has(c.id))}
+ const T={voc:ids(l=>l.k=="s"||l.k=="i"||l.k=="e"),scr:ids(l=>l.k=="c"),ton:ids(l=>l.k=="t")};
+ return C.map(c=>{const R=SK.map(x=>D.srs[skKey(c.id,x)]).filter(x=>x&&x.reps>0);
+  return{c,last:Math.max(0,...R.map(x=>x.last||0)),dif:R.length?Math.max(...R.map(x=>x.D||0)):0,err:R.reduce((a,x)=>a+(x.lapses||0)+(x.eerr||0),0),hsk:hk(c),
+   ty:DLY.map(y=>y[0]).filter(y=>T[y].has(c.id)),days:days?[...days.get(c.id)].sort((a,b)=>b-a):null}})}
+/* Filtri: h = livello HSK (0 = fuori HSK), c = categoria (con le sottocategorie), g = tag, y = tipo (risultati di quel tipo nel periodo) */
+const dlFilter=(R,f)=>R.filter(r=>(f.h===""||r.hsk==f.h)&&(!f.c||inCat(r.c,f.c))&&(!f.g||(r.c.tags||[]).includes(f.g))&&(!f.y||r.ty.includes(f.y)));
+/* Ordinamento: testi in ordine alfabetico (d = 1 crescente), date, difficoltà ed errori dal più alto (d = 1); a parità, il carattere */
+function dlSort(R,k,d){const tx={zh:r=>r.c.zh,py:r=>pyPlain(r.c.py).toLowerCase(),it:r=>(r.c.it||"").toLowerCase()}[k],z=(a,b)=>a.c.zh.localeCompare(b.c.zh,"zh");
+ return[...R].sort((a,b)=>(tx?tx(a).localeCompare(tx(b),k=="zh"?"zh":"it"):b[k]-a[k])*d||z(a,b))}
+function dlOpen(k){ST.dl=k;ST.df=Object.assign({},DLF0);render();$("main").scrollTop=0}
+function dlView(now,s,e){if(!HSK&&!HSKERR)loadHsk();const k=ST.dl,f=ST.df||(ST.df=Object.assign({},DLF0)),A=dlRows(k,s,e,now),R=dlSort(dlFilter(A,f),ST.ds||"zh",ST.dd||1);
+ const opt=(v,l,cur)=>`<option value="${esc(String(v))}" ${String(v)===String(cur)?"selected":""}>${esc(l)}</option>`,sel=(fk,lab,sh,O)=>`<select aria-label="${lab}" onchange="ST.df.${fk}=this.value;render()">${opt("",sh,f[fk])}${O.map(([v,l])=>opt(v,l,f[fk])).join("")}</select>`;
+ const H=[...new Set(A.map(r=>r.hsk))].sort((a,b)=>(a||9)-(b||9)),CT=[...new Set(A.flatMap(r=>r.c.cats||[]))].sort(),TG=[...new Set(A.flatMap(r=>r.c.tags||[]))].sort();
+ const lab={h:v=>v==0?"fuori HSK":"HSK "+hskLab(+v),c:v=>v,g:v=>"tag "+v,y:v=>DLY.find(x=>x[0]==v)[1]},on=Object.keys(DLF0).filter(x=>f[x]!=="");
+ const per=DLP[k]?`Periodo: ${(STP.find(x=>x[0]==ST.r)||STP[4])[1]} (${fdt(s)} – ${fdt(Math.min(e,now))})`:k=="st"?"Giorni della serie attuale":k=="a7"||k=="a30"?"Ultimi "+(k=="a7"?7:30)+" giorni, come la casella":"Stato attuale dei vocaboli: il periodo non cambia questo elenco";
+ const row=r=>`<div class=item onclick="sheetOpen('${r.c.id}')"><span class=zh>${esc(r.c.zh)}</span><span>${pyHtml(r.c.py||"")}<br><small>${esc(r.c.it||"")}</small>${r.days?`<br><small class=mu>${r.days.map(fdt).join(", ")}</small>`:""}</span><small class=dlm>${r.hsk?"HSK "+hskLab(r.hsk):""}<br>${r.last?fdt(r.last):"mai ripassata"}<br>D ${r.dif?r.dif.toFixed(1):"–"} · ${r.err} err.</small></div>`;
+ return `<h2>Statistiche</h2><div class=row><button class=g onclick="ST.dl='';render()">← Statistiche</button></div>
+ <div class=box><b>${esc(DLK[k][0].toUpperCase()+DLK[k].slice(1))} · ${R.length} ${R.length==1?"vocabolo":"vocaboli"}</b><p><small class=mu>${per}</small></p>
+  <div class="row dlc"><select aria-label="Ordina per" onchange="ST.ds=this.value;render()">${DLS.map(([v,l])=>opt(v,"Ordina per "+l.toLowerCase(),ST.ds||"zh")).join("")}</select><button class=g aria-label="Inverti l'ordine" onclick="ST.dd=-(ST.dd||1);render()">${(ST.dd||1)>0?"↓":"↑"}</button></div>
+  <div class="row dlc">${sel("h","Livello HSK","HSK: tutti",H.map(v=>[v,lab.h(v)]))}${sel("c","Categoria","Categoria: tutte",CT.map(v=>[v,v]))}${sel("g","Tag","Tag: tutti",TG.map(v=>[v,"Tag: "+v]))}${sel("y","Tipo di carta","Tipo: tutti",DLY.map(([v,l])=>[v,"Tipo: "+l]))}</div>
+  ${on.length?`<p class=dlf role=status>Filtri attivi: ${on.map(x=>`<span class=chip>${esc(lab[x](f[x]))}</span>`).join(" ")} <button class=g onclick="ST.df=Object.assign({},DLF0);render()">Azzera filtri</button></p>`:""}
+  <p><small class=mu>Tipo di carta: vocaboli con risultati di quel tipo nel periodo scelto (flashcard ed esercizi, scrittura dei caratteri, toni).</small></p></div>
+ <div class=box>${R.length?R.map(row).join(""):`<p class=mu>Nessun vocabolo in questa categoria${on.length?" con questi filtri":""}.</p>`}</div>`}
 /* GRIGLIA HSK 3.0 (Statistiche → Parole HSK). La lista (vendor/hsk30.js) si carica solo qui e non tocca D.cards:
    una parola diventa carta solo con «Studia». Stato: "on" iniziata (ha progressi in D.srs), "in" tra le carte ma non studiata, "no" non aggiunta. */
 let HSK=null,HSKP=null,HSKERR=false;
