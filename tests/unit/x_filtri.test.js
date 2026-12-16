@@ -170,17 +170,18 @@ test("Frasario «completa la frase»: la scelta funziona (prima il nome era cope
   assert.equal(a.run("D.log.at(-1).k"), "e");
 });
 
-test("migrazione v21 → v22: backup prima, filtro vuoto e selezione personalizzata, nessun dato cambia", () => {
+test("migrazione v21 → attuale (v22 e oltre): backup prima, filtro vuoto e selezione personalizzata, nessun dato cambia", () => {
   const d = deck({}, { schemaVersion: 21 });
   delete d.set.flt; delete d.set.infMode;
   const before = J(d), app = makeApp({ now: NOW, data: J(d) }), D = app.run("D");
-  assert.equal(app.run("SCHEMA"), 22);
-  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v22-"));
+  const S = app.run("SCHEMA");
+  assert.ok(S >= 22);
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + S + "-"));
   assert.equal(bk.length, 1);
   assert.deepEqual(JSON.parse(app.store.getItem(bk[0])), before);
   assert.deepEqual(J(D.set.flt), { h: [], st: [], ty: [], ap: [], g: [], c: [] });
   assert.equal(D.set.infMode, "cal");
-  assert.equal(D.schemaVersion, 22);
+  assert.equal(D.schemaVersion, S);
   assert.deepEqual(J([D.cards.map(c => ({ id: c.id, zh: c.zh, cats: c.cats, tags: c.tags })), D.srs, D.log]),
     [before.cards.map(c => ({ id: c.id, zh: c.zh, cats: c.cats, tags: c.tags })), before.srs, before.log]);
   assert.deepEqual(app.run("queue().length") > 0, true, "senza filtri la coda è quella di prima");

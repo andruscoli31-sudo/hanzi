@@ -87,6 +87,10 @@ Statistiche → Andamento: tocca una casella (totali, nuove, in apprendimento, c
 
 Barra dei filtri: in Home (anche durante il ripasso), nel Ripasso infinito, in Scrittura e negli elenchi delle Statistiche c'è la stessa riga di pulsanti: Livello HSK, Stato (consolidate, da ripassare, dimenticate, apprese, in apprendimento), Contenuto (vocaboli, frasi, testi), Apprendimento (flashcard, scrittura, toni), Tag, Categoria. Tocca un pulsante per aprire il suo menu e spunta una o più voci; i filtri valgono insieme e restano scelti finché non li cambi o tocchi «✕ Azzera filtri». Il ripasso del giorno, il Ripasso infinito e le parole della Scrittura usano solo le parole dei filtri; il ripasso programmato (FSRS) non cambia. Nel Ripasso infinito il primo pulsante, «Selezione», sceglie tra «Personalizzata» (prima le parole difficili, come prima) e «Casuale».
 
+«⏭ Salta per ora»: nel ripasso, nel Ripasso infinito e negli esercizi della Scrittura (parole e frasi) toglie la carta (o la frase) per il resto della giornata; torna da sola il giorno dopo. Non è un errore e non cambia il ripasso programmato. Le parole saltate, con le date, sono in Statistiche → Andamento → «saltate per ora».
+
+Impostazioni → Ripasso → «Richiedi il pinyin negli esercizi di produzione» (spento di default): sulle carte Ascolto il pannello si apre da solo e, dopo il carattere, chiede le lettere del pinyin con i toni; nella Scrittura «Testo da pinyin», dopo i caratteri di ogni frase, chiede pinyin e toni. «Pinyin richiesto in» sceglie dove vale (di default tutti e due).
+
 Statistiche → «Scrittura e toni»: confronto tra toni e caratteri, successo per tipo di esercizio, andamento per settimana o per mese (con filtri), caratteri con errori ricorrenti, tratti più difficili (solo con almeno 20 caratteri scritti nella scrittura obbligatoria), punti di forza. Dove mancano i dati: «Nessun dato ancora». Da qui si esportano in CSV i toni e i caratteri.
 
 ## Scrittura a mano

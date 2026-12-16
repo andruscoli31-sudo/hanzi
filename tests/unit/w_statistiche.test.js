@@ -57,7 +57,7 @@ test("categorie: stessi vocaboli del numero della casella", () => {
   const h = a.main();
   for (const [k, n] of [["tot", 5], ["new", 1], ["learn", 1], ["cons", 2], ["due", 1], ["rec", 1], ["fg", 1], ["a7", 1], ["a30", 2]])
     assert.match(h, new RegExp(`onclick="dlOpen\\('${k}'\\)" aria-label="${n} `), "casella " + k);
-  assert.equal((h.match(/class=stk /g) || []).length, 12, "dodici caselle cliccabili");
+  assert.equal((h.match(/class=stk /g) || []).length, 13, "tredici caselle cliccabili (con «saltate per ora»)");
 });
 
 test("giorni di serie: parole studiate nei giorni della serie, con la data", () => {
