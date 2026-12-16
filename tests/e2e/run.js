@@ -666,6 +666,7 @@ async function blockScr2(b) {
    Verifica, swipe sulla barra delle modalità, lettere + tono, tastiera simulata (altezza visibile ridotta), Statistiche, frasi. Screenshot. */
 const TNS = path.join(ROOT, "docs", "screenshots", "fase-a");
 async function drawTone(p, t) {
+  await p.locator("#tnc").scrollIntoViewIfNeeded();
   const r = await p.locator("#tnc").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, s = Math.min(r.width, r.height) * .35;
   const P = { 1: [[-s, 0], [s, 0]], 2: [[-s, s], [s, -s]], 4: [[-s, -s], [s, s]], 3: [[-s, -s], [0, s], [s, -s]], 5: [[0, 0]] }[t];
   await p.mouse.move(cx + P[0][0], cy + P[0][1]); await p.mouse.down();
@@ -1349,7 +1350,7 @@ async function blockStatPan(b) {
   const zhs = p => p.locator("main .item .zh").allTextContents();
   let p = await open(b, spSeed(Date.now()), { dpr: 2 });
   await p.evaluate(() => go("stats")); await p.waitForSelector(".stk"); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 });
-  ok(await p.locator(".s3 .stk").count() == 12, "Statistiche: dodici caselle cliccabili nella tab Andamento");
+  ok(await p.locator(".s3 .stk").count() == 13, "Statistiche: tredici caselle cliccabili (con «saltate per ora») nella tab Andamento");
   await snap(p, "02-statistiche-caselle-cliccabili");
   /* tocco su ogni casella: elenco con lo stesso numero (caselle di stato) o con i vocaboli del registro nel periodo */
   const want = { tot: 9, new: 2, learn: 3, cons: 3, due: 1, rec: 1, srs: 3, ex: 1, fg: 2, a7: 1, a30: 2, st: 6 };
@@ -1380,18 +1381,16 @@ async function blockStatPan(b) {
   await p.selectOption("select[aria-label='Ordina per']", "it");
   ok((await zhs(p)).join("") == "水狗你好电脑龙猫谢谢学生茶", "Elenco: ordinato per traduzione");
   await snap(p, "05-ordinamento-per-traduzione");
-  /* filtri */
-  await p.selectOption("select[aria-label='Livello HSK']", "1");
-  await p.selectOption("select[aria-label='Tag']", "casa");
-  ok((await zhs(p)).join("") == "茶" && await p.locator(".dlf .chip").allTextContents().then(a => a.join("|")) == "HSK 1|tag casa", "Filtri: HSK 1 + tag casa (livello dalla lista HSK 3.0), filtri attivi visibili");
+  /* filtri: barra comune (blocco f) */
+  await fltPick(p, "Livello HSK", "1"); await fltPick(p, "Tag", "casa");
+  ok((await zhs(p)).join("") == "茶" && await p.locator(".fb.on").allTextContents().then(a => a.join("|")) == "HSK 1 ▾|casa ▾", "Filtri: HSK 1 + tag casa (livello dalla lista HSK 3.0), filtri attivi visibili");
   await snap(p, "06-filtri-applicati");
   await p.click("button:has-text('Azzera filtri')");
-  ok(await p.locator(".dlf").count() == 0 && await p.locator("main .item").count() == 9, "Filtri: «Azzera filtri» li toglie tutti");
-  await p.selectOption("select[aria-label='Categoria']", "Animali");
+  ok(await p.locator(".fb.on").count() == 0 && await p.locator("main .item").count() == 9, "Filtri: «Azzera filtri» li toglie tutti");
+  await fltPick(p, "Categoria", "Animali");
   ok((await zhs(p)).join("") == "狗猫", "Filtri: categoria");
   await p.click("button:has-text('Azzera filtri')");
-  for (const [y, w] of [["voc", 6], ["scr", 1], ["ton", 1]]) { await p.selectOption("select[aria-label='Tipo di carta']", y); ok(await p.locator("main .item").count() == w, "Filtri: tipo di carta " + y + " → " + w) }
-  await p.click("button:has-text('Azzera filtri')");
+  for (const [y, w] of [["voc", 6], ["scr", 1], ["ton", 1]]) { await fltPick(p, "Tipo di apprendimento", y); ok(await p.locator("main .item").count() == w, "Filtri: tipo di apprendimento " + y + " → " + w); await p.click("button:has-text('Azzera filtri')") }
   /* scheda del vocabolo */
   await p.click("main .item:has-text('电脑')"); await p.waitForTimeout(300);
   ok(await p.locator("#shb").isVisible() && /电脑/.test(await p.locator("#shb").innerText()), "Elenco: il tocco su un vocabolo apre la sua scheda");
@@ -1407,7 +1406,7 @@ async function blockStatPan(b) {
   /* tablet e computer scuro: elenco senza scorrimento orizzontale */
   for (const [vw, vh, sc, n] of [[1024, 768, "light", "09-elenco-tablet"], [1280, 800, "dark", "09b-elenco-computer-scuro"]]) {
     p = await open(b, spSeed(Date.now()), { viewport: { width: vw, height: vh }, scheme: sc });
-    await p.evaluate(() => go("stats")); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 }); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.selectOption("select[aria-label='Livello HSK']", "1");
+    await p.evaluate(() => go("stats")); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 }); await p.click(`.stk[onclick="dlOpen('tot')"]`); await fltPick(p, "Livello HSK", "1");
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && await p.locator("main .item").count() == 6, "Elenco " + vw + ": filtro HSK 1, nessuno scorrimento orizzontale");
     await snap(p, n); await p.close();
   }
@@ -1447,11 +1446,185 @@ async function blockStatPan(b) {
     await p.close();
   }
 }
+/* Barra dei filtri comune: ripasso classico, Ripasso infinito (con la modalità di selezione), Scrittura, liste delle Statistiche.
+   Telefono 390 e computer 1280 scuro. Screenshot in docs/screenshots/ripasso-filtri/ */
+const RFS = path.join(ROOT, "docs", "screenshots", "ripasso-filtri");
+/* Sceglie una voce di un gruppo della barra (apre il menu se è chiuso) */
+async function fltPick(p, g, v) {
+  if (await p.locator(`.fbp[aria-label="${g}"]`).count() == 0) await p.click(`.fbar button[aria-label^="${g}:"]`);
+  await p.click(`.fbp input[data-v="${v}"]`); await p.waitForTimeout(60);
+}
+function rfSeed(now) {
+  const d = spSeed(now); d.schemaVersion = 22;
+  d.cards.push({ id: "s10", src: "esterno", zh: "我每天早上喝茶", py: "wǒ měitiān zǎoshang hē chá", it: "ogni mattina bevo il tè", cats: ["Frasi utili"], tags: ["casa"], img: null, ex: "", exPy: "", exIt: "" });
+  return d;
+}
+async function blockFlt(b) {
+  fs.mkdirSync(RFS, { recursive: true });
+  const snap = async (p, n, full) => { await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.display = "none" }); return p.screenshot({ path: path.join(RFS, n + ".png"), fullPage: !!full }) };
+  /* una riga: tutti i pulsanti alla stessa altezza, nessuno scorrimento orizzontale della pagina */
+  const row = p => p.evaluate(() => { const B = [...document.querySelectorAll(".fbr > button")].map(e => Math.round(e.getBoundingClientRect().top));
+    return B.length > 0 && B.every(t => t == B[0]) && document.documentElement.scrollWidth <= innerWidth });
+  let p = await open(b, rfSeed(Date.now()), { dpr: 2 });
+  await p.waitForFunction(() => !!HSK || HSKERR, null, { timeout: 15000 }).catch(() => {});
+  /* 1. ripasso classico: riepilogo, menu chiuso */
+  ok(await p.locator(".fbar").count() == 1 && await p.locator(".fbp").count() == 0 && await row(p), "Barra (telefono): nella Home, chiusa, su una riga");
+  ok(await p.locator(".fbar button[aria-label^='Modalità di selezione']").count() == 0, "Barra: il ripasso classico non mostra la modalità di selezione");
+  await snap(p, "01-telefono-home-barra-chiusa");
+  await p.click(".fbar button[aria-label^='Stato di apprendimento:']");
+  const lab = await p.locator(".fbp label").allTextContents();
+  ok(lab.length == 5 && lab.some(t => /da ripassare\s*1$/.test(t.trim())), "Barra: il menu «Stato» si apre col tocco e mostra i conteggi " + lab.map(t => t.trim()).join(" | "));
+  await snap(p, "02-telefono-menu-stato-aperto");
+  await p.click(".fbp input[data-v=due]"); await p.waitForTimeout(60);
+  ok(await p.locator(".fb.on").textContent() == "da ripassare ▾" && await p.locator("text=✕ Azzera filtri").count() == 1 && /1 carta da fare/.test(await p.locator(".hero").innerText()), "Barra: filtro «da ripassare» attivo e visibile, la coda del giorno ha solo la parola da ripassare");
+  await p.click(".fbp button:has-text('Chiudi')");
+  await snap(p, "03-telefono-filtro-attivo-home");
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  ok(await p.locator("#card").getAttribute("data-word") == "s3" && await p.locator(".fbar").count() == 1, "Ripasso classico: barra sopra la carta, carta del filtro (水)");
+  await snap(p, "04-telefono-ripasso-classico");
+  await p.click("button:has-text('Azzera filtri')");
+  ok(await p.locator(".fb.on").count() == 0, "Ripasso classico: «Azzera filtri»");
+  /* 2. Ripasso infinito: modalità di selezione e filtri combinati */
+  await p.evaluate(() => { REV = 0; frOpen() }); await p.waitForSelector("#card.inf");
+  ok(await p.locator(".fbar button[aria-label^='Modalità di selezione: Selezione: personalizzata']").count() == 1 && await row(p), "Ripasso infinito: gruppo «Selezione», personalizzata di default, barra su una riga");
+  await p.click(".fbar button[aria-label^='Modalità di selezione']");
+  await snap(p, "05-telefono-infinito-modalita");
+  await p.click(".fbp input[name=infm] >> nth=1"); await p.waitForTimeout(60);
+  for (let i = 0; i < 4; i++) { await p.click("#card .rvf, #card"); await p.click(".rate .g3"); await p.waitForTimeout(40) }
+  ok(await p.evaluate(() => D.set.infMode) == "rnd" && await p.locator(".infg").textContent() == "a caso", "Ripasso infinito: «Casuale» scelta, carte a caso");
+  await p.click(".fbp button:has-text('Chiudi')"); await p.evaluate(() => { scrollTo(0, 0); $("main").scrollTop = 0 });
+  await snap(p, "06-telefono-infinito-casuale");
+  await fltPick(p, "Livello HSK", "1"); await fltPick(p, "Tag", "casa"); await p.click(".fbp button:has-text('Chiudi')");
+  const ids = new Set();
+  for (let i = 0; i < 5; i++) { ids.add(await p.locator("#card").getAttribute("data-word")); await p.click(".rate .g3"); await p.waitForTimeout(40) }
+  ok([...ids].join() == "s4" && await p.locator(".fb.on").count() == 2, "Ripasso infinito: HSK 1 + tag casa → solo 茶, due filtri attivi");
+  await snap(p, "07-telefono-infinito-filtri-combinati");
+  /* la modalità e i filtri restano dopo un riavvio */
+  await p.evaluate(() => stFlush()); await p.reload(); await p.waitForSelector("main");
+  await p.evaluate(() => frOpen()); await p.waitForSelector("#card.inf");
+  ok(await p.evaluate(() => D.set.infMode) == "rnd" && await p.locator(".fb.on").count() == 2, "Ripasso infinito: modalità e filtri ricordati dopo il riavvio");
+  /* 3. Scrittura */
+  await p.evaluate(() => go("wr")); await p.waitForSelector(".fbar");
+  const wr = await p.evaluate(() => wrPick().map(x => x.c.id));
+  ok(await row(p) && wr.every(id => id == "s4"), "Scrittura: barra su una riga, parole da esercitare solo dai filtri " + wr.join());
+  await snap(p, "08-telefono-scrittura");
+  /* 4. liste delle Statistiche: lo stesso filtro */
+  await p.evaluate(() => go("stats")); await p.waitForSelector(".stk"); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.waitForSelector("text=← Statistiche");
+  ok(await p.locator("main .item").count() == 1 && await row(p), "Statistiche: l'elenco usa lo stesso filtro (1 vocabolo)");
+  await fltPick(p, "Tipo di contenuto", "Frasi");
+  ok(await p.locator("main .item").count() == 0 && await p.locator("text=con questi filtri").count() == 1, "Statistiche: tipo di contenuto «frasi» + HSK 1 → nessun vocabolo");
+  await p.click("button:has-text('Azzera filtri')"); await fltPick(p, "Tipo di contenuto", "Frasi");
+  ok(await p.locator("main .item").count() == 1 && await p.locator("main .item .zh").textContent() == "我每天早上喝茶", "Statistiche: tipo di contenuto «frasi»");
+  await snap(p, "09-telefono-statistiche-contenuto-frasi");
+  await p.close();
+  /* computer, tema scuro */
+  p = await open(b, rfSeed(Date.now()), { viewport: { width: 1280, height: 800 }, scheme: "dark" });
+  await p.click(".fbar button[aria-label^='Livello HSK:']");
+  ok(await row(p) && await p.locator(".fbp label").count() >= 2, "Barra (computer): una riga, menu HSK aperto");
+  await snap(p, "10-computer-home-menu-hsk");
+  await p.click(".fbp input[data-v='1']"); await p.click(".fbp button:has-text('Chiudi')");
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  await snap(p, "11-computer-ripasso-classico");
+  await p.evaluate(() => { REV = 0; frOpen() }); await p.waitForSelector("#card.inf");
+  await p.click(".fbar button[aria-label^='Modalità di selezione']");
+  ok(await row(p), "Ripasso infinito (computer): barra su una riga con la modalità");
+  await snap(p, "12-computer-infinito-modalita");
+  await p.evaluate(() => go("wr")); await p.waitForSelector(".fbar");
+  await p.click(".fbar button[aria-label^='Stato di apprendimento:']");
+  await snap(p, "13-computer-scrittura-menu-stato");
+  await p.evaluate(() => go("stats")); await p.waitForSelector(".stk"); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.waitForSelector("text=← Statistiche");
+  ok(await row(p) && await p.locator("main .item").count() == 6, "Statistiche (computer): filtro HSK 1 → 6 vocaboli");
+  await snap(p, "14-computer-statistiche");
+  await p.close();
+}
+/* «Salta per ora» (ripasso classico, scrittura obbligatoria, Ripasso infinito, Scrittura: parole e frasi), casella «saltate per ora»
+   nelle Statistiche e «Richiedi il pinyin negli esercizi di produzione». Screenshot in docs/screenshots/ripasso-filtri/ (dal 15) */
+function skSeed(now, set) {
+  const d = rfSeed(now); d.schemaVersion = 23; Object.assign(d.set, { skills: ["recognition", "listening"], newPerDay: 0 }, set);
+  d.srs["s3:listening"] = { reps: 3, lapses: 0, S: 4, D: 5, due: now - 6e4, last: now - 4 * DAY, first: now - 20 * DAY, lg: 3, cons: 0, eerr: 0 };
+  return d;
+}
+const SKTXT = "TITOLO: Prova\nTESTO:\n1. 我喝水。\n2. 你好。\nPINYIN:\n1. wǒ hē shuǐ.\n2. nǐ hǎo.\nTRADUZIONE:\n1. bevo acqua\n2. ciao";
+async function blockSkip(b) {
+  fs.mkdirSync(RFS, { recursive: true });
+  const snap = async (p, n, full) => { await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.display = "none" }); return p.screenshot({ path: path.join(RFS, n + ".png"), fullPage: !!full }) };
+  const top = p => p.evaluate(() => { scrollTo(0, 0); $("main").scrollTop = 0 });
+  const q = p => p.evaluate(() => queue().map(x => x.c.id + ":" + x.sk));
+  let p = await open(b, skSeed(Date.now()), { dpr: 2 });
+  /* 1. ripasso classico */
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  const k1 = await p.evaluate(() => cur.id + ":" + CURSK), srs0 = await p.evaluate(() => JSON.stringify(D.srs));
+  ok(await p.locator(".acts button:has-text('Salta per ora')").count() == 1, "Ripasso classico: pulsante «Salta per ora»");
+  await p.click(".acts button:has-text('Salta per ora')"); await p.waitForTimeout(150);
+  ok(await p.locator("#toast").innerText().then(t => /torna domani/.test(t)) && await p.evaluate(() => cur.id + ":" + CURSK) != k1 && !(await q(p)).includes(k1), "Ripasso classico: carta saltata, avviso «torna domani», non è più nella sessione");
+  ok(await p.evaluate(() => JSON.stringify(D.srs)) == srs0 && await p.evaluate(() => D.log.filter(l => l.k == "p").length) == 1, "Ripasso classico: FSRS invariato, un evento «saltata» nel registro");
+  await snap(p, "15-telefono-salta-ripasso-classico");
+  await p.evaluate(() => stFlush()); await p.reload(); await p.waitForSelector("main"); await p.waitForTimeout(300);
+  ok(!(await q(p)).includes(k1), "Ripasso classico: dopo un riavvio la carta saltata resta fuori fino a domani");
+  /* 2. Ripasso infinito */
+  await p.evaluate(() => frOpen()); await p.waitForSelector("#card.inf");
+  const k2 = await p.evaluate(() => infKey(FRF.cur));
+  await p.click(".acts button:has-text('Salta per ora')"); await p.waitForTimeout(100);
+  const seen = new Set(); for (let i = 0; i < 12; i++) { seen.add(await p.evaluate(() => infKey(FRF.cur))); await p.click(".rate .g3"); await p.waitForTimeout(30) }
+  ok(!seen.has(k2) && await p.evaluate(() => D.log.at(-13).x) == "infinito", "Ripasso infinito: la carta saltata non torna nel mazzo");
+  await top(p); await snap(p, "16-telefono-salta-infinito");
+  /* 3. Scrittura: esercizio toni sulle parole e frasi */
+  await p.evaluate(() => { setVal("wrPanel", true); go("wr") }); await p.waitForSelector("text=Esercizio toni sulle parole");
+  await p.click("button:has-text('Esercizio toni sulle parole')"); await p.waitForSelector(".tnw");
+  const w1 = await p.evaluate(() => TN.items[0].id);
+  await p.click(".tnw button:has-text('Salta per ora')"); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => TN.i == 1 || TN.end) && !(await p.evaluate(() => wrPick().map(x => x.c.id))).includes(w1), "Scrittura: parola saltata nell'esercizio toni, fuori dalle parole da esercitare fino a domani");
+  await snap(p, "17-telefono-salta-scrittura-parole");
+  await p.evaluate(t => { TN = null; wxStart(t, "py") }, SKTXT.replace(/\\n/g, "\n")); await p.waitForSelector("text=frase 1 di 2");
+  await p.click("button:has-text('Salta per ora')"); await p.waitForSelector("text=frase 2 di 2");
+  await p.evaluate(() => { PAD.kb = 1; PAD.txt = "你好"; PAD.res = [{ ch: "你好", typed: "你好", v: "ok" }] });
+  await p.click("button:has-text('Vai al confronto')"); await p.waitForTimeout(150);
+  if (await p.locator(".tnw").count()) { await p.click("button:has-text('Vai al confronto')"); await p.waitForTimeout(150) }
+  ok(await p.locator("text=⏭ saltata").count() == 1 && await p.locator("text=Saltate: 1").count() == 1, "Scrittura: frase saltata segnata nel confronto, fuori dal punteggio");
+  await top(p); await snap(p, "18-telefono-salta-scrittura-frase");
+  /* 4. scrittura obbligatoria */
+  await p.evaluate(() => { WX = null; setVal("rvWrite", true); go("home"); REV = 1; render() }); await p.waitForSelector("#card .rvp");
+  await p.click(".acts button:has-text('Salta per ora')"); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => D.log.filter(l => l.k == "p").at(-1).x) == "obbligatoria", "Scrittura obbligatoria: «Salta per ora» registrato come obbligatoria");
+  await top(p); await snap(p, "19-telefono-salta-scrittura-obbligatoria");
+  /* 5. Statistiche: casella e elenco con le date */
+  await p.evaluate(() => { REV = 0; go("stats") }); await p.waitForSelector(".stk");
+  const n = await p.evaluate(() => new Set(D.log.filter(l => l.k == "p" && D.cards.some(c => c.id == l.id)).map(l => l.id)).size);
+  ok(await p.locator(`.stk[onclick="dlOpen('sa')"]`).innerText().then(t => t.startsWith(String(n))) && await p.locator("text=risposte nel periodo").innerText().then(t => !/NaN/.test(t)), "Statistiche: casella «saltate per ora» = " + n + " parole, nessun NaN nel tempo");
+  await p.click(`.stk[onclick="dlOpen('sa')"]`); await p.waitForSelector("text=← Statistiche");
+  ok(await p.locator("main .item").count() == n && await p.locator("main .item small.mu").count() == n, "Statistiche: elenco delle parole saltate con la data");
+  await snap(p, "20-telefono-statistiche-saltate");
+  /* 6. pinyin richiesto: impostazione e carta Ascolto */
+  await p.evaluate(() => { go("set"); document.querySelector("details[data-sec=rip]").open = true }); await p.waitForTimeout(200);
+  const row = p.locator(".srow:has-text('Richiedi il pinyin negli esercizi di produzione')");
+  ok(await row.count() == 1 && await p.evaluate(() => !D.set.pyReq && D.set.pyReqT.join() == "listening,pinyin"), "Impostazioni: «Richiedi il pinyin» spento, tutti i tipi insieme di default");
+  await row.scrollIntoViewIfNeeded(); await snap(p, "21-telefono-impostazione-pinyin");
+  await p.close();
+  p = await open(b, skSeed(Date.now(), { pyReq: true }), { dpr: 2 });
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  for (let i = 0; i < 4 && await p.evaluate(() => CURSK) != "listening"; i++) { await p.click(".acts button:has-text('Salta per ora')"); await p.waitForTimeout(80) }
+  ok(await p.evaluate(() => CURSK == "listening" && !!TN && TN.step == "ch" && TN.lock == "lettere") && await p.locator(".rvsw:has-text('pinyin richiesto')").count() == 1, "Pinyin richiesto: carta Ascolto con il pannello aperto da solo, prima il carattere");
+  await top(p); await snap(p, "22-telefono-ascolto-pinyin-richiesto-carattere");
+  await p.click(".rvp button:has-text('Tastiera')"); await p.fill("#padtxt", "水"); await p.click(".rvp button:has-text('Verifica')"); await p.waitForSelector("#tnin");
+  ok(await p.evaluate(() => tnM()) == "lettere", "Pinyin richiesto: poi lettere del pinyin e toni");
+  await p.fill("#tnin", "shui"); await p.waitForTimeout(100);
+  await top(p); await snap(p, "23-telefono-ascolto-pinyin-lettere");
+  await p.close();
+  /* computer scuro */
+  p = await open(b, skSeed(Date.now(), { pyReq: true }), { viewport: { width: 1280, height: 800 }, scheme: "dark" });
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  for (let i = 0; i < 4 && await p.evaluate(() => CURSK) != "listening"; i++) { await p.click(".acts button:has-text('Salta per ora')"); await p.waitForTimeout(80) }
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && CURSK == "listening" && !!TN), "Computer: carta Ascolto con il pannello, nessuno scorrimento orizzontale");
+  await snap(p, "24-computer-ascolto-pinyin-richiesto");
+  await p.evaluate(() => { REV = 0; go("stats") }); await p.waitForSelector(".stk"); await p.click(`.stk[onclick="dlOpen('sa')"]`); await p.waitForSelector("text=← Statistiche");
+  await snap(p, "25-computer-statistiche-saltate");
+  await p.close();
+}
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb, s: blockStatPan })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb, s: blockStatPan, f: blockFlt, k: blockSkip })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

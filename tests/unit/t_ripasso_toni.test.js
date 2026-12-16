@@ -322,8 +322,7 @@ test("migrazione v20 → v21: «Pannello dei toni nel ripasso» acceso diventa �
   const on = deck({ rvPanel: true, rvWrite: true }, "recognition", { schemaVersion: 20, log: logData(), setU: { rvPanel: NOW - DAY } });
   delete on.set.rvDraw;
   const before = J(on), app = makeApp({ now: NOW, data: on }), D = app.run("D");
-  assert.equal(app.run("SCHEMA"), 21);
-  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v21-"));
+  const bk = Object.keys(app.store).filter(k => k.startsWith("hanzisrs.backup-v" + app.run("SCHEMA") + "-"));
   assert.equal(bk.length, 1); assert.deepEqual(JSON.parse(app.store.getItem(bk[0])), before);
   assert.equal(D.set.rvDraw, true); assert.equal("rvPanel" in D.set, false); assert.equal(D.set.rvWrite, true);
   assert.deepEqual(J(D.setU), { rvDraw: NOW - DAY });

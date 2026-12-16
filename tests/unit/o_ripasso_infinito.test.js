@@ -45,19 +45,19 @@ test("ciclo di priorità: gruppi e ordine documentati", () => {
   assert.ok(seq.some(x => x.endsWith(":e")), "anche le parole mai studiate passano dal gruppo «a caso»: " + seq.join(" "));
 });
 
-test("mazzo senza limiti: continua oltre la dimensione del mazzo; filtri per categoria e versione", () => {
+test("mazzo senza limiti: continua oltre la dimensione del mazzo; filtri per categoria (barra comune) e versione", () => {
   const a = card({ id: "x", cats: ["luoghi"] }), b = card({ id: "y", cats: ["cibo"] });
   const app = makeApp({ now: NOW, voices: ZH, data: data([a, b], {}, { schemaVersion: 14, set: { hskAuto: false } }) });
   app.run("frOpen();render()");
   for (let i = 0; i < 30; i++) app.run("frAns(4)");
   assert.equal(app.run("D.log.filter(l=>l.k=='i').length"), 30);
   assert.ok(app.run("!!FRF.cur"));
-  app.run("FRF.cats=['luoghi'];FRF.sk='all';FRF.pool=null;render()");
+  app.run("FRF.sk='all';fltTog('c','luoghi')");
   assert.ok(app.run("FRF.pool.cas.every(x=>x.c.id=='x')"));
   assert.equal(app.run("FRF.pool.cas.length"), app.run("activeSkills().length"), "una parola × versioni attive");
   app.run("frSet('sk','production')");
   assert.ok(app.run("FRF.pool.cas.every(x=>x.sk=='production')"));
-  app.run("FRF.cats=['nessuna'];FRF.pool=null;render()");
+  app.run("fltClear();fltTog('c','nessuna')");
   assert.match(app.main(), /Nessuna carta con questi filtri/);
 });
 
