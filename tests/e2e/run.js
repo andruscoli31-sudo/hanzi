@@ -1322,11 +1322,136 @@ async function blockIdb(b) {
   await p.close();
 }
 
+/* Statistiche → caselle cliccabili con l'elenco dei vocaboli (ordinamento, filtri, scheda, elenco vuoto) e pannello di scrittura
+   più grande nella carta (altezza ≥ 40% in verticale, larghezza ≥ 45% in orizzontale), frecce tra i caratteri con i tratti conservati.
+   Screenshot in docs/screenshots/statistiche-pannello/ (01 e 10 «prima» sono presi una volta dalla versione di main, vedi il resoconto) */
+const SPS = path.join(ROOT, "docs", "screenshots", "statistiche-pannello");
+function spSeed(now) {
+  const C = [["s1", "猫", "māo", "gatto", ["HSK 3.0/2", "Animali"], ["casa"]], ["s2", "狗", "gǒu", "cane", ["HSK 3.0/2", "Animali"], []], ["s3", "水", "shuǐ", "acqua", ["HSK 3.0/1"], []],
+    ["s4", "茶", "chá", "tè", ["HSK 3.0/1", "Cibo"], ["casa"]], ["s5", "你好", "nǐ hǎo", "ciao", ["HSK 3.0/1", "Saluti"], []], ["s6", "谢谢", "xièxie", "grazie", ["HSK 3.0/1", "Saluti"], []],
+    ["s7", "电脑", "diànnǎo", "computer", ["HSK 3.0/1"], ["lavoro"]], ["s8", "学生", "xuésheng", "studente", ["HSK 3.0/1"], ["scuola"]], ["s9", "龙", "lóng", "drago", ["Mitologia"], []]]
+    .map(([id, zh, py, it, cats, tags]) => ({ id, src: "esterno", zh, py, it, cats, tags, img: null, ex: "", exPy: "", exIt: "" }));
+  const S = (o) => Object.assign({ reps: 3, lapses: 0, S: 5, D: 5, due: now + 3 * DAY, last: now - 3 * DAY, first: now - 30 * DAY, lg: 3, cons: 0, eerr: 0 }, o);
+  const srs = { s3: S({ due: now - DAY, D: 4 }), s4: S({ D: 6, lapses: 1, last: now - DAY }), s5: S({ S: 40, D: 2, cons: now - 3 * DAY, last: now - 10 * DAY }), s6: S({ S: 30, D: 3, cons: now - 20 * DAY }),
+    s7: S({ lg: 1, D: 8.4, lapses: 3, eerr: 1, last: now - 2 * DAY }), s8: S({ D: 5.5, last: now - DAY }), s9: S({ S: 50, D: 3.2, cons: now - 40 * DAY, last: now - 15 * DAY }) };
+  const t = (d, h) => now - d * DAY - h * 6e4;
+  const log = [{ t: t(0, 5), id: "s3", k: "s", g: 3, ok: 1, sk: "recognition", ms: 3000 }, { t: t(1, 5), id: "s4", k: "s", g: 1, ok: 0, sk: "recognition", ms: 4000 },
+    { t: t(2, 5), id: "s7", k: "s", g: 1, ok: 0, sk: "recognition", ms: 5000 }, { t: t(10, 5), id: "s5", k: "s", g: 4, ok: 1, sk: "recognition", ms: 2000 },
+    { t: t(1, 9), id: "s8", k: "s", g: 3, ok: 1, sk: "recognition", ms: 3000 }, { t: t(0, 9), id: "s5", k: "e", ok: 1, sk: "production", ms: 6000 },
+    { t: t(1, 12), id: "s6", k: "e", ok: 0, sk: "production", ms: 6000 }, { t: t(0, 14), id: "s5", k: "c", zh: "你", got: "你", v: "ok", ok: 1, x: "ripasso", ms: 2000 },
+    { t: t(0, 15), id: "s7", k: "t", zh: "电", sy: "dian", e: 4, g: 4, ok: 1, m: "solo", x: "ripasso", ms: 1500 }];
+  return { schemaVersion: 21, cards: C, srs, log, sents: [], notes: [], dict: [], set: { hskAuto: false, skills: ["recognition", "production"] } };
+}
+async function blockStatPan(b) {
+  fs.mkdirSync(SPS, { recursive: true });
+  const snap = async (p, n, full) => { await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.display = "none" }); return p.screenshot({ path: path.join(SPS, n + ".png"), fullPage: !!full }) };
+  const head = p => p.locator("main .box b").first().textContent();
+  const zhs = p => p.locator("main .item .zh").allTextContents();
+  let p = await open(b, spSeed(Date.now()), { dpr: 2 });
+  await p.evaluate(() => go("stats")); await p.waitForSelector(".stk"); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 });
+  ok(await p.locator(".s3 .stk").count() == 12, "Statistiche: dodici caselle cliccabili nella tab Andamento");
+  await snap(p, "02-statistiche-caselle-cliccabili");
+  /* tocco su ogni casella: elenco con lo stesso numero (caselle di stato) o con i vocaboli del registro nel periodo */
+  const want = { tot: 9, new: 2, learn: 3, cons: 3, due: 1, rec: 1, srs: 3, ex: 1, fg: 2, a7: 1, a30: 2, st: 6 };
+  const got = {};
+  for (const k of Object.keys(want)) {
+    await p.click(`.stk[onclick="dlOpen('${k}')"]`); await p.waitForSelector("text=← Statistiche");
+    const h = await head(p), n = await p.locator("main .item").count();
+    got[k] = n + (new RegExp(" · " + n + " vocabol").test(h) ? "" : "!");
+    if (k == "learn") await snap(p, "03-elenco-dopo-il-tocco");
+    if (k == "st") { ok(await p.locator("main .item small.mu").count() == n && await p.locator("text=Giorni della serie attuale").count() == 1, "Statistiche: giorni di serie → parole studiate nei giorni della serie, con le date"); await snap(p, "04-giorni-di-serie") }
+    await p.click("text=← Statistiche"); await p.waitForSelector(".stk");
+  }
+  ok(Object.keys(want).every(k => got[k] == want[k]), "Statistiche: tocco su ogni casella, elenco con i vocaboli giusti " + JSON.stringify(got));
+  /* ordinamento */
+  await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.waitForSelector("text=← Statistiche");
+  await p.selectOption("select[aria-label='Ordina per']", "py");
+  const py = await p.locator("main .item").evaluateAll(E => E.map(e => e.querySelector("span:nth-child(2)").innerText.split("\n")[0]));
+  ok((await zhs(p)).join("") == "茶电脑狗龙猫你好水谢谢学生", "Elenco: ordinato per pinyin " + py.join(" "));
+  await p.click("button[aria-label=\"Inverti l'ordine\"]");
+  ok((await zhs(p)).join("") == "学生谢谢水你好猫龙狗电脑茶", "Elenco: ordine invertito");
+  await p.click("button[aria-label=\"Inverti l'ordine\"]");
+  await p.selectOption("select[aria-label='Ordina per']", "err");
+  ok((await zhs(p))[0] == "电脑" && (await zhs(p))[1] == "茶", "Elenco: ordinato per numero di errori");
+  await p.selectOption("select[aria-label='Ordina per']", "dif");
+  ok((await zhs(p))[0] == "电脑", "Elenco: ordinato per difficoltà FSRS");
+  await p.selectOption("select[aria-label='Ordina per']", "last");
+  ok((await zhs(p)).slice(-2).sort().join() == "狗,猫", "Elenco: ordinato per ultimo ripasso, le parole mai ripassate in fondo");
+  await p.selectOption("select[aria-label='Ordina per']", "it");
+  ok((await zhs(p)).join("") == "水狗你好电脑龙猫谢谢学生茶", "Elenco: ordinato per traduzione");
+  await snap(p, "05-ordinamento-per-traduzione");
+  /* filtri */
+  await p.selectOption("select[aria-label='Livello HSK']", "1");
+  await p.selectOption("select[aria-label='Tag']", "casa");
+  ok((await zhs(p)).join("") == "茶" && await p.locator(".dlf .chip").allTextContents().then(a => a.join("|")) == "HSK 1|tag casa", "Filtri: HSK 1 + tag casa (livello dalla lista HSK 3.0), filtri attivi visibili");
+  await snap(p, "06-filtri-applicati");
+  await p.click("button:has-text('Azzera filtri')");
+  ok(await p.locator(".dlf").count() == 0 && await p.locator("main .item").count() == 9, "Filtri: «Azzera filtri» li toglie tutti");
+  await p.selectOption("select[aria-label='Categoria']", "Animali");
+  ok((await zhs(p)).join("") == "狗猫", "Filtri: categoria");
+  await p.click("button:has-text('Azzera filtri')");
+  for (const [y, w] of [["voc", 6], ["scr", 1], ["ton", 1]]) { await p.selectOption("select[aria-label='Tipo di carta']", y); ok(await p.locator("main .item").count() == w, "Filtri: tipo di carta " + y + " → " + w) }
+  await p.click("button:has-text('Azzera filtri')");
+  /* scheda del vocabolo */
+  await p.click("main .item:has-text('电脑')"); await p.waitForTimeout(300);
+  ok(await p.locator("#shb").isVisible() && /电脑/.test(await p.locator("#shb").innerText()), "Elenco: il tocco su un vocabolo apre la sua scheda");
+  await snap(p, "07-scheda-dal-elenco");
+  await p.keyboard.press("Escape"); await p.evaluate(() => sheetClose()); await p.waitForTimeout(200);
+  /* elenco vuoto: nessun dato inventato */
+  await p.click("text=← Statistiche"); await p.selectOption("select[aria-label=Periodo]", "1");
+  await p.click(`.stk[onclick="dlOpen('fg')"]`); await p.waitForSelector("text=← Statistiche");
+  ok(await p.locator("text=Nessun vocabolo in questa categoria.").count() == 1 && await p.locator("main .item").count() == 0, "Elenco vuoto: «Nessun vocabolo in questa categoria»");
+  await snap(p, "08-elenco-vuoto");
+  ok(await p.evaluate(() => D.log.length) == 9, "Statistiche: il registro non cambia");
+  await p.close();
+  /* tablet e computer scuro: elenco senza scorrimento orizzontale */
+  for (const [vw, vh, sc, n] of [[1024, 768, "light", "09-elenco-tablet"], [1280, 800, "dark", "09b-elenco-computer-scuro"]]) {
+    p = await open(b, spSeed(Date.now()), { viewport: { width: vw, height: vh }, scheme: sc });
+    await p.evaluate(() => go("stats")); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 }); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.selectOption("select[aria-label='Livello HSK']", "1");
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && await p.locator("main .item").count() == 6, "Elenco " + vw + ": filtro HSK 1, nessuno scorrimento orizzontale");
+    await snap(p, n); await p.close();
+  }
+  /* pannello di scrittura più grande, frecce tra i caratteri */
+  const seed = () => { const now = Date.now(), d = rtSeed(now, { rvDraw: true }); d.schemaVersion = 21;
+    d.cards = [{ id: "dr", src: "esterno", zh: "大人", py: "dàrén", it: "adulto", cats: ["HSK 1"], tags: [] }];
+    const S2 = due => ({ reps: 3, lapses: 0, S: 4, D: 5, due, last: now - 4 * DAY, first: now - 20 * DAY, lg: 3, cons: 0, eerr: 0 });
+    d.srs = { dr: S2(now + 9 * DAY), "dr:production": S2(now - 9e4) }; return d };
+  const sizes = [[390, 844, "light", "11-pannello-dopo-telefono"], [844, 390, "light", "15-telefono-orizzontale"], [768, 1024, "light", "16-tablet-verticale"], [1024, 768, "light", "17-tablet-orizzontale"], [1280, 800, "dark", "18-computer-scuro"]];
+  for (const [vw, vh, sc, n] of sizes) {
+    p = await open(b, seed(), { viewport: { width: vw, height: vh }, scheme: sc, dpr: vw < 900 ? 2 : 1 });
+    await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card .rvp #padc"); await p.waitForFunction(() => !!HZT, null, { timeout: 15000 });
+    const r = await p.evaluate(() => { const c = document.querySelector("#card").getBoundingClientRect(), a = document.querySelector(".rvpa").getBoundingClientRect(), it = document.querySelector("#card .it, #card .rvf"), z = document.querySelector("#card .rvf");
+      return { W: innerWidth, H: innerHeight, sw: document.documentElement.scrollWidth, inside: a.left >= c.left - .5 && a.right <= c.right + .5 && a.bottom <= c.bottom + .5, pa: [Math.round(a.width), Math.round(a.height)],
+        fs: Math.min(...[...z.querySelectorAll("*")].filter(e => e.childNodes.length && [...e.childNodes].some(x => x.nodeType == 3 && x.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize))), land: innerWidth > innerHeight } });
+    const big = r.land && vw >= 700 ? r.pa[0] >= .45 * r.W : r.pa[1] >= .4 * r.H - 1;
+    ok(big && r.inside && r.sw <= r.W && r.fs >= 12, `Pannello ${vw}×${vh}: ${r.land && vw >= 700 ? "larghezza ≥ 45%" : "altezza ≥ 40%"} dello schermo, dentro la carta, testo della carta leggibile (≥ ${r.fs}px), nessuno scorrimento orizzontale ` + JSON.stringify(r));
+    if (vw == 390) {
+      await padDraw(p, DA);
+      await snap(p, n);
+      ok(await p.locator(".rva.r").count() == 1 && await p.locator(".rva.l").count() == 0, "Frecce: sul primo carattere solo la freccia a destra");
+      await p.click(".rva.r"); await p.waitForTimeout(120);
+      ok(await p.locator(".rvp >> text=Carattere 2 di 2").count() == 1 && await p.locator(".rva.l").count() == 1 && await p.locator(".rva.r").count() == 0 && await p.evaluate(() => PAD.S.length == 0), "Frecce: avanti → secondo carattere vuoto, freccia a sinistra");
+      await padDraw(p, REN);
+      await snap(p, "12-freccia-avanti-secondo-carattere");
+      await p.click(".rva.l"); await p.waitForTimeout(120);
+      ok(await p.evaluate(() => PAD.i == 0 && PAD.S.length == 3 && PAD.SS[1].length == 2), "Frecce: indietro → il primo carattere ha ancora i suoi tratti, il secondo è conservato");
+      await snap(p, "13-freccia-indietro-tratti-conservati");
+      await p.click(".rvp button:has-text('Pulisci')");
+      await p.click(".rva.r"); await p.waitForTimeout(120);
+      ok(await p.evaluate(() => PAD.i == 1 && PAD.S.length == 2 && PAD.SS[0].length == 0), "Pulisci: cancella solo il carattere in corso");
+      await p.click(".rvp button:has-text('Verifica')"); await p.waitForSelector(".rvp #tnc");
+      const b2 = await p.locator(".rvpa").boundingBox();
+      ok(Math.round(b2.height) == r.pa[1] && Math.round(b2.width) == r.pa[0], "Pannello: toni con lo stesso riquadro dei caratteri");
+      await snap(p, "14-pannello-toni-telefono");
+    } else await snap(p, n);
+    await p.close();
+  }
+}
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb, s: blockStatPan })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();
