@@ -33,7 +33,7 @@ function deck() {
   return data(C, S, { schemaVersion: 21, log, set: { hskAuto: false } });
 }
 const app0 = () => { const a = makeApp({ now: NOW, data: deck() }); a.run("ST.r='30'"); return a };
-const rows = (a, k) => J(a.run(`(()=>{const[s,e]=stRange();return dlRows(${JSON.stringify(k)},s,e,Date.now()).map(r=>({id:r.c.id,last:r.last,dif:r.dif,err:r.err,hsk:r.hsk,ty:r.ty,days:r.days}))})()`));
+const rows = (a, k) => J(a.run(`(()=>{const[s,e]=stRange();return dlRows(${JSON.stringify(k)},s,e,Date.now()).map(r=>({id:r.c.id,last:r.last,dif:r.dif,err:r.err,hsk:r.hsk,days:r.days}))})()`));
 const ids = (a, k) => rows(a, k).map(r => r.id).sort();
 
 test("categorie: stessi vocaboli del numero della casella", () => {
@@ -73,7 +73,7 @@ test("giorni di serie: parole studiate nei giorni della serie, con la data", () 
   assert.match(a.main(), /Giorni della serie attuale/);
 });
 
-test("valori delle righe: ultimo ripasso, difficoltà, errori, HSK, tipo", () => {
+test("valori delle righe: ultimo ripasso, difficoltà, errori, HSK", () => {
   const a = app0(), R = rows(a, "tot"), g = id => R.find(r => r.id == id);
   assert.equal(g("c").last, NOW - DAY, "ultimo ripasso tra tutte le versioni");
   assert.equal(g("c").dif, 6.5, "difficoltà FSRS: la più alta tra le versioni");
@@ -86,37 +86,33 @@ test("valori delle righe: ultimo ripasso, difficoltà, errori, HSK, tipo", () =>
   const R2 = rows(a, "tot");
   assert.equal(R2.find(r => r.id == "x").hsk, 3, "con la lista HSK 3.0 caricata vale il suo livello");
   assert.equal(R2.find(r => r.id == "n").hsk, 1, "parola non nella lista: livello della categoria");
-  assert.deepEqual(g("c").ty, ["voc", "scr"], "flashcard/esercizi e scrittura nel periodo");
-  assert.deepEqual(g("r").ty, ["voc", "ton"]);
-  assert.deepEqual(g("n").ty, []);
 });
 
-test("filtri: HSK, categoria, tag, tipo; insieme e azzerati", () => {
+test("filtri della barra comune sull'elenco: HSK, categoria, tag, tipo di apprendimento; insieme e azzerati", () => {
   const a = app0();
-  const f = o => J(a.run(`(()=>{const[s,e]=stRange();return dlFilter(dlRows("tot",s,e,Date.now()),Object.assign({},DLF0,${JSON.stringify(o)})).map(r=>r.c.id).sort()})()`));
+  const f = o => J(a.run(`(()=>{const[s,e]=stRange(),ok=fltFn(Object.assign(FL0(),${JSON.stringify(o)}),fltCtx(s,e));return dlRows("tot",s,e,Date.now()).filter(r=>ok(r.c)).map(r=>r.c.id).sort()})()`));
   assert.deepEqual(f({}), ["c", "l", "n", "r", "x"]);
-  assert.deepEqual(f({ h: "1" }), ["c", "l", "n"]);
-  assert.deepEqual(f({ h: "0" }), ["x"], "fuori HSK");
-  assert.deepEqual(f({ c: "Animali" }), ["n"]);
-  assert.deepEqual(f({ c: "HSK 3.0" }), ["c", "l", "n", "r"], "categoria madre con le sottocategorie");
-  assert.deepEqual(f({ g: "casa" }), ["c", "n"]);
-  assert.deepEqual(f({ y: "scr" }), ["c"]);
-  assert.deepEqual(f({ y: "ton" }), ["r"]);
-  assert.deepEqual(f({ y: "voc" }), ["c", "l", "r"]);
-  assert.deepEqual(f({ h: "1", g: "casa", y: "voc" }), ["c"], "filtri combinati");
-  /* vista: filtro attivo visibile e pulsante per azzerarlo */
-  a.run("V='stats';dlOpen('tot');ST.df.g='casa';render()");
+  assert.deepEqual(f({ h: ["1"] }), ["c", "l", "n"]);
+  assert.deepEqual(f({ h: ["0"] }), ["x"], "fuori HSK");
+  assert.deepEqual(f({ c: ["Animali"] }), ["n"]);
+  assert.deepEqual(f({ c: ["HSK 3.0"] }), ["c", "l", "n", "r"], "categoria madre con le sottocategorie");
+  assert.deepEqual(f({ g: ["casa"] }), ["c", "n"]);
+  assert.deepEqual(f({ ap: ["scr"] }), ["c"]);
+  assert.deepEqual(f({ ap: ["ton"] }), ["r"]);
+  assert.deepEqual(f({ ap: ["voc"] }), ["c", "l", "r"]);
+  assert.deepEqual(f({ h: ["1"], g: ["casa"], ap: ["voc"] }), ["c"], "filtri combinati");
+  /* vista: barra con il filtro attivo e pulsante per azzerarlo */
+  a.run("V='stats';dlOpen('tot');fltTog('g','casa')");
   let h = a.main();
-  assert.match(h, /Filtri attivi: <span class=chip>tag casa<\/span>/);
+  assert.match(h, /class="fb on"[^>]*>casa ▾/);
   assert.match(h, /Azzera filtri/);
   assert.match(h, /Totali · 2 vocaboli/);
-  a.run("ST.df=Object.assign({},DLF0);render()");
+  assert.doesNotMatch(h, /Tipo di carta/, "«Tipo di carta» è diventato «Tipo di apprendimento» nella barra");
+  assert.match(h, /aria-label="Tipo di apprendimento: Apprendimento"/);
+  a.run("fltClear()");
   h = a.main();
-  assert.doesNotMatch(h, /Filtri attivi/);
+  assert.doesNotMatch(h, /Azzera filtri/);
   assert.match(h, /Totali · 5 vocaboli/);
-  /* nuova casella: filtri azzerati */
-  a.run("ST.df.h='2';dlOpen('cons')");
-  assert.deepEqual(J(a.run("ST.df")), { h: "", c: "", g: "", y: "" });
 });
 
 test("ordinamento: carattere, pinyin, traduzione, ultimo ripasso, difficoltà, errori; invertibile", () => {
@@ -151,9 +147,9 @@ test("vista: periodo, scheda del vocabolo, elenco vuoto, ritorno", () => {
   assert.match(h, /← Statistiche/);
   a.run("dlOpen('cons')");
   assert.match(a.main(), /Stato attuale dei vocaboli/);
-  a.run("ST.df.g='nessuno';render()");
+  a.run("fltTog('g','nessuno')");
   assert.match(a.main(), /Nessun vocabolo in questa categoria con questi filtri\./);
-  a.run("ST.r='1';dlOpen('fg')");
+  a.run("fltClear();ST.r='1';dlOpen('fg')");
   assert.match(a.main(), /Nessun vocabolo in questa categoria\./, "oggi nessuna dimenticata: niente dati inventati");
   a.run("ST.dl='';render()");
   assert.match(a.main(), /class=stk/, "di nuovo le caselle");

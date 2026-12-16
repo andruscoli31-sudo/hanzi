@@ -8,7 +8,7 @@ const fresh = (n, extra = {}) => data(Array.from({ length: n }, () => card()), {
 
 test("ogni impostazione ha spiegazione e valore consigliato; i default sono quelli consigliati", () => {
   const app = makeApp({ now: NOW, data: data([]) });
-  const bad = app.run("SETS.filter(x=>!x.l||!x.h||x.def===undefined||!SEZ[x.s]).map(x=>x.k)");
+  const bad = app.run("SETS.filter(x=>!x.l||!x.h||x.def===undefined||!SEZ[x.s]&&x.t!='flt').map(x=>x.k)");
   assert.deepEqual(bad, []);
   assert.equal(app.run("SETS.every(x=>JSON.stringify(gp(D.set,x.k))===JSON.stringify(x.def))"), true);
   assert.equal(app.run("D.set.profile"), "consigliato");

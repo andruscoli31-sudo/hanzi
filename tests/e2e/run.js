@@ -1380,18 +1380,16 @@ async function blockStatPan(b) {
   await p.selectOption("select[aria-label='Ordina per']", "it");
   ok((await zhs(p)).join("") == "水狗你好电脑龙猫谢谢学生茶", "Elenco: ordinato per traduzione");
   await snap(p, "05-ordinamento-per-traduzione");
-  /* filtri */
-  await p.selectOption("select[aria-label='Livello HSK']", "1");
-  await p.selectOption("select[aria-label='Tag']", "casa");
-  ok((await zhs(p)).join("") == "茶" && await p.locator(".dlf .chip").allTextContents().then(a => a.join("|")) == "HSK 1|tag casa", "Filtri: HSK 1 + tag casa (livello dalla lista HSK 3.0), filtri attivi visibili");
+  /* filtri: barra comune (blocco f) */
+  await fltPick(p, "Livello HSK", "1"); await fltPick(p, "Tag", "casa");
+  ok((await zhs(p)).join("") == "茶" && await p.locator(".fb.on").allTextContents().then(a => a.join("|")) == "HSK 1 ▾|casa ▾", "Filtri: HSK 1 + tag casa (livello dalla lista HSK 3.0), filtri attivi visibili");
   await snap(p, "06-filtri-applicati");
   await p.click("button:has-text('Azzera filtri')");
-  ok(await p.locator(".dlf").count() == 0 && await p.locator("main .item").count() == 9, "Filtri: «Azzera filtri» li toglie tutti");
-  await p.selectOption("select[aria-label='Categoria']", "Animali");
+  ok(await p.locator(".fb.on").count() == 0 && await p.locator("main .item").count() == 9, "Filtri: «Azzera filtri» li toglie tutti");
+  await fltPick(p, "Categoria", "Animali");
   ok((await zhs(p)).join("") == "狗猫", "Filtri: categoria");
   await p.click("button:has-text('Azzera filtri')");
-  for (const [y, w] of [["voc", 6], ["scr", 1], ["ton", 1]]) { await p.selectOption("select[aria-label='Tipo di carta']", y); ok(await p.locator("main .item").count() == w, "Filtri: tipo di carta " + y + " → " + w) }
-  await p.click("button:has-text('Azzera filtri')");
+  for (const [y, w] of [["voc", 6], ["scr", 1], ["ton", 1]]) { await fltPick(p, "Tipo di apprendimento", y); ok(await p.locator("main .item").count() == w, "Filtri: tipo di apprendimento " + y + " → " + w); await p.click("button:has-text('Azzera filtri')") }
   /* scheda del vocabolo */
   await p.click("main .item:has-text('电脑')"); await p.waitForTimeout(300);
   ok(await p.locator("#shb").isVisible() && /电脑/.test(await p.locator("#shb").innerText()), "Elenco: il tocco su un vocabolo apre la sua scheda");
@@ -1407,7 +1405,7 @@ async function blockStatPan(b) {
   /* tablet e computer scuro: elenco senza scorrimento orizzontale */
   for (const [vw, vh, sc, n] of [[1024, 768, "light", "09-elenco-tablet"], [1280, 800, "dark", "09b-elenco-computer-scuro"]]) {
     p = await open(b, spSeed(Date.now()), { viewport: { width: vw, height: vh }, scheme: sc });
-    await p.evaluate(() => go("stats")); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 }); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.selectOption("select[aria-label='Livello HSK']", "1");
+    await p.evaluate(() => go("stats")); await p.waitForFunction(() => !!HSK, null, { timeout: 15000 }); await p.click(`.stk[onclick="dlOpen('tot')"]`); await fltPick(p, "Livello HSK", "1");
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && await p.locator("main .item").count() == 6, "Elenco " + vw + ": filtro HSK 1, nessuno scorrimento orizzontale");
     await snap(p, n); await p.close();
   }
@@ -1447,11 +1445,102 @@ async function blockStatPan(b) {
     await p.close();
   }
 }
+/* Barra dei filtri comune: ripasso classico, Ripasso infinito (con la modalità di selezione), Scrittura, liste delle Statistiche.
+   Telefono 390 e computer 1280 scuro. Screenshot in docs/screenshots/ripasso-filtri/ */
+const RFS = path.join(ROOT, "docs", "screenshots", "ripasso-filtri");
+/* Sceglie una voce di un gruppo della barra (apre il menu se è chiuso) */
+async function fltPick(p, g, v) {
+  if (await p.locator(`.fbp[aria-label="${g}"]`).count() == 0) await p.click(`.fbar button[aria-label^="${g}:"]`);
+  await p.click(`.fbp input[data-v="${v}"]`); await p.waitForTimeout(60);
+}
+function rfSeed(now) {
+  const d = spSeed(now); d.schemaVersion = 22;
+  d.cards.push({ id: "s10", src: "esterno", zh: "我每天早上喝茶", py: "wǒ měitiān zǎoshang hē chá", it: "ogni mattina bevo il tè", cats: ["Frasi utili"], tags: ["casa"], img: null, ex: "", exPy: "", exIt: "" });
+  return d;
+}
+async function blockFlt(b) {
+  fs.mkdirSync(RFS, { recursive: true });
+  const snap = async (p, n, full) => { await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.display = "none" }); return p.screenshot({ path: path.join(RFS, n + ".png"), fullPage: !!full }) };
+  /* una riga: tutti i pulsanti alla stessa altezza, nessuno scorrimento orizzontale della pagina */
+  const row = p => p.evaluate(() => { const B = [...document.querySelectorAll(".fbr > button")].map(e => Math.round(e.getBoundingClientRect().top));
+    return B.length > 0 && B.every(t => t == B[0]) && document.documentElement.scrollWidth <= innerWidth });
+  let p = await open(b, rfSeed(Date.now()), { dpr: 2 });
+  await p.waitForFunction(() => !!HSK || HSKERR, null, { timeout: 15000 }).catch(() => {});
+  /* 1. ripasso classico: riepilogo, menu chiuso */
+  ok(await p.locator(".fbar").count() == 1 && await p.locator(".fbp").count() == 0 && await row(p), "Barra (telefono): nella Home, chiusa, su una riga");
+  ok(await p.locator(".fbar button[aria-label^='Modalità di selezione']").count() == 0, "Barra: il ripasso classico non mostra la modalità di selezione");
+  await snap(p, "01-telefono-home-barra-chiusa");
+  await p.click(".fbar button[aria-label^='Stato di apprendimento:']");
+  const lab = await p.locator(".fbp label").allTextContents();
+  ok(lab.length == 5 && lab.some(t => /da ripassare\s*1$/.test(t.trim())), "Barra: il menu «Stato» si apre col tocco e mostra i conteggi " + lab.map(t => t.trim()).join(" | "));
+  await snap(p, "02-telefono-menu-stato-aperto");
+  await p.click(".fbp input[data-v=due]"); await p.waitForTimeout(60);
+  ok(await p.locator(".fb.on").textContent() == "da ripassare ▾" && await p.locator("text=✕ Azzera filtri").count() == 1 && /1 carta da fare/.test(await p.locator(".hero").innerText()), "Barra: filtro «da ripassare» attivo e visibile, la coda del giorno ha solo la parola da ripassare");
+  await p.click(".fbp button:has-text('Chiudi')");
+  await snap(p, "03-telefono-filtro-attivo-home");
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  ok(await p.locator("#card").getAttribute("data-word") == "s3" && await p.locator(".fbar").count() == 1, "Ripasso classico: barra sopra la carta, carta del filtro (水)");
+  await snap(p, "04-telefono-ripasso-classico");
+  await p.click("button:has-text('Azzera filtri')");
+  ok(await p.locator(".fb.on").count() == 0, "Ripasso classico: «Azzera filtri»");
+  /* 2. Ripasso infinito: modalità di selezione e filtri combinati */
+  await p.evaluate(() => { REV = 0; frOpen() }); await p.waitForSelector("#card.inf");
+  ok(await p.locator(".fbar button[aria-label^='Modalità di selezione: Selezione: personalizzata']").count() == 1 && await row(p), "Ripasso infinito: gruppo «Selezione», personalizzata di default, barra su una riga");
+  await p.click(".fbar button[aria-label^='Modalità di selezione']");
+  await snap(p, "05-telefono-infinito-modalita");
+  await p.click(".fbp input[name=infm] >> nth=1"); await p.waitForTimeout(60);
+  for (let i = 0; i < 4; i++) { await p.click("#card .rvf, #card"); await p.click(".rate .g3"); await p.waitForTimeout(40) }
+  ok(await p.evaluate(() => D.set.infMode) == "rnd" && await p.locator(".infg").textContent() == "a caso", "Ripasso infinito: «Casuale» scelta, carte a caso");
+  await p.click(".fbp button:has-text('Chiudi')"); await p.evaluate(() => { scrollTo(0, 0); $("main").scrollTop = 0 });
+  await snap(p, "06-telefono-infinito-casuale");
+  await fltPick(p, "Livello HSK", "1"); await fltPick(p, "Tag", "casa"); await p.click(".fbp button:has-text('Chiudi')");
+  const ids = new Set();
+  for (let i = 0; i < 5; i++) { ids.add(await p.locator("#card").getAttribute("data-word")); await p.click(".rate .g3"); await p.waitForTimeout(40) }
+  ok([...ids].join() == "s4" && await p.locator(".fb.on").count() == 2, "Ripasso infinito: HSK 1 + tag casa → solo 茶, due filtri attivi");
+  await snap(p, "07-telefono-infinito-filtri-combinati");
+  /* la modalità e i filtri restano dopo un riavvio */
+  await p.evaluate(() => stFlush()); await p.reload(); await p.waitForSelector("main");
+  await p.evaluate(() => frOpen()); await p.waitForSelector("#card.inf");
+  ok(await p.evaluate(() => D.set.infMode) == "rnd" && await p.locator(".fb.on").count() == 2, "Ripasso infinito: modalità e filtri ricordati dopo il riavvio");
+  /* 3. Scrittura */
+  await p.evaluate(() => go("wr")); await p.waitForSelector(".fbar");
+  const wr = await p.evaluate(() => wrPick().map(x => x.c.id));
+  ok(await row(p) && wr.every(id => id == "s4"), "Scrittura: barra su una riga, parole da esercitare solo dai filtri " + wr.join());
+  await snap(p, "08-telefono-scrittura");
+  /* 4. liste delle Statistiche: lo stesso filtro */
+  await p.evaluate(() => go("stats")); await p.waitForSelector(".stk"); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.waitForSelector("text=← Statistiche");
+  ok(await p.locator("main .item").count() == 1 && await row(p), "Statistiche: l'elenco usa lo stesso filtro (1 vocabolo)");
+  await fltPick(p, "Tipo di contenuto", "Frasi");
+  ok(await p.locator("main .item").count() == 0 && await p.locator("text=con questi filtri").count() == 1, "Statistiche: tipo di contenuto «frasi» + HSK 1 → nessun vocabolo");
+  await p.click("button:has-text('Azzera filtri')"); await fltPick(p, "Tipo di contenuto", "Frasi");
+  ok(await p.locator("main .item").count() == 1 && await p.locator("main .item .zh").textContent() == "我每天早上喝茶", "Statistiche: tipo di contenuto «frasi»");
+  await snap(p, "09-telefono-statistiche-contenuto-frasi");
+  await p.close();
+  /* computer, tema scuro */
+  p = await open(b, rfSeed(Date.now()), { viewport: { width: 1280, height: 800 }, scheme: "dark" });
+  await p.click(".fbar button[aria-label^='Livello HSK:']");
+  ok(await row(p) && await p.locator(".fbp label").count() >= 2, "Barra (computer): una riga, menu HSK aperto");
+  await snap(p, "10-computer-home-menu-hsk");
+  await p.click(".fbp input[data-v='1']"); await p.click(".fbp button:has-text('Chiudi')");
+  await p.click("button:has-text('Inizia ripasso')"); await p.waitForSelector("#card");
+  await snap(p, "11-computer-ripasso-classico");
+  await p.evaluate(() => { REV = 0; frOpen() }); await p.waitForSelector("#card.inf");
+  await p.click(".fbar button[aria-label^='Modalità di selezione']");
+  ok(await row(p), "Ripasso infinito (computer): barra su una riga con la modalità");
+  await snap(p, "12-computer-infinito-modalita");
+  await p.evaluate(() => go("wr")); await p.waitForSelector(".fbar");
+  await p.click(".fbar button[aria-label^='Stato di apprendimento:']");
+  await snap(p, "13-computer-scrittura-menu-stato");
+  await p.evaluate(() => go("stats")); await p.waitForSelector(".stk"); await p.click(`.stk[onclick="dlOpen('tot')"]`); await p.waitForSelector("text=← Statistiche");
+  ok(await row(p) && await p.locator("main .item").count() == 6, "Statistiche (computer): filtro HSK 1 → 6 vocaboli");
+  await snap(p, "14-computer-statistiche");
+  await p.close();
+}
 (async () => {
   const b = await chromium.launch();
   const only = process.argv[2];
   process.on("unhandledRejection", e => { console.log(checks.join("\n")); console.log(errs.join("\n")); console.log(e.message.split("\n")[0]); process.exit(1) });
-  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb, s: blockStatPan })) if (!only || only.includes(k)) await f(b);
+  for (const [k, f] of Object.entries({ E: blockDup, N: blockBack, C: blockCat, U: blockSnd, A: blockA, F: blockF, G: blockG, H: blockH, I: blockI, J: blockJ, B: blockB, D: blockD, K: blockImg, S: shotsImg, W: blockImgSW, Z: blockZ, Y: blockHsk, T: blockTxt, P: blockIh, Q: blockT2, R: blockInf, M: blockPad, X: blockScr, V: blockScr2, O: blockToni, L: blockScrToni, b: blockRipToni, i: blockIdb, s: blockStatPan, f: blockFlt })) if (!only || only.includes(k)) await f(b);
   ok(errs.length == 0, "console senza errori" + (errs.length ? ":\n" + errs.join("\n") : ""));
   console.log(checks.join("\n"));
   await b.close();

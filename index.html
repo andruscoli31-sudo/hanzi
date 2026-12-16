@@ -43,7 +43,12 @@ h2{margin:6px 0 12px;font-size:22px;font-weight:700;letter-spacing:-.01em}h3{fon
 .sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s ease}.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.mu,small{color:var(--mu)}
 .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2);margin:var(--sp2) 0}.s3 div{background:var(--card);border-radius:var(--r2);padding:10px;text-align:center;font-size:12px;color:var(--mu);box-shadow:var(--sh1)}.s3 b{display:block;font-size:22px;color:var(--fg)}
 .s3 .stk{background:var(--card);border:1px solid transparent;border-radius:var(--r2);padding:10px;margin:0;min-height:0;text-align:center;font:400 12px/1.3 var(--font);color:var(--mu);box-shadow:var(--sh1);cursor:pointer}.s3 .stk:hover{border-color:var(--bd)}.s3 .stk:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.dlc{flex-wrap:wrap;gap:var(--sp2)}.dlc select{flex:1 1 140px;width:auto;min-width:0;margin:0}.dlc button{margin:0}.dlf{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1)}.dlm{margin-left:auto;text-align:right;color:var(--mu);white-space:nowrap}.dlf .chip{--vc:var(--fg)}
+.dlc{flex-wrap:wrap;gap:var(--sp2)}.dlc select{flex:1 1 140px;width:auto;min-width:0;margin:0}.dlc button{margin:0}.dlf{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1)}.dlm{margin-left:auto;text-align:right;color:var(--mu);white-space:nowrap}
+.fbar{margin:var(--sp2) 0;min-width:0}.fbr{display:flex;flex-wrap:nowrap;gap:var(--sp1);overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.fb{flex:0 0 auto;min-height:36px;padding:4px 12px;border-radius:var(--rp);white-space:nowrap;font-size:14px}.fb.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--card));font-weight:600}.fb.x{background:none;color:var(--mu)}
+.fbp{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1) var(--sp3);margin-top:var(--sp1);padding:var(--sp2) var(--sp3);background:var(--card);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:var(--sh1)}
+.fbp>b{flex:1 0 100%}.fbp label{display:flex;align-items:center;gap:6px;margin:0;min-height:36px;cursor:pointer}.fbp input{width:auto;margin:0}.fbp button{margin-left:auto}
+.fbr .frsk{width:auto;margin:0;background:var(--card);border:1px solid var(--bd);color:var(--fg)}
 .box{background:var(--card);border-radius:var(--r2);padding:var(--sp3) var(--sp4);margin:10px 0;box-shadow:var(--sh1);border:1px solid var(--bd)}
 .zh{font-size:64px;line-height:1.15;font-family:var(--fzh)}.zh.s{font-size:32px}.py{font-size:26px}.it{font-size:20px}
 img{max-width:160px;max-height:140px;border-radius:var(--r2);object-fit:cover}
@@ -169,9 +174,9 @@ function bindSrs(c){if(!c.id)c.id=uid();if(!D.srs)D.srs={};
   get(){const r=D.srs[c.id];return r&&r[k]!==undefined?r[k]:SRS_DEF[k]},
   set(v){(D.srs[c.id]=D.srs[c.id]||{})[k]=v}}))}
 function bindAll(){D.cards.forEach(bindSrs)}
-const SCHEMA=21;
+const SCHEMA=22;
 /* Versione dell'app (data AAAA.MM.GG; un numero in più se si pubblica due volte lo stesso giorno): mostrata in Impostazioni e in console, nome della cache del service worker (sw.js?v=...) */
-const APP_VERSION="2026.12.16.3";
+const APP_VERSION="2026.12.16.4";
 console.info("Hanzi SRS "+APP_VERSION);
 /* Migrazioni del formato dati. Nessuna riga azzera i progressi.
    v4: stato di ripasso spostato in D.srs (lo fa bindAll).
@@ -209,7 +214,11 @@ console.info("Hanzi SRS "+APP_VERSION);
         prima e lettura di controllo); in localStorage restano le chiavi piccole e la copia delle impostazioni. Nessun campo di D
         cambia; il numero di versione impedisce a un'app vecchia di sincronizzare con questi dati.
    v21: pannello «Disegna i toni» dentro la carta. L'impostazione rvPanel (pulsante «♪ Toni») diventa rvDraw (acceso se lo era);
-        gli eventi k:"c" possono avere x:"ripasso" e x:"infinito". Formato degli eventi esistenti invariato. */
+        gli eventi k:"c" possono avere x:"ripasso" e x:"infinito". Formato degli eventi esistenti invariato.
+   v22: barra dei filtri. Nuove impostazioni flt (filtro comune di Statistiche, ripasso classico, Ripasso infinito e Scrittura, vuoto =
+        nessun filtro) e infMode (selezione del Ripasso infinito, "cal" = personalizzata come prima): le aggiunge setDefaults, con il
+        backup prima come per ogni migrazione. Nessun dato esistente cambia; il numero di versione impedisce a un'app vecchia di
+        sincronizzare impostazioni che non conosce. */
 function migrate(o){const v=o.schemaVersion||0;
  if(v<5){if(o.set){delete o.set.promo;delete o.set.front;o.set.skills=SK.slice()}
   Object.keys(o.srs||{}).forEach(k=>{if(k.includes(":"))delete o.srs[k].promoted})}
@@ -458,7 +467,7 @@ const stOfSk=(id,sk)=>{const s=D.srs[skKey(id,sk)];return s&&s.reps>0?s:null};
    - la prima versione non ancora studiata entra come nuova solo se la precedente è stata ripassata
      almeno una volta, in un giorno precedente di almeno D.set.skillGap giorni.
    I limiti newPerDay e revPerDay contano le carte-versione. */
-function queue(){const now=Date.now(),t=t0(),s=D.set,P=D.cards.filter(okc),A=activeSkills(),gap=Math.max(0,s.skillGap??1);
+function queue(){const now=Date.now(),t=t0(),s=D.set,P=D.cards.filter(okc).filter(fltFn()),A=activeSkills(),gap=Math.max(0,s.skillGap??1);
  const rd=D.log.filter(l=>l.k=="s"&&l.t>=t&&!l.n).length,nd=D.log.filter(l=>l.k=="s"&&l.t>=t&&l.n).length;
  const rv=[],NW={};A.forEach(sk=>NW[sk]=[]);
  P.forEach(c=>{const S=A.map(sk=>stOfSk(c.id,sk)),busy=S.some(st=>st&&(st.last>=t||st.due<=now));
@@ -512,17 +521,17 @@ function home(){const auto=hskFill();if(auto)setTimeout(()=>toast(auto==1?"1 par
  if(!D.cards.length)return head+`<div class=box>Il tuo archivio è vuoto. Aggiungi parole dal Vocabolario, oppure importa un file CSV.<br><br><button class=pri onclick="go('edit','new')">+ Nuova parola</button> <button onclick="go('lib')">Importa</button></div>`;
  if(REV){const top=`<div class=revbar><button class=g aria-label="Chiudi il ripasso" onclick="REV=0;render()">${ic("x")}</button><div class=prog role=progressbar aria-valuemin=0 aria-valuemax=${tot} aria-valuenow=${done} aria-label="Avanzamento"><i style="width:${tot?100*done/tot:0}%"></i></div><small>${done}/${tot}</small></div>`;
   if(TN&&TN.rv&&(!it||runOver()))TN=null;
-  if(!it)return top+`<div class=box><b>Finito per oggi</b><p>${nextTxt()}</p><button class=pri onclick="REV=0;render()">Torna al riepilogo</button></div>`;
+  if(!it)return top+fltBar()+`<div class=box><b>Finito per oggi</b><p>${nextTxt()}</p><button class=pri onclick="REV=0;render()">Torna al riepilogo</button></div>`;
   if(runOver())return top+`<div class=box><b>Pausa?</b><p>Hai studiato ${Math.round((Date.now()-RUN.t)/6e4)} minuti di fila: è un buon momento per fermarti. Il resto aspetta.</p><button onclick="RUN.more=1;render()">Continua comunque</button></div>`;
   const c=cur=it.c;CURSK=it.sk;const fl=FLA;FLA=0;rvSync();const rp=rvOn();
-  return top+`<div id=card class="card${fl?" fl":""}${rvCls()}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${rp?`<div class=rvf>${cardFace(c,CURSK,flip)}</div>${rvPanel(flip)}`:cardFace(c,CURSK,flip)}</div>
+  return top+fltBar()+`<div id=card class="card${fl?" fl":""}${rvCls()}" data-sk="${CURSK}" data-word="${c.id}" aria-live=polite>${rp?`<div class=rvf>${cardFace(c,CURSK,flip)}</div>${rvPanel(flip)}`:cardFace(c,CURSK,flip)}</div>
   ${rvSw()}<div class=rate role=group aria-label="Quanto la ricordi?">${[[1,"Non la so","di nuovo"],[2,"Difficile","la so poco"],[3,"Bene","abbastanza"],[4,"Facile","subito"]].map(([g,l,s])=>`<button class="g${g}${padSug(g)}" onclick=ans(${g})>${l}<small>${s}</small></button>`).join("")}</div>
   ${rp?"":padHtml()}<div class=acts><button class=g onclick="doFlip()">↻ Gira</button>${flip||rp?"":padBtn(CURSK)}<button class=g onclick="sheetOpen(cur.id)">ⓘ Scheda</button><button class=g onclick="noteNew({tipo:'parola',id:cur.id})">✎ Nota</button><button class=g onclick="togFav(cur.id)">★ Preferiti</button><button class=g onclick="dpOpen(cur.zh)">Approfondimento</button><button class=g onclick=undo()>↶ Annulla</button></div>
   ${rvGst(`Tocca la carta per girarla. Trascina in diagonale: sinistra-basso = non la so · sinistra-alto = difficile · destra-basso = bene · destra-alto = facile (cambiabili in Impostazioni). Tastiera: ${["1","2","3","4"].map(k=>keyName(D.set.keys[k])).join(" ")} per valutare, ${keyName(D.set.keys.flip)} per girare, ${keyName(D.set.keys.undo)} per annullare.`)}`}
  const by={};q.forEach(x=>by[x.sk]=(by[x.sk]||0)+1);const sk=streak();
  return head+`${HSKERR&&D.set.hskAuto?`<div class=box role=status>Lista HSK non disponibile: per ora non posso aggiungere parole nuove automaticamente. Il ripasso funziona come sempre.</div>`:""}<div class=hero>${ring(done,tot)}<div><b style="font-size:20px">${q.length?q.length+(q.length==1?" carta da fare":" carte da fare"):"Tutto fatto"}</b><div class=chips>${SK.filter(k=>by[k]).map(k=>`<span class=chip data-sk=${k}>${SKN[k]} ${by[k]}</span>`).join("")}</div>
  <p style="margin:8px 0 0"><span class=streak>${ic("flame")} ${sk}</span> <small>${sk==1?"giorno":"giorni"} di fila</small></p></div></div>
- ${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
+ ${fltBar()}${q.length?`<button class="pri big" onclick="REV=1;flip=0;shown=Date.now();render()">Inizia ripasso</button>`:`<div class=box>${nextTxt()}</div>`}
  <button class="free big" onclick="frOpen()">Ripasso infinito</button>
  <button class="wri big" onclick="go('wr')">Scrittura</button>
  <button class=g style="width:100%" onclick="selOpen()">Contenuti: ${selLabel()}</button>`}
@@ -836,12 +845,12 @@ function newFr(){const P=sentsAt().filter(x=>x.tg&&x.zh.includes(x.tg));if(!P.le
  const o=[...new Set(sentsAt().map(x=>x.tg).filter(v=>v&&v!=s.tg))];if(!o.length)return null;
  return{s,opts:shuf([s.tg,...shuf(o).slice(0,D.set.choices)]),done:0,ok:0,typed:null,ts:Date.now()}}
 function frEnd(ok,typed){if(!FR||FR.done)return;FR.done=1;FR.ok=ok;FR.typed=typed;D.log.push({t:Date.now(),id:FR.s.zh,k:"e",ok:ok?1:0,ms:Math.min(6e4,Date.now()-FR.ts)});save();render()}
-function frPick(i){if(!FR||FR.done)return;frEnd(FR.opts[i]==FR.s.tg,FR.opts[i])}
+function frOpt(i){if(!FR||FR.done)return;frEnd(FR.opts[i]==FR.s.tg,FR.opts[i])}
 function frType(){if(!FR||FR.done)return;const v=(document.getElementById("frt").value||"").trim();if(!v)return;frEnd(v===FR.s.tg,v)}
 function frView(){if(!FR){if(!sentsAt().length)return need();FR=newFr();if(!FR)return `<div class=box>Servono frasi con la parola chiave indicata, e almeno due parole chiave diverse nel livello.</div>`}
  const q=FR.s,blank=esc(q.zh).replace(esc(q.tg),"<u>&nbsp;＿＿&nbsp;</u>");
  const opts=FR.opts.map((o,i)=>{let st="";if(FR.done){if(o==q.tg)st="background:var(--ok);color:var(--onac);border-color:var(--ok)";else if(o==FR.typed)st="background:var(--no);color:var(--onac);border-color:var(--no)"}
-  return `<button class="opt zh" style="${st}" onclick="frPick(${i})">${esc(o)}</button>`}).join("");
+  return `<button class="opt zh" style="${st}" onclick="frOpt(${i})">${esc(o)}</button>`}).join("");
  const fb=FR.done?`<p style="color:var(--${FR.ok?"ok":"no"})"><b>${FR.ok?"Corretto":"Sbagliato"}</b></p><div class=box><span class=zh style="font-size:24px">${esc(q.zh)}</span><br>${esc(q.py)}<br>${esc(q.it)}</div><button class=pri style="width:100%" onclick="FR=null;render()">Avanti</button>`
   :`<label>Oppure scrivi la parola<input id=frt placeholder="es. 我" onkeydown="if(event.key=='Enter')frType()"></label><button style="width:100%" onclick="frType()">Controlla scritto</button>`;
  return `<small>Scegli o scrivi la parola mancante</small><div class=qp style="font-size:24px;line-height:1.6">${blank} ${SND(q.zh)}</div><small>${esc(q.it)}</small><div class=opts style="margin:12px 0">${opts}</div>${fb}`}
@@ -1150,12 +1159,14 @@ const padSug=g=>PAD&&PAD.done&&PAD.sug==g||TN&&TN.rv&&TN.sug==g?" sug":"";
    - "err" a caso tra quelle con errori recenti (anche quelle già passate da "dif");
    - "cas" a caso tra tutte, anche le versioni mai studiate.
    I gruppi in ordine ("dif", "vec") ripartono dall'inizio quando finiscono. Una carta già vista nelle ultime INF_GAP
-   risposte (o la stessa parola appena vista) viene saltata se c'è un'alternativa. Filtri: categorie e versione, per la sessione. */
+   risposte (o la stessa parola appena vista) viene saltata se c'è un'alternativa. Con la selezione «Casuale» (D.set.infMode = "rnd")
+   il ciclo non si usa: ogni carta è a caso tra quelle dei filtri, con la stessa regola delle ultime INF_GAP.
+   Filtri: la barra comune (D.set.flt) e la versione, per la sessione. */
 const INF_CYCLE=["dif","dif","vec","err","dif","cas"],INF_GAP=6,INF_DAYS=14;
-const FRF={cats:[],sk:"all",pool:null,step:0,pos:{},hist:[],cur:null,back:0,n:0,ok:0,shown:0};
+const FRF={sk:"all",pool:null,step:0,pos:{},hist:[],cur:null,back:0,n:0,ok:0,shown:0};
 const infKey=x=>x.c.id+":"+x.sk;
-function frPool(){const A=FRF.sk=="all"?activeSkills():[FRF.sk],cs=FRF.cats;
- return D.cards.filter(okc).filter(c=>!cs.length||c.cats.some(x=>cs.includes(x))).flatMap(c=>A.map(sk=>({c,sk})))}
+function frPool(){const A=FRF.sk=="all"?activeSkills():[FRF.sk];
+ return D.cards.filter(okc).filter(fltFn()).flatMap(c=>A.map(sk=>({c,sk})))}
 /* Gruppi del ciclo, calcolati all'apertura e quando cambiano i filtri */
 /* Errori recenti per versione ("id:competenza" → numero): flashcard «Non la so», esercizi e Ripasso infinito sbagliati (Ripasso infinito, Scrittura) */
 function recentErr(days){const since=Date.now()-days*DAY,err={};
@@ -1169,7 +1180,8 @@ function frBuild(){const L=frPool(),err=recentErr(INF_DAYS);
 /* Prossima carta secondo il ciclo */
 function frPick(){const P=FRF.pool,H=FRF.hist,last=H[H.length-1]||"";
  const fresh=x=>!H.slice(-INF_GAP).includes(infKey(x))&&!last.startsWith(x.c.id+":");
- for(let t=0;t<INF_CYCLE.length;t++){const g=INF_CYCLE[(FRF.step+t)%INF_CYCLE.length],A=P[g];if(!A.length)continue;
+ if(D.set.infMode=="rnd"){const F=P.cas.filter(fresh);if(F.length)return Object.assign({g:"cas"},F[Math.floor(Math.random()*F.length)])}
+ else for(let t=0;t<INF_CYCLE.length;t++){const g=INF_CYCLE[(FRF.step+t)%INF_CYCLE.length],A=P[g];if(!A.length)continue;
   let x=null;
   if(g=="dif"||g=="vec"){for(let k=0;k<A.length&&!x;k++){const y=A[(FRF.pos[g]+k)%A.length];if(fresh(y)){x=y;FRF.pos[g]=(FRF.pos[g]+k+1)%A.length}}}
   else{const F=A.filter(fresh);if(F.length)x=F[Math.floor(Math.random()*F.length)]}
@@ -1178,7 +1190,6 @@ function frPick(){const P=FRF.pool,H=FRF.hist,last=H[H.length-1]||"";
  const A=P.cas;return A.length?Object.assign({g:"cas"},A.find(x=>infKey(x)!=last)||A[0]):null}
 function frNext(){FRF.cur=frPick();FRF.back=0;FRF.shown=Date.now();if(FRF.cur)FRF.hist=[...FRF.hist,infKey(FRF.cur)].slice(-50);render()}
 function frOpen(){FRF.pool=null;FRF.n=0;FRF.ok=0;go("free")}
-function frCat(k){const s=FRF.cats;FRF.cats=s.includes(k)?s.filter(x=>x!=k):[...s,k];FRF.pool=null;render()}
 function frSet(k,v){FRF[k]=v;FRF.pool=null;render()}
 function frFlip(){if(!FRF.cur)return;FRF.back=1-FRF.back;render()}
 /* Risposta: solo registro (k:"i"), nessuna scrittura su D.srs */
@@ -1188,11 +1199,7 @@ const INFG={dif:"difficile",vec:"da ripassare",err:"errore recente",cas:"a caso"
 function freeView(){const h=`<div class=row><h2>Ripasso infinito</h2>${FRF.n?`<small>${FRF.ok}/${FRF.n} giuste</small>`:""}</div>`;
  if(!D.cards.length)return h+`<div class=box>Il tuo archivio è vuoto.</div>`;
  if(!FRF.pool){frBuild();FRF.cur=frPick();FRF.shown=Date.now();if(FRF.cur)FRF.hist=[infKey(FRF.cur)]}
- const cats=[...new Set(D.cards.filter(okc).flatMap(c=>c.cats))].sort();
- const chip=(on,lab,attr)=>`<button aria-pressed=${on} class="${on?"pri":""}" ${attr}>${lab}</button>`;
- const filters=`<details class=box><summary><b>Filtri</b></summary>
-  <div class=btns role=group aria-label="Categorie">${cats.map(k=>chip(FRF.cats.includes(k),esc(k),`onclick="frCat(this.dataset.k)" data-k="${esc(k)}"`)).join("")||"<small class=mu>Nessuna categoria</small>"}</div>
-  <div class=btns role=group aria-label="Versione">${["all",...activeSkills()].map(k=>chip(FRF.sk==k,k=="all"?"Tutte":SKN[k],`onclick="frSet('sk','${k}')"`)).join("")}</div></details>`;
+ const filters=fltBar(1,`<select class="fb frsk" aria-label="Versione" onchange="frSet('sk',this.value)">${["all",...activeSkills()].map(k=>`<option value=${k} ${FRF.sk==k?"selected":""}>${k=="all"?"Tutte le versioni":SKN[k]}</option>`).join("")}</select>`);
  const x=FRF.cur;
  if(!x){if(TN&&TN.rv)TN=null;return h+filters+`<div class=box>Nessuna carta con questi filtri.</div>`}
  rvSync();const rp=rvOn();
@@ -1244,7 +1251,7 @@ function wrScore(c,err,now){const S=SK.map(sk=>stOfSk(c.id,sk)).filter(Boolean);
   due=Math.min(...S.map(s=>s.due||Infinity)),late=(now-due)/DAY,d=late>0?.5+.5*Math.min(late/7,1):due-now<=WR_SOON*DAY?.5:0,e=Math.min(n/WR_ERRMAX,1);
  return{c,dif,n,late:Math.max(0,Math.floor(late)),d,s:WR_W.dif*dif+WR_W.err*e+WR_W.due*d}}
 function wrPick(max=D.set.wrMax){const err=recentErr(WR_DAYS),now=Date.now(),seen=new Set();
- return D.cards.filter(okc).map(c=>wrScore(c,err,now)).filter(x=>x&&x.s>0).sort((a,b)=>b.s-a.s||b.dif-a.dif)
+ return D.cards.filter(okc).filter(fltFn()).map(c=>wrScore(c,err,now)).filter(x=>x&&x.s>0).sort((a,b)=>b.s-a.s||b.dif-a.dif)
   .filter(x=>!seen.has(x.c.zh)&&seen.add(x.c.zh)).slice(0,max)}
 /* Livello HSK 3.0 medio delle parole scelte (7 = livelli 7-9); le parole di collante restano entro il livello medio arrotondato in su */
 function wrLevel(P){if(!HSK)return null;const m=new Map();HSK.forEach(h=>{if(!m.has(h.zh))m.set(h.zh,h.l)});
@@ -1396,7 +1403,7 @@ function wrView(){if(TN&&TN.rv)TN=null;const h=`<div class=row><button class=g a
  if(WR.open){const w=D.writes.find(x=>x.id==WR.open);if(w)return h+wrRead(w);WR.open=null}
  wrSync();const studied=D.cards.some(c=>okc(c)&&SK.some(sk=>stOfSk(c.id,sk))),P=WR.P,T=WR.type,cust=D.prompts.some(p=>p.id==T);
  const why=x=>[x.dif>=.5?"difficile":"",x.n?x.n+(x.n==1?" errore":" errori"):"",x.late?"in ritardo di "+x.late+(x.late==1?" giorno":" giorni"):x.d?"da ripassare":""].filter(Boolean).join(" · ");
- return h+`<div class=box><p style="margin-top:0">L'app sceglie le parole che ti riescono peggio e prepara un messaggio da copiare nell'AI che preferisci. Poi incolli qui il testo che ricevi.</p>
+ return h+fltBar()+`<div class=box><p style="margin-top:0">L'app sceglie le parole che ti riescono peggio e prepara un messaggio da copiare nell'AI che preferisci. Poi incolli qui il testo che ricevi.</p>
  <label for=wrtype>Tipo di esercizio</label><select id=wrtype onchange="wrType(this.value)">${Object.entries(WR_TYPES).map(([k,[l]])=>`<option value=${k} ${k==T?"selected":""}>${l}</option>`).join("")}</select>
  ${T=="regola"?`<label for=wrrule>Regola grammaticale da usare</label><input id=wrrule placeholder="Per esempio: 了 per le azioni compiute" value="${esc(WR.rule)}" oninput="WR.rule=this.value" onchange="render()">`:""}
  <div class=wrs>${SETS.filter(x=>x.s=="scr"&&!x.tn).map(setRow).join("")}</div>
@@ -1465,7 +1472,7 @@ function tnOne(id,zh,it,py){const sy=pySyl(py),H=[...han(zh)];if(!sy||!H.length)
  if(!(sy.length==H.length||sy.length==H.length-1&&H[H.length-1]=="儿"))return null;return{id,zh:han(zh),it,sy,ch:sy.length==H.length?H:null}}
 function tnItems(x,wid){
  if(x=="frasi"){const w=D.writes.find(v=>v.id==wid);return w?wrPairs(wrParse(w.text),"py").items.map(it=>tnOne("w:"+wid+":"+it.n,it.zh,it.it,it.py)).filter(Boolean):[]}
- let C=wrPick().map(v=>v.c);if(!C.length)C=shuf(D.cards.filter(c=>okc(c)&&SK.some(sk=>stOfSk(c.id,sk)))).slice(0,D.set.wrMax);
+ let C=wrPick().map(v=>v.c);if(!C.length)C=shuf(D.cards.filter(fltFn()).filter(c=>okc(c)&&SK.some(sk=>stOfSk(c.id,sk)))).slice(0,D.set.wrMax);
  return C.map(c=>tnOne(c.id,c.zh,c.it,c.py)).filter(Boolean)}
 function tnStart(x,wid){const items=tnItems(x,wid);if(!items.length)return toast(x=="frasi"?"Nessuna frase con un pinyin leggibile in questo testo":"Nessuna parola studiata con un pinyin leggibile"),null;
  const w=wid&&D.writes.find(v=>v.id==wid);TN={x,wid:wid||null,title:w?w.title:"Parole da esercitare",items,i:0,ok:0,n:0,end:0};tnItem();render();return TN}
@@ -1705,11 +1712,10 @@ function stats(){const now=Date.now(),r=ST.r,[s,e]=stRange();
    del numero della casella. Le caselle del registro (corrette SRS, corrette esercizi, dimenticate) usano il periodo scelto. */
 const DLK={tot:"totali",new:"nuove",learn:"in apprendimento",cons:"consolidate",due:"da ripassare",rec:"da recuperare",srs:"corrette SRS",ex:"corrette esercizi",fg:"dimenticate",a7:"apprese 7 gg",a30:"apprese 30 gg",st:"giorni di serie"};
 const STP=[["1","Oggi"],["7","Settimana"],["30","Mese"],["365","Anno"],["c","Personalizzato"]],DLP={srs:1,ex:1,fg:1},DLS=[["zh","Carattere"],["py","Pinyin"],["it","Traduzione"],["last","Ultimo ripasso"],["dif","Difficoltà FSRS"],["err","Errori"]];
-const DLY=[["voc","Vocabolo (flashcard)"],["scr","Scrittura"],["ton","Toni"]],DLF0={h:"",c:"",g:"",y:""};
 /* Livello HSK della carta: lista HSK 3.0 (livello più basso) se caricata, altrimenti la categoria «HSK 3.0/n» o «HSK n»; 0 = fuori HSK */
 function hskOfFn(){const M=new Map();(HSK||[]).forEach(w=>{if(!M.has(w.zh))M.set(w.zh,w.l)});
  return c=>M.get(c.zh)||(c.cats||[]).map(k=>(/^HSK(?: 3\.0)?[ \/](\d)/.exec(k)||[])[1]).filter(Boolean).map(Number)[0]||0}
-/* Righe della casella k: {c, last, dif, err, hsk, ty, days} — days = giorni della serie in cui la parola è stata studiata */
+/* Righe della casella k: {c, last, dif, err, hsk, days} — days = giorni della serie in cui la parola è stata studiata */
 function dlRows(k,s,e,now){const L=D.log.filter(l=>l.t>=s&&l.t<=e),ids=f=>new Set(L.filter(f).map(l=>l.id)),hk=hskOfFn();let C,days=null;
  if(LB[k])C=D.cards.filter(c=>stOf(c)==k);
  else if(k=="tot")C=D.cards;
@@ -1718,29 +1724,55 @@ function dlRows(k,s,e,now){const L=D.log.filter(l=>l.t>=s&&l.t<=e),ids=f=>new Se
  else if(k=="st"){const all=new Set(D.log.map(l=>dayOf(l.t)));let d=t0();if(!all.has(d))d=dayOf(d-1);const Z=new Set();while(all.has(d)){Z.add(d);d=dayOf(d-1)}
   days=new Map();D.log.forEach(l=>{const g=dayOf(l.t);if(Z.has(g)){const a=days.get(l.id)||new Set();a.add(g);days.set(l.id,a)}});C=D.cards.filter(c=>days.has(c.id))}
  else{const S=k=="srs"?ids(l=>l.k=="s"&&l.ok):k=="ex"?ids(l=>l.k=="e"&&l.ok):ids(l=>l.k=="s"&&l.g==1&&!l.n);C=D.cards.filter(c=>S.has(c.id))}
- const T={voc:ids(l=>l.k=="s"||l.k=="i"||l.k=="e"),scr:ids(l=>l.k=="c"),ton:ids(l=>l.k=="t")};
  return C.map(c=>{const R=SK.map(x=>D.srs[skKey(c.id,x)]).filter(x=>x&&x.reps>0);
-  return{c,last:Math.max(0,...R.map(x=>x.last||0)),dif:R.length?Math.max(...R.map(x=>x.D||0)):0,err:R.reduce((a,x)=>a+(x.lapses||0)+(x.eerr||0),0),hsk:hk(c),
-   ty:DLY.map(y=>y[0]).filter(y=>T[y].has(c.id)),days:days?[...days.get(c.id)].sort((a,b)=>b-a):null}})}
-/* Filtri: h = livello HSK (0 = fuori HSK), c = categoria (con le sottocategorie), g = tag, y = tipo (risultati di quel tipo nel periodo) */
-const dlFilter=(R,f)=>R.filter(r=>(f.h===""||r.hsk==f.h)&&(!f.c||inCat(r.c,f.c))&&(!f.g||(r.c.tags||[]).includes(f.g))&&(!f.y||r.ty.includes(f.y)));
+  return{c,last:Math.max(0,...R.map(x=>x.last||0)),dif:R.length?Math.max(...R.map(x=>x.D||0)):0,err:R.reduce((a,x)=>a+(x.lapses||0)+(x.eerr||0),0),hsk:hk(c),days:days?[...days.get(c.id)].sort((a,b)=>b-a):null}})}
 /* Ordinamento: testi in ordine alfabetico (d = 1 crescente), date, difficoltà ed errori dal più alto (d = 1); a parità, il carattere */
 function dlSort(R,k,d){const tx={zh:r=>r.c.zh,py:r=>pyPlain(r.c.py).toLowerCase(),it:r=>(r.c.it||"").toLowerCase()}[k],z=(a,b)=>a.c.zh.localeCompare(b.c.zh,"zh");
  return[...R].sort((a,b)=>(tx?tx(a).localeCompare(tx(b),k=="zh"?"zh":"it"):b[k]-a[k])*d||z(a,b))}
-function dlOpen(k){ST.dl=k;ST.df=Object.assign({},DLF0);render();$("main").scrollTop=0}
-function dlView(now,s,e){if(!HSK&&!HSKERR)loadHsk();const k=ST.dl,f=ST.df||(ST.df=Object.assign({},DLF0)),A=dlRows(k,s,e,now),R=dlSort(dlFilter(A,f),ST.ds||"zh",ST.dd||1);
- const opt=(v,l,cur)=>`<option value="${esc(String(v))}" ${String(v)===String(cur)?"selected":""}>${esc(l)}</option>`,sel=(fk,lab,sh,O)=>`<select aria-label="${lab}" onchange="ST.df.${fk}=this.value;render()">${opt("",sh,f[fk])}${O.map(([v,l])=>opt(v,l,f[fk])).join("")}</select>`;
- const H=[...new Set(A.map(r=>r.hsk))].sort((a,b)=>(a||9)-(b||9)),CT=[...new Set(A.flatMap(r=>r.c.cats||[]))].sort(),TG=[...new Set(A.flatMap(r=>r.c.tags||[]))].sort();
- const lab={h:v=>v==0?"fuori HSK":"HSK "+hskLab(+v),c:v=>v,g:v=>"tag "+v,y:v=>DLY.find(x=>x[0]==v)[1]},on=Object.keys(DLF0).filter(x=>f[x]!=="");
+function dlOpen(k){ST.dl=k;FBO="";render();$("main").scrollTop=0}
+function dlView(now,s,e){if(!HSK&&!HSKERR)loadHsk();const k=ST.dl,ok=fltFn(),R=dlSort(dlRows(k,s,e,now).filter(r=>ok(r.c)),ST.ds||"zh",ST.dd||1);
+ const opt=(v,l,cur)=>`<option value="${v}" ${v===cur?"selected":""}>${l}</option>`;
  const per=DLP[k]?`Periodo: ${(STP.find(x=>x[0]==ST.r)||STP[4])[1]} (${fdt(s)} – ${fdt(Math.min(e,now))})`:k=="st"?"Giorni della serie attuale":k=="a7"||k=="a30"?"Ultimi "+(k=="a7"?7:30)+" giorni, come la casella":"Stato attuale dei vocaboli: il periodo non cambia questo elenco";
  const row=r=>`<div class=item onclick="sheetOpen('${r.c.id}')"><span class=zh>${esc(r.c.zh)}</span><span>${pyHtml(r.c.py||"")}<br><small>${esc(r.c.it||"")}</small>${r.days?`<br><small class=mu>${r.days.map(fdt).join(", ")}</small>`:""}</span><small class=dlm>${r.hsk?"HSK "+hskLab(r.hsk):""}<br>${r.last?fdt(r.last):"mai ripassata"}<br>D ${r.dif?r.dif.toFixed(1):"–"} · ${r.err} err.</small></div>`;
  return `<h2>Statistiche</h2><div class=row><button class=g onclick="ST.dl='';render()">← Statistiche</button></div>
  <div class=box><b>${esc(DLK[k][0].toUpperCase()+DLK[k].slice(1))} · ${R.length} ${R.length==1?"vocabolo":"vocaboli"}</b><p><small class=mu>${per}</small></p>
-  <div class="row dlc"><select aria-label="Ordina per" onchange="ST.ds=this.value;render()">${DLS.map(([v,l])=>opt(v,"Ordina per "+l.toLowerCase(),ST.ds||"zh")).join("")}</select><button class=g aria-label="Inverti l'ordine" onclick="ST.dd=-(ST.dd||1);render()">${(ST.dd||1)>0?"↓":"↑"}</button></div>
-  <div class="row dlc">${sel("h","Livello HSK","HSK: tutti",H.map(v=>[v,lab.h(v)]))}${sel("c","Categoria","Categoria: tutte",CT.map(v=>[v,v]))}${sel("g","Tag","Tag: tutti",TG.map(v=>[v,"Tag: "+v]))}${sel("y","Tipo di carta","Tipo: tutti",DLY.map(([v,l])=>[v,"Tipo: "+l]))}</div>
-  ${on.length?`<p class=dlf role=status>Filtri attivi: ${on.map(x=>`<span class=chip>${esc(lab[x](f[x]))}</span>`).join(" ")} <button class=g onclick="ST.df=Object.assign({},DLF0);render()">Azzera filtri</button></p>`:""}
-  <p><small class=mu>Tipo di carta: vocaboli con risultati di quel tipo nel periodo scelto (flashcard ed esercizi, scrittura dei caratteri, toni).</small></p></div>
- <div class=box>${R.length?R.map(row).join(""):`<p class=mu>Nessun vocabolo in questa categoria${on.length?" con questi filtri":""}.</p>`}</div>`}
+  ${fltBar()}<div class="row dlc"><select aria-label="Ordina per" onchange="ST.ds=this.value;render()">${DLS.map(([v,l])=>opt(v,"Ordina per "+l.toLowerCase(),ST.ds||"zh")).join("")}</select><button class=g aria-label="Inverti l'ordine" onclick="ST.dd=-(ST.dd||1);render()">${(ST.dd||1)>0?"↓":"↑"}</button></div></div>
+ <div class=box>${R.length?R.map(row).join(""):`<p class=mu>Nessun vocabolo in questa categoria${fltOn()?" con questi filtri":""}.</p>`}</div>`}
+/* BARRA DEI FILTRI: la stessa nelle liste delle Statistiche, nel ripasso classico, nel Ripasso infinito e nella Scrittura.
+   Un solo filtro, salvato in D.set.flt (sincronizzato come le impostazioni): {h livelli HSK ("0" = fuori HSK), st stati, ty tipo di contenuto,
+   ap tipo di apprendimento, g tag, c categorie}. Dentro un gruppo basta una voce (o), tra i gruppi servono tutti (e); gruppo vuoto = nessun filtro.
+   «Dimenticate», «apprese» e il tipo di apprendimento guardano il periodo scelto nelle Statistiche, altrove gli ultimi FL_DAYS giorni. */
+const FL_DAYS=30,FLG=[["h","HSK","Livello HSK"],["st","Stato","Stato di apprendimento"],["ty","Contenuto","Tipo di contenuto"],["ap","Apprendimento","Tipo di apprendimento"],["g","Tag","Tag"],["c","Categoria","Categoria"]];
+const FLST=[["cons","consolidate"],["due","da ripassare"],["fg","dimenticate"],["ap","apprese"],["learn","in apprendimento"]];
+const FLTY=[["Vocaboli","vocaboli"],["Frasi","frasi"],["Testi","testi"]],FLAP=[["voc","flashcard"],["scr","scrittura"],["ton","toni"]];
+const FL0=()=>({h:[],st:[],ty:[],ap:[],g:[],c:[]});
+let FBO="";
+const fltWin=()=>V=="stats"?stRange():[Date.now()-FL_DAYS*DAY,Date.now()];
+function fltCtx(s,e){const now=Date.now(),L=D.log.filter(l=>l.t>=s&&l.t<=e),ids=f=>new Set(L.filter(f).map(l=>l.id));
+ return{now,s,hk:hskOfFn(),fg:ids(l=>l.k=="s"&&l.g==1&&!l.n),ap:{voc:ids(l=>l.k=="s"||l.k=="i"||l.k=="e"),scr:ids(l=>l.k=="c"),ton:ids(l=>l.k=="t")}}}
+/* Stati della parola (anche più di uno: una parola in apprendimento può essere da ripassare) */
+function fltSt(c,X){const o=[],s=stOf(c);if(s=="cons"||s=="learn")o.push(s);if(c.reps&&c.due<=X.now)o.push("due");if(X.fg.has(c.id))o.push("fg");if(c.cons>=X.s)o.push("ap");return o}
+function fltFn(f=D.set.flt,X=fltCtx(...fltWin())){
+ return c=>(!f.h.length||f.h.includes(String(X.hk(c))))&&(!f.st.length||fltSt(c,X).some(v=>f.st.includes(v)))&&(!f.ty.length||f.ty.includes(catOf(c.zh)))
+  &&(!f.ap.length||f.ap.some(v=>X.ap[v].has(c.id)))&&(!f.g.length||(c.tags||[]).some(v=>f.g.includes(v)))&&(!f.c.length||f.c.some(v=>inCat(c,v)))}
+const fltOn=()=>FLG.reduce((a,[k])=>a+D.set.flt[k].length,0);
+/* Voci di ogni gruppo: [valore, etichetta, numero di parole] */
+function fltOpts(X){const C=D.cards,n=f=>C.filter(f).length;
+ return{h:[...new Set(C.map(c=>X.hk(c)))].sort((a,b)=>(a||9)-(b||9)).map(v=>[String(v),v?"HSK "+hskLab(v):"fuori HSK",n(c=>X.hk(c)==v)]),
+  st:FLST.map(([v,l])=>[v,l,n(c=>fltSt(c,X).includes(v))]),ty:FLTY.map(([v,l])=>[v,l,n(c=>catOf(c.zh)==v)]),ap:FLAP.map(([v,l])=>[v,l,n(c=>X.ap[v].has(c.id))]),
+  g:[...new Set(C.flatMap(c=>c.tags||[]))].sort().map(v=>[v,v,n(c=>(c.tags||[]).includes(v))]),c:cats().map(v=>[v,v,n(c=>inCat(c,v))])}}
+/* inf: Ripasso infinito, con il gruppo «Selezione» (D.set.infMode); ext: altro controllo in fondo alla stessa riga */
+function fltBar(inf,ext=""){const f=D.set.flt,X=fltCtx(...fltWin()),O=fltOpts(X),on=fltOn(),G=(inf?[["m","Selezione","Modalità di selezione"]]:[]).concat(FLG);
+ const lab=k=>{if(k=="m")return "Selezione: "+(D.set.infMode=="rnd"?"casuale":"personalizzata");const a=f[k];return a.length==1?(O[k].find(o=>o[0]==a[0])||[0,a[0]])[1]:a.length?FLG.find(g=>g[0]==k)[1]+" · "+a.length:FLG.find(g=>g[0]==k)[1]};
+ if(!G.some(g=>g[0]==FBO))FBO="";
+ const btn=([k,,L])=>`<button class="fb${k!="m"&&f[k].length?" on":""}" aria-expanded=${FBO==k} aria-label="${L}: ${esc(lab(k))}" onclick="fltOpen('${k}')">${esc(lab(k))} ▾</button>`;
+ const pan=FBO=="m"?SE("infMode").o.map(([v,l])=>`<label><input type=radio name=infm ${D.set.infMode==v?"checked":""} onchange="setVal('infMode','${v}')"> ${l}</label>`).join("")
+  :FBO?(O[FBO].length?O[FBO].map(([v,l,n])=>`<label><input type=checkbox data-k=${FBO} data-v="${esc(v)}" ${f[FBO].includes(v)?"checked":""} onchange="fltTog(this.dataset.k,this.dataset.v)"> ${esc(l)} <small class=mu>${n}</small></label>`).join(""):`<small class=mu>Nessuna voce</small>`):"";
+ return `<div class=fbar role=group aria-label="Filtri"><div class=fbr>${G.map(btn).join("")}${ext}${on?`<button class="fb x" onclick="fltClear()">✕ Azzera filtri</button>`:""}</div>
+  ${FBO?`<div class=fbp role=group aria-label="${G.find(g=>g[0]==FBO)[2]}"><b>${G.find(g=>g[0]==FBO)[2]}</b>${pan}<button class=g onclick="fltOpen('')">Chiudi</button></div>`:""}</div>`}
+function fltOpen(k){FBO=FBO==k?"":k;render()}
+function fltTog(k,v){const f=clone(D.set.flt),a=f[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);setVal("flt",f)}
+function fltClear(){FBO="";setVal("flt",FL0())}
 /* GRIGLIA HSK 3.0 (Statistiche → Parole HSK). La lista (vendor/hsk30.js) si carica solo qui e non tocca D.cards:
    una parola diventa carta solo con «Studia». Stato: "on" iniziata (ha progressi in D.srs), "in" tra le carte ma non studiata, "no" non aggiunta. */
 let HSK=null,HSKP=null,HSKERR=false;
@@ -1817,6 +1849,8 @@ const SETS=[
  {k:"tnMode",s:"scr",tn:1,l:"Modalità del pannello",h:"Solo tono: disegni il tono delle sillabe mostrate. Lettere + tono: scrivi le lettere con la tastiera, poi disegni il tono. Si cambia anche con lo swipe sulla barra del pannello.",t:"sel",o:TN_MODES,def:"solo"},
  {k:"rvDraw",s:"rip",l:"Disegna i toni",h:"Pannello dentro la carta, nel ripasso e nel Ripasso infinito (si accende anche dall'interruttore sulla carta): disegni i toni o scrivi il pinyin, e sulle carte Produzione e Ascolto prima il carattere. «Verifica» suggerisce una valutazione e la confermi tu. Nel Ripasso infinito gli esiti vanno solo nelle statistiche.",t:"bool",def:false},
  {k:"rvWrite",s:"rip",l:"Scrittura obbligatoria",h:"Nel ripasso il pannello «Disegna i toni» è aperto su ogni carta (l'interruttore sulla carta lo chiude solo per quella). Vedi la traduzione (o senti l'audio): scrivi il carattere, poi i toni. Vedi il carattere: scrivi pinyin e toni. L'esito suggerisce una valutazione e la confermi tu.",t:"bool",def:false},
+ {k:"infMode",s:"rip",l:"Ripasso infinito: selezione delle carte",h:"Personalizzata: prima le parole difficili, poi le più vecchie e gli errori recenti, secondo le statistiche. Casuale: carte a caso tra quelle dei filtri. Non cambia mai il ripasso classico.",t:"sel",o:[["cal","Personalizzata (segue le statistiche)"],["rnd","Casuale"]],def:"cal"},
+ {k:"flt",s:"flt",l:"Barra dei filtri",h:"Filtro comune di Statistiche, ripasso, Ripasso infinito e Scrittura: si cambia dalla barra, non da qui.",t:"flt",def:FL0()},
  {k:"hskAuto",s:"rip",l:"Parole nuove automatiche dalla lista HSK",h:"Quando finiscono le parole nuove, l'app aggiunge le successive della lista HSK 3.0 (prima tutto HSK 1, poi HSK 2…), entro il limite di nuove carte al giorno. Le parole che hai già vengono saltate. Traduzioni in inglese.",t:"bool",def:true},
  {k:"mixEvery",s:"rip",l:"Una carta nuova ogni quanti ripassi",h:"Nella sessione le carte nuove si alternano ai ripassi.",t:"num",min:1,max:10,def:3},
  {k:"spacing",s:"rip",l:"Distanza tra versioni della stessa parola",h:"Quante carte almeno tra due versioni della stessa parola nella stessa sessione. 0 = nessun vincolo.",t:"num",min:0,max:20,def:4},
@@ -1874,7 +1908,8 @@ function setValid(x,v){const A=Array.isArray(v);
   case "cats":return A?v.filter(c=>typeof c=="string"):undefined;
   case "face":return v&&Array.isArray(v.front)&&Array.isArray(v.back)?{front:FRONTOK[x.sk].filter(f=>v.front.includes(f)),back:Object.keys(FACEF).filter(f=>v.back.includes(f))}:undefined;
   case "key":return typeof v=="string"&&v&&v.length<=20?v:undefined;
-  case "voice":case "text":return typeof v=="string"?v:undefined}}
+  case "voice":case "text":return typeof v=="string"?v:undefined;
+  case "flt":return v&&typeof v=="object"?Object.fromEntries(FLG.map(([k])=>[k,Array.isArray(v[k])?[...new Set(v[k].filter(x=>typeof x=="string"))]:[]])):undefined}}
 /* Profili: cambiano insieme i valori del ripasso */
 const PK=["newPerDay","revPerDay","ret","mixEvery","sessionMax","skillGap"];
 const PROF={consigliato:{l:"Consigliato",h:"10 carte nuove e fino a 100 ripassi al giorno, ritenzione 90%: l'equilibrio migliore per il primo anno.",v:{}},
@@ -1887,7 +1922,7 @@ function setProfile(p){const v=p=="custom"?D.set.custom:PROF[p]&&PROF[p].v;if(!v
 /* Cambia un'impostazione dal registro */
 function setVal(k,v){const x=SE(k),c=x&&setValid(x,v);if(c===undefined)return;sp(D.set,k,c);
  if(PK.includes(k)){D.set.profile="custom";D.set.custom={};PK.forEach(p=>D.set.custom[p]=D.set[p])}
- if(k.startsWith("ro."))RO=null;Q=null;save();render()}
+ if(k.startsWith("ro."))RO=null;if(k=="flt"){FRF.pool=null;if(WR.P)WR.P=wrPick()}Q=null;save();render()}
 function setTog(k,v){const a=(gp(D.set,k)||[]).slice(),i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);setVal(k,a)}
 function setFace(sk,side,f){const o=clone(D.set.faces[sk]),a=o[side],i=a.indexOf(f);i<0?a.push(f):a.splice(i,1);setVal("faces."+sk,o)}
 function setMove(i){const a=D.set.skillOrder.slice();[a[i-1],a[i]]=[a[i],a[i-1]];setVal("skillOrder",a)}
